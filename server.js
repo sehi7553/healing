@@ -136,7 +136,8 @@ function finishAuth(ws, u) {
   send(ws, { t: 'authok', name: u.name, coins: u.coins, token: u.token });
 }
 async function doAuth(ws, m) {
-  if (ws.busy) return; ws.busy = 1;
+  if (ws.busy) return send(ws, { t: 'err', msg: '처리 중이에요. 잠시만 기다려 주세요' });
+  ws.busy = 1;
   try {
     if (m.mode === 'session') {
       const token = String(m.token || '').slice(0, 80);
@@ -163,8 +164,13 @@ async function doAuth(ws, m) {
     u.token = crypto.randomBytes(24).toString('hex');
     await db.setToken(u.key, u.token);
     finishAuth(ws, u);
-  } catch (e) { console.error(e); send(ws, { t: 'err', msg: '서버 오류예요. 잠시 후 다시 시도해 주세요' }); }
-  finally { ws.busy = 0; }
+  } catch (e) {
+    console.error('auth 실패:', e.message || e);
+    const dbFail = /시간 초과|ECONN|ENOTFOUND|password|SSL|database|timeout/i.test(String(e.message || e));
+    send(ws, { t: 'err', msg: dbFail
+      ? '데이터베이스 연결에 실패했어요. Render Environment에 Neon DATABASE_URL을 확인해 주세요'
+      : '서버 오류예요. 잠시 후 다시 시도해 주세요' });
+  } finally { ws.busy = 0; }
 }
 async function doLogout(ws) {
   if (!ws.user) return;
