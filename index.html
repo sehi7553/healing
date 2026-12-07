@@ -75,17 +75,25 @@ input{width:100%;background:#fff;box-shadow:inset 0 2px 0 #0001}button{backgroun
 #mgcursor{position:absolute;top:-2px;bottom:-2px;width:4px;background:#fff;box-shadow:0 0 6px #fff;border-radius:2px}
 #discover .hero{text-align:center;padding:12px}.hero img{width:96px;height:64px;image-rendering:pixelated}
 body{overscroll-behavior:none}body.touch{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}body.touch input{-webkit-user-select:text;user-select:text}
-#pad,#acts{display:none;position:fixed;bottom:calc(18px + env(safe-area-inset-bottom,0px));touch-action:none}
-#pad{left:16px;width:150px;height:150px;border-radius:50%;background:#0003;border:3px solid #fff6}
-#pad span{position:absolute;color:#fff;font-size:26px;width:50px;height:50px;display:flex;align-items:center;justify-content:center;pointer-events:none;text-shadow:0 2px 0 #0006}
-#acts{right:16px;flex-direction:column;align-items:flex-end;gap:10px}
-.ab{width:60px;height:60px;border-radius:50%;border:3px solid #fff;background:linear-gradient(#a5d66a,var(--ok));font-size:26px;display:flex;align-items:center;justify-content:center;margin:0;padding:0;box-shadow:0 4px 0 #0005}.ab:active{transform:translateY(3px);box-shadow:0 1px 0 #0005}
-#bFish{width:86px;height:86px;font-size:40px;background:linear-gradient(#64b5f6,#1e88e5)}
-#emo{display:none;position:fixed;right:16px;bottom:calc(190px + env(safe-area-inset-bottom,0px));gap:6px;background:var(--cream);border:3px solid var(--wood);border-radius:12px;padding:6px}#emo button{font-size:24px;padding:4px 8px;margin:0}
-#cx{display:none}#bNpc{display:none}
+#pad,#acts{display:none;position:fixed;bottom:calc(18px + env(safe-area-inset-bottom,0px));touch-action:none;z-index:8}
+#pad{left:12px;width:132px;height:132px;border-radius:50%;background:#0004;border:3px solid #fff6}
+#pad span{position:absolute;color:#fff;font-size:24px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;pointer-events:none;text-shadow:0 2px 0 #0006}
+#acts{right:12px;flex-direction:column;align-items:flex-end;gap:8px}
+.ab{width:56px;height:56px;border-radius:50%;border:3px solid #fff;background:linear-gradient(#a5d66a,var(--ok));font-size:24px;display:flex;align-items:center;justify-content:center;margin:0;padding:0;box-shadow:0 4px 0 #0005}.ab:active{transform:translateY(3px);box-shadow:0 1px 0 #0005}
+#bFish{width:78px;height:78px;font-size:36px;background:linear-gradient(#64b5f6,#1e88e5)}
+#emo{display:none;position:fixed;right:12px;bottom:calc(176px + env(safe-area-inset-bottom,0px));gap:6px;z-index:8;background:var(--cream);border:3px solid var(--wood);border-radius:12px;padding:6px}#emo button{font-size:22px;padding:4px 8px;margin:0}
+#cx{display:none}
 body.touch #pad{display:block}body.touch #acts{display:flex}body.touch #chat{display:none}body.touch #hint{display:none}body.touch #cx{display:block}
-body.touch.chatting #chat{display:flex}body.touch.chatting #pad,body.touch.chatting #acts{display:none}
-body.touch #chatlog{max-height:110px}
+body.touch.chatting #chat{display:flex}body.touch.chatting #pad,body.touch.chatting #acts,body.touch.chatting #emo{display:none}
+body.touch #hud{max-width:46vw;font-size:11px;padding:6px 8px;line-height:1.35}
+body.touch #stat{font-size:12px;padding:6px 8px;max-width:46vw}
+body.touch #btns{top:56px;left:8px;right:8px;justify-content:center;max-width:none;gap:4px}
+body.touch #btns button{flex:1 1 0;padding:8px 4px;font-size:11px;min-width:0}
+body.touch #toast{top:108px}
+body.touch #chatwrap{left:50%;right:auto;bottom:calc(168px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(78vw,300px);max-width:300px;z-index:3}
+body.touch.chatting #chatwrap{left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:none;width:auto;max-width:none;z-index:9}
+body.touch #chatlog{max-height:84px;background:#0007;border-radius:10px;padding:5px 8px}
+body.touch #minigame{bottom:calc(168px + env(safe-area-inset-bottom,0px))}
 .mapchip{display:inline-block;padding:4px 8px;margin:2px;border-radius:8px;border:2px solid var(--wood);background:#fff;font-size:12px}.mapchip.lock{opacity:.45}.mapchip.on{background:var(--ok)}
 </style></head><body>
 <div id="lobby">
@@ -112,7 +120,7 @@ body.touch #chatlog{max-height:110px}
 </div>
 <div id="game"><canvas id="c"></canvas>
 <div id="pad" oncontextmenu="return false"><span style="left:50px;top:4px">▲</span><span style="left:50px;bottom:4px">▼</span><span style="left:4px;top:50px">◀</span><span style="right:4px;top:50px">▶</span></div>
-<div id="acts"><div style="display:flex;gap:8px"><button class="ab" id="bShop" onclick="openShop()" style="display:none;background:#ff7043">🏪</button><button class="ab" id="bNpc" onclick="talkSehi()" style="background:#f48fb1">💬</button><button class="ab" style="background:#ffca28" onclick="togEmo()">😄</button><button class="ab" style="background:#ab47bc" onclick="togChat()">💬</button></div><button class="ab" id="bFish" onclick="doFish()">🎣</button></div>
+<div id="acts"><div style="display:flex;gap:8px"><button class="ab" style="background:#ffca28" onclick="togEmo()">😄</button><button class="ab" style="background:#ab47bc" onclick="togChat()">💬</button></div><button class="ab" id="bFish" onclick="doFish()">🎣</button></div>
 <div id="emo"><button onclick="emo(0)">❤️</button><button onclick="emo(1)">😄</button><button onclick="emo(2)">👋</button><button onclick="emo(3)">💤</button></div>
 <div id="hud"><div id="rn"></div><div id="hint"></div></div><div id="stat"></div><div id="toast"></div>
 <div id="panel"></div><div id="dex"></div>
@@ -340,7 +348,29 @@ function togChat(){const on=document.body.classList.toggle('chatting');$('emo').
 $('ct').addEventListener('focus',()=>{if(chatLog.length)showChatLog()})
 function togEmo(){$('emo').style.display=$('emo').style.display=='flex'?'none':'flex'}
 function emo(i){tx({t:'emote',e:i});$('emo').style.display='none'}
-function openShop(){if(near){panel=1;dexOpen=0;renderPanel();renderDex()}}
+function openShop(){if(!near)return;panel=1;dexOpen=0;renderPanel();renderDex()}
+function worldScale(){return innerWidth<700?1.5:2}
+function screenToWorld(clientX,clientY){
+  const S=worldScale(),r=cv.getBoundingClientRect(),sx=(clientX-r.left)*(cv.width/r.width),sy=(clientY-r.top)*(cv.height/r.height);
+  const ox=Math.round(innerWidth/2-cam.x*S),oy=Math.round(innerHeight/2-cam.y*S);
+  return{x:(sx-ox)/S,y:(sy-oy)/S};
+}
+function uiBlocking(){return !!(panel||dexOpen||($('npcbox').style.display&&$('npcbox').style.display!=='none')||($('discover').style.display&&$('discover').style.display!=='none')||document.body.classList.contains('chatting')||(mini&&mini.active))}
+function tryWorldTap(clientX,clientY){
+  if(mode!='game'||!pl[me]||uiBlocking())return false;
+  const w=screenToWorld(clientX,clientY),m=pl[me];
+  if(Math.hypot(w.x-sehi.x,w.y-(sehi.y-4))<26){
+    if(Math.hypot(m.x-sehi.x,m.y-sehi.y)<56){talkSehi();return true}
+    toast('세히에게 더 가까이 가보세요',1);return true;
+  }
+  const sx0=19*T,sy0=10*T;
+  if(w.x>=sx0-6&&w.x<=sx0+54&&w.y>=sy0-10&&w.y<=sy0+56){
+    if(Math.hypot(m.x-20.5*T,m.y-13*T)<56){openShop();return true}
+    toast('상점에 더 가까이 가보세요',1);return true;
+  }
+  return false;
+}
+let tapInfo=null;
 const pad=$('pad'),AK=['arrowleft','arrowright','arrowup','arrowdown'];
 function padDir(e){const r=pad.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/(r.width/2),y=(e.clientY-r.top-r.height/2)/(r.height/2),th=.3,set=(k,v)=>{if(v)keys[k]=1;else delete keys[k]};
  set('arrowleft',x<-th);set('arrowright',x>th);set('arrowup',y<-th);set('arrowdown',y>th);sendIn()}
@@ -348,6 +378,9 @@ pad.addEventListener('pointerdown',e=>{pad.setPointerCapture(e.pointerId);padDir
 pad.addEventListener('pointermove',e=>{if(pad.hasPointerCapture(e.pointerId))padDir(e)});
 const padOff=()=>{AK.forEach(k=>delete keys[k]);sendIn()};pad.addEventListener('pointerup',padOff);pad.addEventListener('pointercancel',padOff);
 const cv=$('c'),g=cv.getContext('2d');
+cv.addEventListener('pointerdown',e=>{if(e.target!==cv||e.button>0)return;tapInfo={x:e.clientX,y:e.clientY,t:Date.now(),id:e.pointerId}});
+cv.addEventListener('pointerup',e=>{if(!tapInfo||tapInfo.id!==e.pointerId)return;const dx=e.clientX-tapInfo.x,dy=e.clientY-tapInfo.y,dt=Date.now()-tapInfo.t;tapInfo=null;if(dt<450&&dx*dx+dy*dy<420)tryWorldTap(e.clientX,e.clientY)});
+cv.addEventListener('pointercancel',()=>{tapInfo=null});
 function rect(x,y,w,h,c){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)}
 const hs=(x,y)=>((x*73856093)^(y*19349663))>>>0;
 function tile(c,x,y,t){const X=x*T,Y=y*T,h=hs(x,y);
@@ -482,9 +515,11 @@ function frame(t){requestAnimationFrame(frame);if(mode!='game'||!pl[me])return;
  const S=innerWidth<700?1.5:2,W=innerWidth,H=innerHeight;if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
  Object.values(pl).forEach(p=>{p.x+=(p.tx-p.x)*.4;p.y+=(p.ty-p.y)*.4});
  const m=pl[me];cam.x+=(m.x-cam.x)*.2;cam.y+=(m.y-cam.y)*.2;
- const n=Math.hypot(m.x-20.5*T,m.y-13*T)<44;if(n!=near){near=n;$('bShop').style.display=n?'flex':'none';if(panel)renderPanel()}
- const ns=Math.hypot(m.x-sehi.x,m.y-sehi.y)<40;if(ns!=nearNpc){nearNpc=ns;$('bNpc').style.display=ns?'flex':'none'}
- $('hint').textContent=(nearNpc?'E 세히 · ':'')+(near?'E 상점 · ':'')+'F 낚시 · I 가방 · C 도감 · M 맵';
+ const n=Math.hypot(m.x-20.5*T,m.y-13*T)<48;if(n!=near){near=n;if(panel)renderPanel()}
+ const ns=Math.hypot(m.x-sehi.x,m.y-sehi.y)<48;if(ns!=nearNpc)nearNpc=ns;
+ $('hint').textContent=document.body.classList.contains('touch')
+  ?((nearNpc?'세히 탭 · ':'')+(near?'상점 탭 · ':'')+'낚시/채팅 버튼')
+  :((nearNpc?'E 세히 · ':'')+(near?'E 상점 · ':'')+'F 낚시 · I 가방 · C 도감 · M 맵');
  const ox=Math.round(W/2-cam.x*S),oy=Math.round(H/2-cam.y*S),gw=W/S,gh=H/S;
  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);g.imageSmoothingEnabled=false;g.setTransform(S,0,0,S,ox,oy);
  const x0=Math.max(0,(cam.x-gw/2)/T|0),x1=Math.min(map[0].length-1,(cam.x+gw/2)/T+1|0),y0=Math.max(0,(cam.y-gh/2)/T|0),y1=Math.min(map.length-1,(cam.y+gh/2)/T+1|0);
@@ -494,8 +529,8 @@ function frame(t){requestAnimationFrame(frame);if(mode!='game'||!pl[me])return;
  g.setTransform(1,0,0,1,0,0);
  const hr=new Date().getHours();if(hr>=19||hr<5){g.fillStyle='rgba(20,20,80,.35)';g.fillRect(0,0,W,H)}else if(hr>=17){g.fillStyle='rgba(255,140,60,.15)';g.fillRect(0,0,W,H)}
  g.imageSmoothingEnabled=true;
- label('상점',ox+(19*T+24)*S,oy+(10*T+19)*S,{size:13,bold:1,fc:'#fff8e1'});
- label('세히',ox+sehi.x*S,oy+(sehi.y+16)*S,{size:12,bold:1,fc:'#f8bbd0'});
+ label(near?'상점 · 탭':'상점',ox+(19*T+24)*S,oy+(10*T+19)*S,{size:13,bold:1,fc:near?'#ffe082':'#fff8e1'});
+ label(nearNpc?'세히 · 탭':'세히',ox+sehi.x*S,oy+(sehi.y+16)*S,{size:12,bold:1,fc:nearNpc?'#ff80ab':'#f8bbd0'});
  sorted.forEach(p=>{const sx=ox+p.x*S,sy=oy+p.y*S;label(p.nick,sx,sy+18,{size:13,bold:1});
   if(p.say&&Date.now()-p.say.t<5000){const txt=p.say.text.slice(0,20);g.font='13px '+FONT;const tw=Math.min(220,g.measureText(txt).width+16),bx=sx-tw/2,by=sy-42;g.fillStyle='#fff';g.strokeStyle='#8d6e47';g.lineWidth=2;g.beginPath();if(g.roundRect)g.roundRect(bx,by,tw,22,6);else g.rect(bx,by,tw,22);g.fill();g.stroke();label(txt,sx,sy-31,{size:13,fc:'#3b2f1e',stroke:false})}
   if(p.em&&Date.now()-p.em.t<2500)label(p.em.e,sx,sy-20,{size:22,stroke:false});
