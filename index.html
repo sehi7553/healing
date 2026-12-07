@@ -239,7 +239,7 @@ function on(m){
   else if(s=='miss'){stopMini();toast('도망갔어요',1)}
   else if(s=='early'){stopMini();toast('너무 일찍!',1)}
   else if(s=='cancel')stopMini();
-  else if(s=='catch'){stopMini();const f=fById(m.id);fx={f,t:Date.now()};toast(`[${TN[f.t]}] ${f.n}`)}
+  else if(s=='catch'){stopMini();const f=fById(m.id);fx={f,t:Date.now()};toast(`[${TN[f.t]}] ${f.n}`)}}
 }
 function add(p){pl[p.id]={...p,tx:p.x,ty:p.y,dir:0,mv:0,f:0,look:p.look||{hair:0,outfit:0,hat:0},eq:p.eq||{on:[null,null,null]}}}
 function icon(f,dk){const k=(f.id||f.n)+':'+(f.shape||'')+(dk?'d':'')+':v3';if(icons[k])return icons[k];const c=document.createElement('canvas');c.width=64;c.height=40;const ctx=c.getContext('2d');fishDraw(ctx,32,20,dk?'#555':(f.c||'#888'),f.shape||'fish',1.8,f.n||'');return icons[k]=c.toDataURL()}
