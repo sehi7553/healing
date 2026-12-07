@@ -263,9 +263,9 @@ function renderPanel(){const p=$('panel');if(!panel){p.style.display='none';retu
    body+=`<div class="fr">${m.emoji} ${m.n}${ok?'':' 🔒'}<small>${got}/${pool.length}</small>${ok?`<button onclick="tx({t:'warp',mapId:'${m.id}'});panel=0;renderPanel()">이동</button>`:''}</div>`});
  }
  body+='</div>';p.innerHTML=head+body}
-function startMini(m){mini={zone:m.zone||30,speed:m.speed||1.4,t0:performance.now(),active:1};$('minigame').style.display='block';const z=$('mgzone');z.style.width=mini.zone+'%';z.style.left=((100-mini.zone)/2)+'%'}
+function startMini(m){mini={zone:m.zone||48,speed:m.speed||0.8,t0:performance.now(),active:1};$('minigame').style.display='block';const z=$('mgzone');z.style.width=mini.zone+'%';z.style.left=((100-mini.zone)/2)+'%'}
 function stopMini(){mini=null;$('minigame').style.display='none'}
-function reelAttempt(){if(!mini||!mini.active)return;const cur=parseFloat($('mgcursor').style.left)||0;const z0=(100-mini.zone)/2,z1=z0+mini.zone;const hit=cur>=z0&&cur<=z1;mini.active=0;tx({t:'reel',hit:!!hit});stopMini()}
+function reelAttempt(){if(!mini||!mini.active)return;const cur=parseFloat($('mgcursor').style.left)||0;const pad=4;const z0=(100-mini.zone)/2-pad,z1=(100-mini.zone)/2+mini.zone+pad;const hit=cur>=z0&&cur<=z1;mini.active=0;tx({t:'reel',hit:!!hit});stopMini()}
 function doFish(){if(mini&&mini.active)reelAttempt();else tx({t:'cast'})}
 function talkSehi(){tx({t:'npc',act:'talk'})}
 addEventListener('keydown',e=>{if(mode!='game')return;if(e.target==$('ct')){if(e.key=='Enter')sendChat();return}

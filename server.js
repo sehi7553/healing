@@ -337,8 +337,9 @@ function roll(p) {
 }
 function zoneFor(p, fish) {
   const fx = bobFx(p);
-  let z = 28 + p.rod * 7 + (fx.zone || 0) - (fish.t - 1) * 5;
-  return Math.max(10, Math.min(70, z));
+  // 기본 존을 넓히고, 레어도에 따른 축소는 완만하게
+  let z = 46 + p.rod * 6 + (fx.zone || 0) - (fish.t - 1) * 3;
+  return Math.max(22, Math.min(82, z));
 }
 function dropEq(p, tier) {
   if (Math.random() > 0.06 + 0.02 * tier) return null;
@@ -646,8 +647,8 @@ setInterval(() => {
       if (p.fs === 1 && now >= p.biteAt) {
         const f = roll(p); p.pendingFish = f;
         const fx = bobFx(p);
-        p.fs = 2; p.until = now + 1400 + (fx.window || 0);
-        send(p.ws, { t: 'fish', s: 'bite', zone: zoneFor(p, f), tier: f.t, speed: 1.2 + f.t * 0.15 });
+        p.fs = 2; p.until = now + 2400 + (fx.window || 0);
+        send(p.ws, { t: 'fish', s: 'bite', zone: zoneFor(p, f), tier: f.t, speed: 0.72 + f.t * 0.08 });
       } else if (p.fs === 2 && now > p.until) { p.fs = 0; p.pendingFish = null; send(p.ws, { t: 'fish', s: 'miss' }); }
       room.items.forEach(it => {
         if (Math.hypot(it.x - p.x, it.y - p.y) < 11) {
