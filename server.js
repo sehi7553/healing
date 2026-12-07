@@ -1,5 +1,13 @@
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const { WebSocketServer } = require('ws');
+try {
+  for (const line of fs.readFileSync(path.join(__dirname, '.env'), 'utf8').split(/\r?\n/)) {
+    const i = line.indexOf('=');
+    if (i < 1 || line.trimStart().startsWith('#')) continue;
+    const k = line.slice(0, i).trim(), v = line.slice(i + 1).trim();
+    if (k && process.env[k] == null) process.env[k] = v;
+  }
+} catch {}
 const db = require('./db');
 const PORT = process.env.PORT || 3000, W = 40, H = 30, T = 16, SPEED = 60, TICK = 50;
 const rooms = new Map(), online = new Map(); let nextId = 1;
