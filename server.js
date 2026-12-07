@@ -176,10 +176,10 @@ const BOBBERS = [
   { n: '별빛 찌', tag: 1, price: 200, fx: { zone: 8 }, desc: '타이밍 존 +8' },
   { n: '불꽃 찌', tag: 2, price: 300, fx: { rare: 0.15 }, desc: '레어 확률 UP' },
   { n: '눈꽃 찌', tag: 3, price: 400, fx: { window: 300, zone: 5 }, desc: '시간·존 소폭 증가' },
-  { n: '벚꽃 찌', tag: 4, price: 0, fx: { coin: 15 }, desc: '판매가 보너스(잡으면 코인)' },
+  { n: '벚꽃 찌', tag: 4, price: 0, fx: { coin: 15 }, desc: '판매가 +15%' },
   { n: '파도 찌', tag: 5, price: 0, fx: { double: 12 }, desc: '12% 확률 두 마리' },
   { n: '금빛 찌', tag: 6, price: 0, fx: { special: 0.12, rare: 0.1 }, desc: '특별어·레어 UP' },
-  { n: '행운 찌', tag: 7, price: 0, fx: { zone: 12, coin: 10 }, desc: '큰 존 + 코인 보너스' },
+  { n: '행운 찌', tag: 7, price: 0, fx: { zone: 12, coin: 10 }, desc: '큰 존 + 판매가 +10%' },
   { n: '번개 찌', tag: 1, price: 0, fx: { window: 600, zone: -4 }, desc: '긴 입질, 존은 좁음' },
   { n: '무지개 찌', tag: 7, price: 0, fx: { special: 0.2, zone: 6 }, desc: '특별어 확률 대폭 UP' },
 ];
@@ -490,11 +490,9 @@ function doCatch(p, room) {
     p.inv[f.id] = (p.inv[f.id] || 0) + 1;
     const first = !p.dex[f.id];
     p.dex[f.id] = (p.dex[f.id] || 0) + 1;
-    const bonus = first ? (f.sp ? 300 : f.t * 25) : 0;
-    const coinBonus = fx.coin ? Math.round(f.pr * fx.coin / 100) : 0;
-    p.coins += bonus + coinBonus;
+    // 코인은 상점에서 팔 때만 지급
     const drop = dropEq(p, f.t);
-    send(p.ws, { t: 'fish', s: 'catch', id: f.id, first, bonus, coinBonus, drop, popup: first || !!drop });
+    send(p.ws, { t: 'fish', s: 'catch', id: f.id, first, drop, popup: first || !!drop });
     if (drop) send(p.ws, { t: 'discover', kind: 'item', id: drop, name: EQ_BY_ID[drop].n });
     if (first) send(p.ws, { t: 'discover', kind: 'fish', id: f.id, name: f.n, tier: f.t, shape: f.shape, c: f.c });
     if (f.t >= 4) bcast(room, { t: 'big', nick: p.nick, fish: f.n, tier: f.t });
@@ -621,8 +619,13 @@ wss.on('connection', ws => {
         if (!nearShop(p)) return toast(p, '상점 앞에서 해주세요!', 1);
         if (m.t === 'sell') {
           let g = 0;
+          const fx = bobFx(p);
           for (const f of FISH) if (p.inv[f.id] && (m.id === 'all' || m.id === f.id)) {
-            const n = m.id === 'all' ? p.inv[f.id] : 1; g += n * f.pr; if ((p.inv[f.id] -= n) <= 0) delete p.inv[f.id];
+            const n = m.id === 'all' ? p.inv[f.id] : 1;
+            let got = n * f.pr;
+            if (fx.coin) got += Math.round(got * fx.coin / 100);
+            g += got;
+            if ((p.inv[f.id] -= n) <= 0) delete p.inv[f.id];
           }
           if (g) { p.coins += g; toast(p, `+${g}🪙 판매 완료!`); progressMission(p, 'sell', g); }
         } else {
