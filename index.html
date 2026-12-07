@@ -93,7 +93,7 @@ let myName='';
 function auth(mode){localStorage.uid=$('uid').value;tx({t:'auth',mode,name:$('uid').value,password:$('upw').value})}
 function showAuth(){myName='';$('auth').style.display='block';$('main').style.display='none';$('upw').value='';$('uid').value=localStorage.uid||'';$('err').textContent=''}
 function logout(){tx({t:'logout'});localStorage.removeItem('token');showAuth()}
-function who(){$('who').innerHTML=`👋 ${esc(myName)}님 · 🪙 ${st.coins} <button onclick="logout()" style="padding:2px 8px;margin-left:8px;background:#ef9a9a">로그아웃</button>`}
+function who(){$('who').innerHTML=`👋 ${esc(myName)}님 · 🪙 ${coinsOf()} <button onclick="logout()" style="padding:2px 8px;margin-left:8px;background:#ef9a9a">로그아웃</button>`}
 function renderMapPick(){const box=$('mapPick');if(!MAPS.length){box.innerHTML='';return}
  box.innerHTML='<b>시작 맵</b><div>'+MAPS.map(m=>{const ok=unlocked.includes(m.id),on=selMap===m.id;
   return `<span class="mapchip ${ok?'':'lock'} ${on?'on':''}" onclick="${ok?`selMap='${m.id}';renderMapPick()`:''}">${m.emoji} ${m.n}${ok?'':' 🔒'}</span>`}).join('')+'</div>'}
@@ -104,7 +104,8 @@ function leave(q){if(!q)tx({t:'leave'});mode='lobby';panel=0;dexOpen=0;stopMini(
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function toast(t,bad){const d=document.createElement('div');d.textContent=t;if(bad)d.className='bad';$('toast').append(d);setTimeout(()=>d.remove(),3300)}
 function eqTags(){return new Set(((st.eq&&st.eq.on)||[]).filter(Boolean).map(id=>(EQ.find(e=>e.id==id)||{}).tag))}
-function hud(){const m=st.mission;$('stat').innerHTML=`🪙 ${st.coins} · 🎣 ${st.rod?RODS[st.rod].n:'없음'} ${[...eqTags()].map(t=>TG[t]?TG[t][1]:'').join('')}${m?`<br><small>📜 ${m.n} ${m.cur}/${m.need}${m.done?' ✅':''}</small>`:''}`}
+function coinsOf(){const n=Number(st.coins);return Number.isFinite(n)?Math.max(0,Math.floor(n)):0}
+function hud(){st.coins=coinsOf();const m=st.mission;$('stat').innerHTML=`🪙 ${st.coins} · 🎣 ${st.rod?RODS[st.rod].n:'없음'} ${[...eqTags()].map(t=>TG[t]?TG[t][1]:'').join('')}${m?`<br><small>📜 ${m.n} ${m.cur}/${m.need}${m.done?' ✅':''}</small>`:''}`}
 function showDiscover(m){
  const box=$('discover');box.style.display='block';
  let img='';
@@ -119,15 +120,15 @@ function on(m){
  else if(m.t=='err')$('err').textContent=m.msg;
  else if(m.t=='authfail'){localStorage.removeItem('token');showAuth();$('err').textContent=m.msg||'다시 로그인해 주세요'}
  else if(m.t=='logoutok'){localStorage.removeItem('token');showAuth()}
- else if(m.t=='authok'){if(m.token)localStorage.token=m.token;localStorage.uid=m.name;myName=m.name;st.coins=m.coins;unlocked=m.maps||['field'];selMap=unlocked[0]||'field';$('auth').style.display='none';$('main').style.display='block';$('err').textContent='';$('upw').value='';who();renderMapPick();refresh()}
- else if(m.t=='joined'){me=m.id;map=m.map;mapId=m.mapId;MAPS=m.maps||MAPS;FISH=m.fish;RODS=m.rods;EQ=m.equip;TG=m.tags;LOOK=m.look||LOOK;unlocked=m.unlocked||unlocked;sehi=m.sehi||sehi;st=m.me;items={};icons={};m.items.forEach(i=>items[i.id]=i);pl={};m.players.forEach(add);$('rn').textContent='🏡 '+m.name+' · '+(MAPS.find(x=>x.id===mapId)||{}).emoji+' '+(MAPS.find(x=>x.id===mapId)||{}).n;mode='game';$('lobby').style.display='none';$('game').style.display='block';$('err').textContent='';cam.x=pl[me].x;cam.y=pl[me].y;hud();toast('세히에게 말을 걸어 미션을 받아보세요!')}
+ else if(m.t=='authok'){if(m.token)localStorage.token=m.token;localStorage.uid=m.name;myName=m.name;st.coins=Number.isFinite(Number(m.coins))?Math.max(0,Math.floor(Number(m.coins))):0;unlocked=m.maps||['field'];selMap=unlocked[0]||'field';$('auth').style.display='none';$('main').style.display='block';$('err').textContent='';$('upw').value='';who();renderMapPick();refresh()}
+ else if(m.t=='joined'){me=m.id;map=m.map;mapId=m.mapId;MAPS=m.maps||MAPS;FISH=m.fish;RODS=m.rods;EQ=m.equip;TG=m.tags;LOOK=m.look||LOOK;unlocked=m.unlocked||unlocked;sehi=m.sehi||sehi;st=m.me||st;st.coins=Number.isFinite(Number(st.coins))?Math.max(0,Math.floor(Number(st.coins))):0;items={};icons={};m.items.forEach(i=>items[i.id]=i);pl={};m.players.forEach(add);$('rn').textContent='🏡 '+m.name+' · '+(MAPS.find(x=>x.id===mapId)||{}).emoji+' '+(MAPS.find(x=>x.id===mapId)||{}).n;mode='game';$('lobby').style.display='none';$('game').style.display='block';$('err').textContent='';cam.x=pl[me].x;cam.y=pl[me].y;hud();toast('세히에게 말을 걸어 미션을 받아보세요!')}
  else if(m.t=='map'){map=m.map;mapId=m.mapId;items={};(m.items||[]).forEach(i=>items[i.id]=i);$('rn').textContent=$('rn').textContent.split('·')[0]+'· '+(MAPS.find(x=>x.id===mapId)||{}).emoji+' '+(MAPS.find(x=>x.id===mapId)||{}).n;toast('맵이 바뀌었어요!')}
  else if(m.t=='pj')add(m);else if(m.t=='pl')delete pl[m.id];
  else if(m.t=='look'&&pl[m.id]){pl[m.id].look=m.look;pl[m.id].eq=m.eq}
  else if(m.t=='s')m.p.forEach(([id,x,y,d,mv,f])=>{const p=pl[id];if(p){p.tx=x;p.ty=y;p.dir=d;p.mv=mv;p.f=f}});
  else if(m.t=='chat'&&pl[m.id])pl[m.id].say={text:m.text,t:Date.now()};
  else if(m.t=='emote'&&pl[m.id])pl[m.id].em={e:EM[m.e]||'❤️',t:Date.now()};
- else if(m.t=='me'){st={...st,...m};if(m.maps)unlocked=m.maps;if(pl[me]){if(m.look)pl[me].look=m.look;if(m.eq)pl[me].eq=m.eq}hud();renderPanel();renderDex()}
+ else if(m.t=='me'){st={...st,...m};st.coins=coinsOf();if(m.maps)unlocked=m.maps;if(pl[me]){if(m.look)pl[me].look=m.look;if(m.eq)pl[me].eq=m.eq}hud();renderPanel();renderDex()}
  else if(m.t=='it+')items[m.it.id]=m.it;else if(m.t=='it-')delete items[m.id];
  else if(m.t=='toast')toast(m.text,m.bad);
  else if(m.t=='big')toast(`🎉 ${m.nick}님이 [${TN[m.tier]}] ${m.fish}을(를) 낚았어요!`);
@@ -242,7 +243,7 @@ function renderDex(){const d=$('dex');if(!dexOpen){d.style.display='none';return
 const SLOTN=['🪱 미끼','🎈 찌','🧢 장신구'];
 function renderPanel(){const p=$('panel');if(!panel){p.style.display='none';return}p.style.display='flex';
  const own=(st.eq&&st.eq.own)||[],on=(st.eq&&st.eq.on)||[],lk=st.look||{hair:0,outfit:0,hat:0,own:[]};
- let head=`<div class="modal-head"><button class="modal-x" onclick="panel=0;renderPanel()" aria-label="닫기">✕</button><h2>${near?'🏪 픽셀 상점':'🎒 가방'}</h2><div style="text-align:center;margin-top:6px">🪙 <b>${st.coins}</b> · 🎣 ${st.rod?RODS[st.rod].n:'없음'}</div>`;
+ let head=`<div class="modal-head"><button class="modal-x" onclick="panel=0;renderPanel()" aria-label="닫기">✕</button><h2>${near?'🏪 픽셀 상점':'🎒 가방'}</h2><div style="text-align:center;margin-top:6px">🪙 <b>${coinsOf()}</b> · 🎣 ${st.rod?RODS[st.rod].n:'없음'}</div>`;
  head+=`<div class="tabs" style="margin:8px 0 0"><button class="${bagTab==0?'on':''}" onclick="bagTab=0;renderPanel()">🐟 물고기</button><button class="${bagTab==1?'on':''}" onclick="bagTab=1;renderPanel()">🧰 장비</button><button class="${bagTab==2?'on':''}" onclick="bagTab=2;renderPanel()">👗 꾸미기</button><button class="${bagTab==3?'on':''}" onclick="bagTab=3;renderPanel()">🗺️ 맵</button></div></div>`;
  let body='<div class="modal-body">';
  if(bagTab==0){

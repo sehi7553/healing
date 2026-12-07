@@ -251,7 +251,9 @@ const normMaps = m => {
 };
 const tagsOf = p => new Set(p.eq.on.filter(Boolean).map(id => EQ_BY_ID[id].tag));
 const bobFx = p => { const e = p.eq.on[1] && EQ_BY_ID[p.eq.on[1]]; return (e && e.fx) || {}; };
-const packData = p => ({ coins: p.coins, rod: p.rod, inv: p.inv, dex: p.dex, eq: p.eq, look: p.look, maps: p.maps, mission: p.mission });
+const normCoins = v => { const n = Number(v); return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0; };
+const normRod = v => { const n = Number(v); return Number.isFinite(n) ? Math.max(0, Math.min(RODS.length - 1, Math.floor(n))) : 0; };
+const packData = p => ({ coins: normCoins(p.coins), rod: normRod(p.rod), inv: p.inv, dex: p.dex, eq: p.eq, look: p.look, maps: p.maps, mission: p.mission });
 
 const server = http.createServer((req, res) => {
   fs.readFile(path.join(__dirname, 'index.html'), (e, d) => {
@@ -308,6 +310,7 @@ const bcast = (room, o, except) => room.players.forEach(p => p.ws !== except && 
 const toast = (p, text, bad) => send(p.ws, { t: 'toast', text, bad });
 const sendMe = p => {
   p.dirty = 1;
+  p.coins = normCoins(p.coins); p.rod = normRod(p.rod);
   send(p.ws, { t: 'me', coins: p.coins, rod: p.rod, inv: p.inv, dex: p.dex, eq: p.eq, look: p.look, maps: p.maps, mission: p.mission });
 };
 const blocked = (room, x, y) => {
@@ -392,7 +395,7 @@ function join(ws, room, color) {
   const id = nextId++, nick = ws.user.name, d = ws.data;
   const p = {
     id, ws, nick, color, x: 20 * T + (id % 5) * 8, y: 15 * T, dir: 0, dx: 0, dy: 0, last: 0,
-    coins: d.coins, rod: d.rod, inv: { ...d.inv }, dex: { ...d.dex },
+    coins: normCoins(d.coins), rod: normRod(d.rod), inv: { ...d.inv }, dex: { ...d.dex },
     eq: JSON.parse(JSON.stringify(d.eq)), look: JSON.parse(JSON.stringify(d.look)),
     maps: [...d.maps], mission: d.mission ? JSON.parse(JSON.stringify(d.mission)) : null, fs: 0,
   };
@@ -432,7 +435,7 @@ function finishAuth(ws, u) {
   let maps = u.maps; if (typeof maps === 'string') try { maps = JSON.parse(maps); } catch { maps = null; }
   let mission = u.mission; if (typeof mission === 'string') try { mission = JSON.parse(mission); } catch { mission = null; }
   ws.data = {
-    coins: u.coins || 0, rod: u.rod || 0, inv: migrate(u.inv), dex: migrate(u.dex),
+    coins: normCoins(u.coins), rod: normRod(u.rod), inv: migrate(u.inv), dex: migrate(u.dex),
     eq: normEq(u.eq), look: normLook(look), maps: normMaps(maps), mission: mission || null,
   };
   send(ws, { t: 'authok', name: u.name, coins: ws.data.coins, token: u.token, maps: ws.data.maps });

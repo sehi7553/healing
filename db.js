@@ -2,8 +2,9 @@
 const fs = require('fs'), path = require('path');
 const pending = new Set();
 const track = p => { const done = () => pending.delete(p); pending.add(p); p.then(done, done); return p; };
+const normCoins = v => { const n = Number(v); return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0; };
 const pack = d => ({
-  coins: d.coins, rod: d.rod,
+  coins: normCoins(d.coins), rod: Number.isFinite(Number(d.rod)) ? Math.max(0, Math.floor(Number(d.rod))) : 0,
   inv: { ...(d.inv || {}) }, dex: { ...(d.dex || {}) },
   eq: JSON.parse(JSON.stringify(d.eq || { own: [], on: [null, null, null] })),
   look: JSON.parse(JSON.stringify(d.look || { hair: 0, outfit: 0, hat: 0, own: [] })),
