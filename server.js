@@ -70,18 +70,88 @@ const SPECIAL = [
   ['ice', 'r', [3, 0], 4, '오로라 송어'], ['ice', 's', [3, 5], 5, '극지 고래'],
 ];
 const SPCH = 0.25, LUCK = 0.35;
-const hue = n => { let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) >>> 0; return `hsl(${h % 360},62%,${52 + h % 12}%)`; };
 function shapeOf(n) {
-  if (/상어|고래|용|이무기|정령|수호룡|심해룡/.test(n)) return 'shark';
-  if (/오징어|꼴뚜기|문어|해파리|아귀/.test(n)) return 'squid';
-  if (/거북|자라|게|가재|새우|불가사리|대게/.test(n)) return 'crab';
-  if (/올챙이|개구리|두꺼비|도롱뇽/.test(n)) return 'tadpole';
-  if (/메기|곰치|칠성|장어|우렁|소라|바지락|달팽이/.test(n)) return 'catfish';
-  if (/금붕어|비단|무지개붕|황금붕/.test(n)) return 'goldfish';
-  if (/연어|송어|산천|은어|열목|쏘가리|참치|청새|도미/.test(n)) return 'salmon';
+  if (/고래상어|빙하상어|용암상어|상어/.test(n)) return 'shark';
+  if (/고래|용왕|이무기|용$|수호룡|심해룡|정령어|요정어|정령$/.test(n)) return 'dragon';
+  if (/해파리/.test(n)) return 'jellyfish';
+  if (/문어/.test(n)) return 'octopus';
+  if (/오징어|꼴뚜기/.test(n)) return 'squid';
+  if (/아귀/.test(n)) return 'angler';
+  if (/불가사리/.test(n)) return 'starfish';
+  if (/게$|꽃게|서리게|불꽃게|대게/.test(n)) return 'crab';
+  if (/가재|새우|징거미/.test(n)) return 'shrimp';
+  if (/거북|자라/.test(n)) return 'turtle';
   if (/해마/.test(n)) return 'seahorse';
-  if (/잉어|향어|백련|붕어|참붕어/.test(n)) return 'carp';
+  if (/개구리|두꺼비/.test(n)) return 'frog';
+  if (/올챙이/.test(n)) return 'tadpole';
+  if (/도롱뇽/.test(n)) return 'salamander';
+  if (/우렁|소라|바지락|달팽이/.test(n)) return 'shell';
+  if (/물방개|잠자리/.test(n)) return 'bug';
+  if (/복어/.test(n)) return 'puffer';
+  if (/금붕어|황금붕|무지개붕|비단잉어/.test(n)) return 'goldfish';
+  if (/메기|곰치/.test(n)) return 'catfish';
+  if (/칠성장어|장어|미꾸라지/.test(n)) return 'eel';
+  if (/갈치/.test(n)) return 'cutlass';
+  if (/광어|가자미|우럭|도미/.test(n)) return 'flatfish';
+  if (/고등어|전어|정어리|멸치/.test(n)) return 'mackerel';
+  if (/참치|청새치/.test(n)) return 'tuna';
+  if (/연어|송어|산천|은어|열목|쏘가리|빙어/.test(n)) return 'salmon';
+  if (/철갑|철갑상어/.test(n)) return 'sturgeon';
+  if (/가물치/.test(n)) return 'snakehead';
+  if (/잉어|향어|백련|붕어|참붕어|피라미|송사리|버들|갈겨|마자|납자|모래무지|꺽지|동자|준치|블루길|가시고기/.test(n)) return 'carp';
   return 'fish';
+}
+function colorOf(n) {
+  if (/황금|금빛|금비늘|금붕어|황금붕/.test(n)) return '#ffb300';
+  if (/무지개/.test(n)) return '#ce93d8';
+  if (/비단/.test(n)) return '#ef5350';
+  if (/고래상어/.test(n)) return '#90a4ae';
+  if (/상어/.test(n)) return '#455a64';
+  if (/고래|이무기|용|아귀/.test(n)) return '#546e7a';
+  if (/해파리/.test(n)) return '#b39ddb';
+  if (/문어/.test(n)) return '#e57373';
+  if (/오징어|꼴뚜기/.test(n)) return '#f48fb1';
+  if (/꽃게|대게|게$/.test(n)) return '#c62828';
+  if (/가재/.test(n)) return '#bf360c';
+  if (/새우|징거미/.test(n)) return '#ff7043';
+  if (/자라/.test(n)) return '#827717';
+  if (/거북/.test(n)) return '#558b2f';
+  if (/두꺼비/.test(n)) return '#6d4c41';
+  if (/개구리/.test(n)) return '#43a047';
+  if (/올챙이/.test(n)) return '#9ccc65';
+  if (/도롱뇽/.test(n)) return '#8d6e63';
+  if (/메기|곰치|가물치/.test(n)) return '#5d4037';
+  if (/연어/.test(n)) return '#ef9a9a';
+  if (/송어|산천/.test(n)) return '#ffab91';
+  if (/은어|열목|빙어|은빛|백련/.test(n)) return '#b0bec5';
+  if (/고등어/.test(n)) return '#546e7a';
+  if (/갈치/.test(n)) return '#cfd8dc';
+  if (/정어리|전어|멸치/.test(n)) return '#90a4ae';
+  if (/참치|청새/.test(n)) return '#0d47a1';
+  if (/도미/.test(n)) return '#e57373';
+  if (/광어|가자미/.test(n)) return '#c0a16b';
+  if (/우럭/.test(n)) return '#795548';
+  if (/복어/.test(n)) return '#fff59d';
+  if (/해마/.test(n)) return '#ff8a65';
+  if (/블루길/.test(n)) return '#558b2f';
+  if (/향어/.test(n)) return '#8d6e63';
+  if (/잉어/.test(n)) return '#e65100';
+  if (/참붕어/.test(n)) return '#c7915a';
+  if (/붕어/.test(n)) return '#d4834a';
+  if (/피라미|송사리|버들/.test(n)) return '#aed581';
+  if (/미꾸라지|장어|칠성/.test(n)) return '#6d4c41';
+  if (/물방개/.test(n)) return '#37474f';
+  if (/우렁/.test(n)) return '#a1887f';
+  if (/소라/.test(n)) return '#ce93d8';
+  if (/바지락/.test(n)) return '#bcaaa4';
+  if (/불|용암|화산|화염|재/.test(n)) return '#ff7043';
+  if (/빙|얼음|서리|극지|북극|눈|다이아|오로라/.test(n)) return '#81d4fa';
+  if (/이끼|숲|산|신목/.test(n)) return '#66bb6a';
+  let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const hue = h % 360, s = 0.55, l = 0.48;
+  const a = s * Math.min(l, 1 - l);
+  const f = n => { const k = (n + hue / 30) % 12; return Math.round(255 * (l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1))); };
+  return '#' + [f(0), f(8), f(4)].map(v => v.toString(16).padStart(2, '0')).join('');
 }
 const MAPCODE = { field: 'fd', forest: 'fo', volcano: 'vo', ice: 'ic' };
 const FISH = [];
@@ -89,11 +159,11 @@ POOLS.forEach(([map, w, t, names]) => {
   const a = names.split(',');
   a.forEach((n, i) => FISH.push({
     id: (MAPCODE[map] || map.slice(0, 2)) + w + String(FISH.filter(f => f.map === map && f.w === w).length).padStart(2, '0'),
-    n, w, t, map, pr: Math.round(PB[t] * (1 + 0.12 * i)), c: hue(n), w0: TW[t] / a.length, shape: shapeOf(n),
+    n, w, t, map, pr: Math.round(PB[t] * (1 + 0.12 * i)), c: colorOf(n), w0: TW[t] / a.length, shape: shapeOf(n),
   }));
 });
 SPECIAL.forEach(([map, w, req, t, n], i) => FISH.push({
-  id: 'x' + String(i).padStart(2, '0'), n, w, t, map, pr: PB[t] * 3, c: hue(n), sp: 1, req, shape: shapeOf(n),
+  id: 'x' + String(i).padStart(2, '0'), n, w, t, map, pr: PB[t] * 3, c: colorOf(n), sp: 1, req, shape: shapeOf(n),
 }));
 const fishOfMap = mid => FISH.filter(f => f.map === mid);
 const normalOfMap = mid => FISH.filter(f => f.map === mid && !f.sp);
