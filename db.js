@@ -10,6 +10,7 @@ const pack = d => ({
   look: JSON.parse(JSON.stringify(d.look || { hair: 0, outfit: 0, hat: 0, own: [] })),
   maps: Array.isArray(d.maps) ? [...d.maps] : ['field'],
   mission: d.mission ? JSON.parse(JSON.stringify(d.mission)) : null,
+  shop: d.shop ? JSON.parse(JSON.stringify(d.shop)) : { pot: [], stall: [], reviews: [], regulars: [], nid: 1 },
 });
 
 function fileStore() {
@@ -25,7 +26,7 @@ function fileStore() {
     getByToken: async t => t ? Object.values(data).find(u => u.token === t) || null : null,
     create: async u => {
       if (data[u.key]) throw new Error('exists');
-      data[u.key] = { ...u, coins: 0, rod: 0, inv: {}, dex: {}, eq: {}, look: { hair: 0, outfit: 0, hat: 0, own: [] }, maps: ['field'], mission: null, token: u.token || null };
+      data[u.key] = { ...u, coins: 0, rod: 0, inv: {}, dex: {}, eq: {}, look: { hair: 0, outfit: 0, hat: 0, own: [] }, maps: ['field'], mission: null, shop: { pot: [], stall: [], reviews: [], regulars: [], nid: 1 }, token: u.token || null };
       later();
     },
     save: async (k, d) => { if (data[k]) { Object.assign(data[k], pack(d)); later(); } },
@@ -56,6 +57,7 @@ function pgStore(url) {
     .then(() => pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS look jsonb NOT NULL DEFAULT '{\"hair\":0,\"outfit\":0,\"hat\":0,\"own\":[]}'"))
     .then(() => pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS maps jsonb NOT NULL DEFAULT '[\"field\"]'"))
     .then(() => pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS mission jsonb'))
+    .then(() => pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS shop jsonb NOT NULL DEFAULT '{\"pot\":[],\"stall\":[],\"reviews\":[],\"regulars\":[],\"nid\":1}'"))
     .then(() => { use = 'pg'; console.log('DB: PostgreSQL 준비 완료'); })
     .catch(e => { use = 'file'; console.error('DB 초기화 실패, 파일 저장으로 전환:', e.message); try { pool.end(); } catch {} });
 
@@ -83,8 +85,8 @@ function pgStore(url) {
     save: async (k, d) => {
       if ((await backend()) === 'pg') {
         const p = pack(d);
-        await pool.query('UPDATE users SET coins=$2, rod=$3, inv=$4, dex=$5, eq=$6, look=$7, maps=$8, mission=$9, updated=now() WHERE key=$1',
-          [k, p.coins, p.rod, JSON.stringify(p.inv), JSON.stringify(p.dex), JSON.stringify(p.eq), JSON.stringify(p.look), JSON.stringify(p.maps), p.mission ? JSON.stringify(p.mission) : null]);
+        await pool.query('UPDATE users SET coins=$2, rod=$3, inv=$4, dex=$5, eq=$6, look=$7, maps=$8, mission=$9, shop=$10, updated=now() WHERE key=$1',
+          [k, p.coins, p.rod, JSON.stringify(p.inv), JSON.stringify(p.dex), JSON.stringify(p.eq), JSON.stringify(p.look), JSON.stringify(p.maps), p.mission ? JSON.stringify(p.mission) : null, JSON.stringify(p.shop || { pot: [], stall: [], reviews: [], regulars: [], nid: 1 })]);
       } else await fallback.save(k, d);
     },
     setPassword: async (k, salt, hash) => {

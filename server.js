@@ -266,6 +266,45 @@ const LOOK = { hair: LOOK_HAIR, outfit: LOOK_OUTFIT, hat: LOOK_HAT };
 const ITEM = { stick: 6, acorn: 10 };
 const DV = [[0, 1], [0, -1], [-1, 0], [1, 0]];
 const SHOP = [20.5 * T, 13 * T], SEHI = [18 * T, 14.5 * T];
+const WITCH = [14.5 * T, 12.5 * T], MARKET = [25.5 * T, 14 * T];
+const POT_Q = ['개맛없는', '평범한', '맛있는', '개쩌는'];
+const POT_QW = [
+  [55, 32, 11, 2],
+  [35, 40, 20, 5],
+  [18, 35, 32, 15],
+  [8, 25, 37, 30],
+  [3, 15, 32, 50],
+];
+const BUYER_NAMES = ['민수', '지우', '하린', '서준', '예린', '도윤', '수아', '준호', '채원', '현우', '나연', '지호', '소율', '건우', '예나'];
+const emptyShop = () => ({ pot: [], stall: [], reviews: [], regulars: [], nid: 1 });
+const normShop = raw => {
+  const s0 = raw && typeof raw === 'object' ? raw : {};
+  return {
+    pot: Array.isArray(s0.pot) ? s0.pot.slice(0, 20) : [],
+    stall: Array.isArray(s0.stall) ? s0.stall.slice(0, 6) : [],
+    reviews: Array.isArray(s0.reviews) ? s0.reviews.slice(0, 30) : [],
+    regulars: Array.isArray(s0.regulars) ? s0.regulars.slice(0, 40) : [],
+    nid: Math.max(1, (s0.nid | 0) || 1),
+  };
+};
+const potPrice = (fish, q) => Math.max(3, Math.round((fish.pr || 8) * [0.35, 1.0, 2.1, 4.2][q]));
+const potName = (kind, q) => POT_Q[q] + (kind === 'soup' ? ' 스프' : ' 한약');
+const rollPotQ = tier => {
+  const w = POT_QW[Math.max(1, Math.min(5, tier | 0)) - 1] || POT_QW[0];
+  let r = Math.random() * w.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < 4; i++) if ((r -= w[i]) < 0) return i;
+  return 0;
+};
+const reviewText = (q, kind, who) => {
+  const thing = kind === 'soup' ? '스프' : '한약';
+  const pool = [
+    ['이게 뭐야… 입에서 비린내가 안 가셔요.', '다신 안 먹을래요.', '솔직히 폐기 직전이었던 것 같아요.'],
+    ['그냥 무난했어요.', '배고플 때 먹기엔 괜찮네요.', '평범하지만 따뜻한 맛이요.'],
+    ['오 이건 괜찮다! 또 사고 싶어요.', '집밥 느낌이라 좋았어요.', '가성비 최고, 추천합니다.'],
+    ['와… 인생 ' + thing + ' 등극!', '마녀님 손맛 미쳤어요 🔥', '단골 예약합니다. 진짜 개쩌네요.'],
+  ][q] || ['맛… 있었나요?'];
+  return pool[Math.random() * pool.length | 0];
+};
 // diff↑ = 더 어렵고 보상↑ (need·난이도에 비례해 newMission에서 재계산)
 const MISSIONS = [
   { k: 'catch', n: '물고기 N마리 잡기', min: 3, max: 5, reward: 45, diff: 1 },
@@ -310,7 +349,7 @@ const tagsOf = p => new Set(p.eq.on.filter(Boolean).map(id => EQ_BY_ID[id].tag))
 const bobFx = p => { const e = p.eq.on[1] && EQ_BY_ID[p.eq.on[1]]; return (e && e.fx) || {}; };
 const normCoins = v => { const n = Number(v); return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0; };
 const normRod = v => { const n = Number(v); return Number.isFinite(n) ? Math.max(0, Math.min(RODS.length - 1, Math.floor(n))) : 0; };
-const packData = p => ({ coins: normCoins(p.coins), rod: normRod(p.rod), inv: p.inv, dex: p.dex, eq: p.eq, look: p.look, maps: p.maps, mission: p.mission });
+const packData = p => ({ coins: normCoins(p.coins), rod: normRod(p.rod), inv: p.inv, dex: p.dex, eq: p.eq, look: p.look, maps: p.maps, mission: p.mission, shop: normShop(p.shop) });
 
 const server = http.createServer((req, res) => {
   fs.readFile(path.join(__dirname, 'index.html'), (e, d) => {
@@ -368,7 +407,8 @@ const toast = (p, text, bad) => send(p.ws, { t: 'toast', text, bad });
 const sendMe = p => {
   p.dirty = 1;
   p.coins = normCoins(p.coins); p.rod = normRod(p.rod);
-  send(p.ws, { t: 'me', coins: p.coins, rod: p.rod, inv: p.inv, dex: p.dex, eq: p.eq, look: p.look, maps: p.maps, mission: p.mission });
+  p.shop = normShop(p.shop);
+  send(p.ws, { t: 'me', coins: p.coins, rod: p.rod, inv: p.inv, dex: p.dex, eq: p.eq, look: p.look, maps: p.maps, mission: p.mission, shop: p.shop });
 };
 const blocked = (room, x, y) => {
   const c = room.map[Math.floor(y / T)]?.[Math.floor(x / T)];
@@ -381,6 +421,95 @@ const waterAt = (room, x, y) => {
 };
 const nearShop = p => Math.hypot(p.x - SHOP[0], p.y - SHOP[1]) < 44;
 const nearSehi = p => Math.hypot(p.x - SEHI[0], p.y - SEHI[1]) < 40;
+const nearWitch = p => Math.hypot(p.x - WITCH[0], p.y - WITCH[1]) < 42;
+const nearMarket = p => Math.hypot(p.x - MARKET[0], p.y - MARKET[1]) < 44;
+
+function brewPotion(p, fishId) {
+  const fish = FISH.find(f => f.id === fishId);
+  if (!fish) return toast(p, '그 물고기는 없어요', 1);
+  if (!(p.inv[fishId] > 0)) return toast(p, '인벤에 그 물고기가 없어요', 1);
+  if ((p.shop.pot || []).length >= 12) return toast(p, '항아리 보관함이 가득 찼어요', 1);
+  p.inv[fishId]--; if (p.inv[fishId] <= 0) delete p.inv[fishId];
+  const q = rollPotQ(fish.t);
+  const kind = Math.random() < 0.5 ? 'soup' : 'herb';
+  const item = {
+    id: p.shop.nid++, kind, q, n: potName(kind, q), price: potPrice(fish, q),
+    fishId: fish.id, fishN: fish.n, fishT: fish.t, madeAt: Date.now(),
+  };
+  p.shop.pot.push(item);
+  const emoji = kind === 'soup' ? '🥣' : '🧪';
+  toast(p, q >= 3 ? `마녀: 으하하! ${emoji} ${item.n} 완성!` : q <= 0 ? `마녀: …음. ${emoji} ${item.n}이네.` : `마녀: ${emoji} ${item.n} 됐다!`);
+  send(p.ws, { t: 'brewok', item });
+  sendMe(p);
+}
+function listStall(p, id) {
+  if (!nearMarket(p) && !nearWitch(p)) return toast(p, '시장이나 마녀 근처에서 내놓으세요', 1);
+  if ((p.shop.stall || []).length >= 3) return toast(p, '좌석은 3개까지예요', 1);
+  const i = p.shop.pot.findIndex(x => x.id === id);
+  if (i < 0) return toast(p, '보관함에 없어요', 1);
+  const [it] = p.shop.pot.splice(i, 1);
+  it.listedAt = Date.now();
+  it.expireAt = Date.now() + 180000;
+  p.shop.stall.push(it);
+  toast(p, `시장에 ${it.n} 내놓았어요!`);
+  sendMe(p);
+}
+function discardGoods(p, id, where) {
+  const arr = where === 'stall' ? p.shop.stall : p.shop.pot;
+  const i = arr.findIndex(x => x.id === id);
+  if (i < 0) return toast(p, '없어요', 1);
+  const [it] = arr.splice(i, 1);
+  toast(p, `${it.n} 폐기했어요`, 1);
+  sendMe(p);
+}
+function likeReview(p, id) {
+  const r = (p.shop.reviews || []).find(x => x.id === id);
+  if (!r) return;
+  if (r.liked) return toast(p, '이미 좋아요 눌렀어요');
+  r.liked = 1;
+  const chance = 0.12 + (r.stars || 1) * 0.08 + (r.q >= 3 ? 0.12 : 0);
+  if (Math.random() < chance && !p.shop.regulars.includes(r.who)) {
+    p.shop.regulars.push(r.who);
+    toast(p, `❤️ ${r.who}님이 단골이 되었어요!`);
+  } else toast(p, `${r.who}님 리뷰에 좋아요!`);
+  sendMe(p);
+}
+function tickShop(p, now) {
+  if (!p.shop) p.shop = emptyShop();
+  let changed = 0;
+  // expire stall
+  for (let i = p.shop.stall.length - 1; i >= 0; i--) {
+    const it = p.shop.stall[i];
+    if (now >= (it.expireAt || 0)) {
+      p.shop.stall.splice(i, 1);
+      toast(p, `⏰ ${it.n} 유통기한 지나 폐기!`, 1);
+      changed = 1;
+    }
+  }
+  // buyer attempt ~ every 4s average via random gate
+  if (p.shop.stall.length && Math.random() < 0.035) {
+    const it = p.shop.stall[Math.random() * p.shop.stall.length | 0];
+    const regBonus = Math.min(0.25, (p.shop.regulars.length || 0) * 0.03);
+    const chance = [0.1, 0.22, 0.4, 0.62][it.q] + regBonus;
+    if (Math.random() < chance) {
+      p.shop.stall = p.shop.stall.filter(x => x.id !== it.id);
+      p.coins += it.price;
+      const who = BUYER_NAMES[Math.random() * BUYER_NAMES.length | 0];
+      const stars = Math.max(1, Math.min(5, it.q + 1 + (Math.random() < 0.3 ? 1 : 0)));
+      p.shop.reviews.unshift({
+        id: p.shop.nid++, who, text: reviewText(it.q, it.kind, who),
+        stars, q: it.q, liked: 0, at: now, item: it.n,
+      });
+      if (p.shop.reviews.length > 25) p.shop.reviews.length = 25;
+      toast(p, `🛒 ${who}님이 ${it.n} 구매! +${it.price}🪙`);
+      changed = 1;
+    } else {
+      // soft miss ping occasionally
+      if (Math.random() < 0.35) toast(p, '지나가는 손님이 훑어보고 그냥 갔어요…', 1);
+    }
+  }
+  if (changed) sendMe(p);
+}
 
 function roll(p) {
   const mid = p.ws.room.mapId || 'field';
@@ -456,14 +585,16 @@ function join(ws, room, color) {
     id, ws, nick, color, x: 20 * T + (id % 5) * 8, y: 15 * T, dir: 0, dx: 0, dy: 0, last: 0,
     coins: normCoins(d.coins), rod: normRod(d.rod), inv: { ...d.inv }, dex: { ...d.dex },
     eq: JSON.parse(JSON.stringify(d.eq)), look: JSON.parse(JSON.stringify(d.look)),
-    maps: [...d.maps], mission: d.mission ? JSON.parse(JSON.stringify(d.mission)) : null, fs: 0,
+    maps: [...d.maps], mission: d.mission ? JSON.parse(JSON.stringify(d.mission)) : null,
+    shop: normShop(d.shop), fs: 0,
   };
   room.players.set(id, p); room.emptyAt = 0; ws.pid = id; ws.room = room;
   send(ws, {
     t: 'joined', id, name: room.name, map: room.map, mapId: room.mapId, maps: MAPS,
     fish: FISH, rods: RODS, equip: EQUIP, tags: TAGS, look: LOOK, items: [...room.items.values()],
     unlocked: p.maps, sehi: { x: SEHI[0], y: SEHI[1] },
-    me: { coins: p.coins, rod: p.rod, inv: p.inv, dex: p.dex, eq: p.eq, look: p.look, maps: p.maps, mission: p.mission },
+    witch: { x: WITCH[0], y: WITCH[1] }, market: { x: MARKET[0], y: MARKET[1] },
+    me: { coins: p.coins, rod: p.rod, inv: p.inv, dex: p.dex, eq: p.eq, look: p.look, maps: p.maps, mission: p.mission, shop: p.shop },
     players: [...room.players.values()].map(q => ({ id: q.id, nick: q.nick, color: q.color, x: q.x, y: q.y, look: q.look, eq: { on: q.eq.on } })),
   });
   bcast(room, { t: 'pj', id, nick, color, x: p.x, y: p.y, look: p.look, eq: { on: p.eq.on } }, ws);
@@ -493,9 +624,10 @@ function finishAuth(ws, u) {
   let look = u.look; if (typeof look === 'string') try { look = JSON.parse(look); } catch { look = null; }
   let maps = u.maps; if (typeof maps === 'string') try { maps = JSON.parse(maps); } catch { maps = null; }
   let mission = u.mission; if (typeof mission === 'string') try { mission = JSON.parse(mission); } catch { mission = null; }
+  let shop = u.shop; if (typeof shop === 'string') try { shop = JSON.parse(shop); } catch { shop = null; }
   ws.data = {
     coins: normCoins(u.coins), rod: normRod(u.rod), inv: migrate(u.inv), dex: migrate(u.dex),
-    eq: normEq(u.eq), look: normLook(look), maps: normMaps(maps), mission: mission || null,
+    eq: normEq(u.eq), look: normLook(look), maps: normMaps(maps), mission: mission || null, shop: normShop(shop),
   };
   send(ws, { t: 'authok', name: u.name, coins: ws.data.coins, token: u.token, maps: ws.data.maps });
 }
@@ -674,6 +806,21 @@ wss.on('connection', ws => {
         } else if (m.act === 'skip' && p.mission && !p.mission.done) {
           p.mission = null; toast(p, '세히: 알겠어, 다음에 하자!'); sendMe(p);
         }
+      } else if (m.t === 'witch') {
+        if (!nearWitch(p)) return toast(p, 'K-마녀에게 더 가까이 가 보세요!', 1);
+        send(ws, { t: 'witch', text: 'K-마녀: 항아리에 물고기 넣고 저어봐~ 레어일수록 개쩌는 한약/스프가 나와!', shop: p.shop });
+      } else if (m.t === 'brew') {
+        if (!nearWitch(p)) return toast(p, 'K-마녀 앞에서 해주세요!', 1);
+        brewPotion(p, m.fishId);
+      } else if (m.t === 'stall') {
+        listStall(p, m.id | 0);
+      } else if (m.t === 'discard') {
+        discardGoods(p, m.id | 0, m.where === 'stall' ? 'stall' : 'pot');
+      } else if (m.t === 'likeReview') {
+        likeReview(p, m.id | 0);
+      } else if (m.t === 'market') {
+        if (!nearMarket(p) && !nearWitch(p)) return toast(p, '시장 근처에서 열어주세요', 1);
+        send(ws, { t: 'market', shop: p.shop });
       } else if (m.t === 'sell' || m.t === 'buy') {
         if (!nearShop(p)) return toast(p, '상점 앞에서 해주세요!', 1);
         if (m.t === 'sell') {
@@ -709,6 +856,7 @@ setInterval(() => {
       if (vx && !hits(room, p.x + vx, p.y)) p.x += vx;
       if (vy && !hits(room, p.x, p.y + vy)) p.y += vy;
       if (p.dx || p.dy) p.dir = Math.abs(p.dx) > Math.abs(p.dy) ? (p.dx > 0 ? 3 : 2) : (p.dy > 0 ? 0 : 1);
+      tickShop(p, now);
       if (p.fs === 1 && now >= p.biteAt) {
         const f = roll(p); p.pendingFish = f;
         const fx = bobFx(p);
