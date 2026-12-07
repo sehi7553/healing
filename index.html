@@ -64,7 +64,6 @@ input{width:100%;background:#fff;box-shadow:inset 0 2px 0 #0001}button{backgroun
 .brew-slot.on{border-style:solid;background:#fff8e1;border-color:#ef6c00}
 .brew-slot img{width:44px;height:28px;object-fit:contain;image-rendering:pixelated}
 .brew-slot small{font-size:10px;text-align:center;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.brew-hint{font-size:11px;line-height:1.4;color:#5d4037}
 #modalShade{display:none;position:fixed;inset:0;background:#0006;z-index:35;pointer-events:auto}
 #dex{width:min(560px,96vw)}
 .modal-head{position:relative;flex:0 0 auto;padding:14px 40px 10px 14px;border-bottom:2px solid #e0d2b0;background:linear-gradient(#fffaf0,#fff3d6)}
@@ -157,7 +156,7 @@ body.touch #minigame{bottom:calc(200px + env(safe-area-inset-bottom,0px))}
 <div id="modalShade" onclick="closeModals()"></div>
 <div id="panel"></div><div id="dex"></div>
 <div id="discover"></div><div id="npcbox"></div><div id="witchbox"></div>
-<div id="minigame"><b>입질! 초록 구간에서 클릭!</b><div id="mgbar"><div id="mgzone"></div><div id="mgcursor"></div></div><small>F / 낚시 버튼 / 클릭</small></div>
+<div id="minigame"><b>입질!</b><div id="mgbar"><div id="mgzone"></div><div id="mgcursor"></div></div></div>
 <div id="chatwrap"><div id="chatlog"></div><div id="chat"><input id="ct" placeholder="Enter로 채팅 · 1~4 이모트" maxlength="80"><button onclick="sendChat()">전송</button><button id="cx" onclick="togChat()">✕</button></div></div></div>
 <script>
 const COLORS=['#ef5350','#42a5f5','#66bb6a','#ffca28','#ab47bc','#ff7043'],T=16,EM=['❤️','😄','👋','💤'];
@@ -217,16 +216,16 @@ function on(m){
  else if(m.t=='authfail'){localStorage.removeItem('token');showAuth();$('err').textContent=m.msg||'다시 로그인해 주세요'}
  else if(m.t=='logoutok'){localStorage.removeItem('token');showAuth()}
  else if(m.t=='authok'){if(m.token)localStorage.token=m.token;localStorage.uid=m.name;myName=m.name;st.coins=Number.isFinite(Number(m.coins))?Math.max(0,Math.floor(Number(m.coins))):0;unlocked=m.maps||['field'];selMap=unlocked[0]||'field';$('auth').style.display='none';$('main').style.display='block';$('lobby').classList.add('playing');$('err').textContent='';$('upw').value='';who();renderMapPick();refresh()}
- else if(m.t=='joined'){me=m.id;map=m.map;mapId=m.mapId;MAPS=m.maps||MAPS;FISH=m.fish;RODS=m.rods;EQ=m.equip;TG=m.tags;LOOK=m.look||LOOK;unlocked=m.unlocked||unlocked;sehi=m.sehi||sehi;witch=m.witch||witch;market=m.market||market;st=m.me||st;st.shop=st.shop||{pot:[],stall:[],reviews:[],regulars:[],nid:1};st.coins=Number.isFinite(Number(st.coins))?Math.max(0,Math.floor(Number(st.coins))):0;items={};icons={};lookThumbs={};lookHover=null;m.items.forEach(i=>items[i.id]=i);pl={};m.players.forEach(add);$('rn').textContent='🏡 '+m.name+' · '+(MAPS.find(x=>x.id===mapId)||{}).emoji+' '+(MAPS.find(x=>x.id===mapId)||{}).n;mode='game';$('lobby').style.display='none';$('game').style.display='block';$('err').textContent='';cam.x=pl[me].x;cam.y=pl[me].y;hud();toast('K-마녀 항아리와 시장도 둘러보세요!')}
- else if(m.t=='map'){map=m.map;mapId=m.mapId;items={};(m.items||[]).forEach(i=>items[i.id]=i);$('rn').textContent=$('rn').textContent.split('·')[0]+'· '+(MAPS.find(x=>x.id===mapId)||{}).emoji+' '+(MAPS.find(x=>x.id===mapId)||{}).n;toast('맵이 바뀌었어요!')}
+ else if(m.t=='joined'){me=m.id;map=m.map;mapId=m.mapId;MAPS=m.maps||MAPS;FISH=m.fish;RODS=m.rods;EQ=m.equip;TG=m.tags;LOOK=m.look||LOOK;unlocked=m.unlocked||unlocked;sehi=m.sehi||sehi;witch=m.witch||witch;market=m.market||market;st=m.me||st;st.shop=st.shop||{pot:[],stall:[],reviews:[],regulars:[],nid:1};st.coins=Number.isFinite(Number(st.coins))?Math.max(0,Math.floor(Number(st.coins))):0;items={};icons={};lookThumbs={};lookHover=null;m.items.forEach(i=>items[i.id]=i);pl={};m.players.forEach(add);$('rn').textContent='🏡 '+m.name+' · '+(MAPS.find(x=>x.id===mapId)||{}).emoji+' '+(MAPS.find(x=>x.id===mapId)||{}).n;mode='game';$('lobby').style.display='none';$('game').style.display='block';$('err').textContent='';cam.x=pl[me].x;cam.y=pl[me].y;hud()}
+ else if(m.t=='map'){map=m.map;mapId=m.mapId;items={};(m.items||[]).forEach(i=>items[i.id]=i);$('rn').textContent=$('rn').textContent.split('·')[0]+'· '+(MAPS.find(x=>x.id===mapId)||{}).emoji+' '+(MAPS.find(x=>x.id===mapId)||{}).n}
  else if(m.t=='pj')add(m);else if(m.t=='pl')delete pl[m.id];
  else if(m.t=='look'&&pl[m.id]){pl[m.id].look=m.look;pl[m.id].eq=m.eq}
  else if(m.t=='s')m.p.forEach(([id,x,y,d,mv,f])=>{const p=pl[id];if(p){p.tx=x;p.ty=y;p.dir=d;p.mv=mv;p.f=f}});
  else if(m.t=='chat'&&pl[m.id]){pl[m.id].say={text:m.text,t:Date.now()};pushChat(pl[m.id].nick||'?',m.text,m.id===me)}
  else if(m.t=='emote'&&pl[m.id])pl[m.id].em={e:EM[m.e]||'❤️',t:Date.now()};
  else if(m.t=='me'){st={...st,...m};st.coins=coinsOf();if(m.shop)st.shop=m.shop;if(m.dancing!=null)dancing=!!m.dancing;if(m.maps)unlocked=m.maps;if(pl[me]){if(m.look)pl[me].look=m.look;if(m.eq)pl[me].eq=m.eq}hud();renderPanel();renderDex();if(witchOpen){if(witchTab===2&&$('mktCanvas')){const btn=$('witchbox')&&$('witchbox').querySelector('button.dance-on,button[onclick*=doDance]');if(btn){btn.className=dancing?'dance-on':'';btn.textContent=dancing?'💃 추는 중~':'💃 춤이나 추자'}paintMarketScene()}else renderWitch()}}
- else if(m.t=='witch'){st.shop=m.shop||st.shop;witchOpen=1;witchTab=0;openWitchUi(m.text)}
- else if(m.t=='market'){st.shop=m.shop||st.shop;witchOpen=1;witchTab=2;openWitchUi('손님들이 상품을 보고 고민해요. 앞에서 춤추면 더 오래 고민!')}
+ else if(m.t=='witch'){st.shop=m.shop||st.shop;witchOpen=1;witchTab=0;openWitchUi()}
+ else if(m.t=='market'){st.shop=m.shop||st.shop;witchOpen=1;witchTab=2;openWitchUi()}
  else if(m.t=='brewok'){st.shop=st.shop||{pot:[]};brewPick=[];if(witchOpen)renderWitch()}
  else if(m.t=='it+')items[m.it.id]=m.it;else if(m.t=='it-')delete items[m.id];
  else if(m.t=='toast')toast(m.text,m.bad);
@@ -354,7 +353,6 @@ function renderPanel(){const p=$('panel');if(!panel){p.style.display='none';sync
   }
   body+=list.length?list.map(f=>`<div class="fr"><img src="${icon(f)}"><span style="color:${TC[f.t]};font-size:12px">${TN[f.t]}</span> ${f.n} ×${st.inv[f.id]}<small>${f.pr}🪙</small>${near?`<button onclick="tx({t:'sell',id:'${f.id}'})">팔기</button>`:''}</div>`).join(''):'<p style="text-align:center"><i>잡은 물고기 없음</i></p>';
  }else if(bagTab==1){
-  body+=`<div class="box"><small>찌 효과: 입질시간 / 타이밍 존 / 레어·특별 / 코인 / 더블캐치</small></div>`;
   for(let sl=0;sl<3;sl++){body+=`<b>${SLOTN[sl]}</b>`+EQ.filter(e=>e.slot==sl).map(e=>{const has=own.includes(e.id),eqd=on[sl]==e.id;
    return `<div class="fr" style="${has?'':'opacity:.55'}"><span>${TG[e.tag]?TG[e.tag][1]:''}</span> ${has?'':'🔒 '}${e.n}${eqd?' <span style="color:#2e7d32;font-size:12px">장착</span>':''}<small>${e.desc||''}${has?'':(e.price?' · '+e.price+'🪙':' · 드롭')}</small>${has?`<button onclick="tx({t:'equip',id:'${e.id}'})">${eqd?'해제':'장착'}</button>`:(near&&e.price?`<button onclick="tx({t:'buyeq',id:'${e.id}'})">구매</button>`:'')}</div>`}).join('')}
  }else if(bagTab==2){
@@ -362,14 +360,13 @@ function renderPanel(){const p=$('panel');if(!panel){p.style.display='none';sync
   const hn=(LOOK.hair&&LOOK.hair[prev.hair]&&LOOK.hair[prev.hair].n)||'헤어';
   const onm=(LOOK.outfit&&LOOK.outfit[prev.outfit]&&LOOK.outfit[prev.outfit].n)||'옷';
   const htn=(LOOK.hat&&LOOK.hat[prev.hat]&&LOOK.hat[prev.hat].n)||'모자';
-  body+=`<div class="look-stage"><canvas id="lookPrev" width="64" height="76"></canvas><div class="meta"><b>미리보기</b><br>${esc(hn)} · ${esc(onm)} · ${esc(htn)}<br><small>${lookHover?'행에 올리면 미리보기 · ':'현재 착용 중 · '}클릭해서 착용</small></div></div>`;
+  body+=`<div class="look-stage"><canvas id="lookPrev" width="64" height="76"></canvas><div class="meta"><b>미리보기</b><br>${esc(hn)} · ${esc(onm)} · ${esc(htn)}</div></div>`;
   [['hair','헤어',LOOK.hair],['outfit','옷',LOOK.outfit],['hat','모자',LOOK.hat]].forEach(([k,title,list])=>{
    if(!list)return;body+=`<b>${title}</b>`;list.forEach((it,i)=>{const key=k+':'+i,has=i==0||(lk.own||[]).includes(key),eqd=lk[k]==i;
     const thumb=lookThumb(k,i);
     body+=`<div class="fr look-row ${eqd?'on':''}" style="${has?'':'opacity:.6'}" onmouseenter="lookHover={kind:'${k}',idx:${i}};paintLookPrev()" onmouseleave="lookHover=null;paintLookPrev()" onclick="pickLook('${k}',${i},${has?1:0})"><img class="look-thumb" src="${thumb}"><span>${esc(it.n)}${eqd?' <span style="color:#2e7d32;font-size:12px">착용</span>':''}</span><small>${has?'보유':it.price+'🪙'}</small>${has?`<button onclick="event.stopPropagation();tx({t:'setlook',kind:'${k}',idx:${i}})">${eqd?'착용중':'착용'}</button>`:(near?`<button onclick="event.stopPropagation();tx({t:'buylook',kind:'${k}',idx:${i}})">구매</button>`:'')}</div>`})});
   setTimeout(paintLookPrev,0);
  }else{
-  body+='<div class="box">일반 도감을 다 채우면 다음 맵이 열려요. 특별 물고기는 해금 조건에서 제외됩니다.</div>';
   (MAPS||[]).forEach(m=>{const ok=unlocked.includes(m.id),pool=FISH.filter(f=>f.map==m.id&&!f.sp),got=pool.filter(f=>st.dex[f.id]).length;
    body+=`<div class="fr">${m.emoji} ${m.n}${ok?'':' 🔒'}<small>${got}/${pool.length}</small>${ok?`<button onclick="tx({t:'warp',mapId:'${m.id}'});panel=0;renderPanel()">이동</button>`:''}</div>`});
  }
@@ -394,9 +391,9 @@ function doBrew(){
   if(!brewPick.length){toast('물고기를 넣어주세요');return}
   tx({t:'brew',fishIds:brewPick.slice()});
 }
-function openWitchUi(msg){
+function openWitchUi(){
   const b=$('witchbox');b.style.display='flex';
-  renderWitch(msg);syncModalShade();
+  renderWitch();syncModalShade();
 }
 function stopMarketTimer(){if(marketTimer){clearInterval(marketTimer);marketTimer=null}}
 function startMarketTimer(){
@@ -485,10 +482,6 @@ function paintMarketScene(){
     ctx.fillStyle='#3b2f1e';ctx.fillText(say.slice(0,10),x,by+10);
     ctx.font='9px sans-serif';ctx.fillStyle='#1b1b1b';ctx.fillText(cust.who||'',x,y+16);
   });
-  if(!stall.length){
-    ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.strokeStyle='#000';ctx.lineWidth=3;
-    ctx.strokeText('진열된 상품 없음',W/2,58);ctx.fillText('진열된 상품 없음',W/2,58);
-  }
 }
 function crowdX(cust,i,W,t){
   const stt=cust.state||'look';
@@ -506,42 +499,39 @@ function crowdX(cust,i,W,t){
   const p=1-Math.max(0,Math.min(1,left/1600));
   return fromLeft?-10+p*(W/2-20+i*10):W+10-p*(W/2-20+i*10);
 }
-function renderWitch(msg){
+function renderWitch(){
   const b=$('witchbox');if(!witchOpen&&b.style.display!=='flex')return;witchOpen=1;b.style.display='flex';
   const shop=st.shop||{pot:[],stall:[],reviews:[],regulars:[],crowd:[]};
   const fishList=FISH.filter(f=>st.inv[f.id]>0);
-  let head=`<div class="modal-head"><button class="modal-x" onclick="closeWitchUi()" aria-label="닫기">✕</button><h2>🧙 K-마녀 · 시장</h2><div style="text-align:center;font-size:12px;margin-top:6px">${esc(msg||'물고기를 넣고 저어 한약/스프를 만들어요')}</div>`;
+  let head=`<div class="modal-head"><button class="modal-x" onclick="closeWitchUi()" aria-label="닫기">✕</button><h2>🧙 K-마녀 · 시장</h2>`;
   head+=`<div class="tabs" style="margin:8px 0 0"><button class="${witchTab==0?'on':''}" onclick="witchTab=0;renderWitch()">🍲 항아리</button><button class="${witchTab==1?'on':''}" onclick="witchTab=1;renderWitch()">🧺 보관</button><button class="${witchTab==2?'on':''}" onclick="witchTab=2;renderWitch()">🏪 시장</button><button class="${witchTab==3?'on':''}" onclick="witchTab=3;renderWitch()">💬 리뷰</button></div></div>`;
   let body='<div class="modal-body">';
   if(witchTab==0){
     stopMarketTimer();
-    // prune invalid picks against current inv
     const used={};brewPick=brewPick.filter(id=>{used[id]=(used[id]|0)+1;return(st.inv[id]|0)>=used[id]});
-    body+=`<div class="box brew-hint">최대 <b>3마리</b> 조합 · 같은 물고기 중복 OK<br>예: <b class="q3">영웅×3</b> → 확률로 <b class="q3">만병통치 한약</b> · <b style="color:${TC[5]}">전설×3</b> → 불멸의 영약</div>`;
     body+=`<div class="brew-pot">`+[0,1,2].map(i=>{
       const id=brewPick[i],f=id&&fById(id);
-      if(!f)return`<div class="brew-slot" onclick="toast('아래에서 +넣기')"><small>빈 칸</small></div>`;
-      return`<div class="brew-slot on" onclick="rmBrew(${i})" title="탭해서 빼기"><img src="${icon(f)}"><small style="color:${TC[f.t]}">${TN[f.t]}</small><small>${esc(f.n)}</small></div>`;
+      if(!f)return`<div class="brew-slot"><small>빈 칸</small></div>`;
+      return`<div class="brew-slot on" onclick="rmBrew(${i})"><img src="${icon(f)}"><small style="color:${TC[f.t]}">${TN[f.t]}</small><small>${esc(f.n)}</small></div>`;
     }).join('')+`</div>`;
     body+=`<div class="row" style="gap:8px;margin-bottom:8px"><button style="flex:1;background:linear-gradient(#a5d6a7,#66bb6a)" onclick="doBrew()" ${brewPick.length?'':'disabled'}>🍲 저어! (${brewPick.length}/3)</button><button onclick="clearBrew()" ${brewPick.length?'':'disabled'}>비우기</button></div>`;
     body+=fishList.length?fishList.map(f=>{
       const left=(st.inv[f.id]|0)-brewUsed(f.id);
       const can=brewCanAdd(f.id);
       return`<div class="fr"><img src="${icon(f)}"><span style="color:${TC[f.t]};font-size:12px">${TN[f.t]}</span> ${esc(f.n)} ×${left}<small>${f.pr}🪙</small><button onclick="addBrew('${f.id}')" ${can?'':'disabled'}>+넣기</button></div>`;
-    }).join(''):'<p style="text-align:center"><i>넣을 물고기가 없어요. 먼저 낚아오세요!</i></p>';
+    }).join(''):'<p style="text-align:center"><i>물고기 없음</i></p>';
   }else if(witchTab==1){
     stopMarketTimer();
-    body+=(shop.pot||[]).length?(shop.pot||[]).map(it=>`<div class="fr"><span class="q${it.q}">${it.kind==='soup'?'🥣':'🧪'}</span> <b class="q${it.q}">${esc(it.n)}</b><small>${it.price}🪙 · ${esc(it.fishN||'')}</small><button onclick="tx({t:'stall',id:${it.id}})">시장</button><button style="background:#ef9a9a" onclick="tx({t:'discard',id:${it.id},where:'pot'})">폐기</button></div>`).join(''):'<p style="text-align:center"><i>보관한 한약/스프 없음</i></p>';
+    body+=(shop.pot||[]).length?(shop.pot||[]).map(it=>`<div class="fr"><span class="q${it.q}">${it.kind==='soup'?'🥣':'🧪'}</span> <b class="q${it.q}">${esc(it.n)}</b><small>${it.price}🪙</small><button onclick="tx({t:'stall',id:${it.id}})">시장</button><button style="background:#ef9a9a" onclick="tx({t:'discard',id:${it.id},where:'pot'})">폐기</button></div>`).join(''):'<p style="text-align:center"><i>비어 있음</i></p>';
   }else if(witchTab==2){
     const stall=shop.stall||[];
     body+=`<div class="mkt-stage"><canvas id="mktCanvas" width="360" height="210"></canvas></div>`;
     body+=`<div class="row" style="gap:8px;margin-bottom:8px"><button class="${dancing?'dance-on':''}" style="flex:1" onclick="doDance()">💃 ${dancing?'추는 중~':'춤이나 추자'}</button></div>`;
-    body+=`<div class="box"><small>진열대 앞을 손님이 오가며 고민해요 · 춤추면 <b>고민↑</b>·구매↑ · 좌석 3 · 3분 폐기 · 단골 ${(shop.regulars||[]).length}명</small></div>`;
     body+=`<div id="mktCd">${stall.map(it=>{const left=Math.max(0,Math.ceil(((it.expireAt||0)-Date.now())/1000));return `<div class="fr"><span class="q${it.q}">${it.kind==='soup'?'🥣':'🧪'}</span> <b class="q${it.q}">${esc(it.n)}</b><small>${it.price}🪙 · ${left}초</small><button style="background:#ef9a9a" onclick="tx({t:'discard',id:${it.id},where:'stall'})">회수</button></div>`}).join('')}</div>`;
-    if((shop.pot||[]).length) body+=`<hr style="border:none;border-top:1px dashed #d7c29a;margin:10px 0"><b>보관함에서 내놓기</b>`+(shop.pot||[]).map(it=>`<div class="fr"><b class="q${it.q}">${esc(it.n)}</b><small>${it.price}🪙</small><button onclick="tx({t:'stall',id:${it.id}})">내놓기</button></div>`).join('');
+    if((shop.pot||[]).length) body+=(shop.pot||[]).map(it=>`<div class="fr"><b class="q${it.q}">${esc(it.n)}</b><small>${it.price}🪙</small><button onclick="tx({t:'stall',id:${it.id}})">내놓기</button></div>`).join('');
   }else{
     stopMarketTimer();
-    body+=(shop.reviews||[]).length?(shop.reviews||[]).map(r=>`<div class="box"><b>${esc(r.who)}</b> <span class="stars">${'★'.repeat(r.stars||1)}${'☆'.repeat(Math.max(0,5-(r.stars||1)))}</span><div style="margin:4px 0">${esc(r.text)}</div><small>${esc(r.item||'')}</small> ${r.liked?'<small>❤️ 좋아요됨</small>':`<button onclick="tx({t:'likeReview',id:${r.id}})">좋아요</button>`}</div>`).join(''):'<p style="text-align:center"><i>아직 리뷰가 없어요. 시장에 내놓아 보세요!</i></p>';
+    body+=(shop.reviews||[]).length?(shop.reviews||[]).map(r=>`<div class="box"><b>${esc(r.who)}</b> <span class="stars">${'★'.repeat(r.stars||1)}${'☆'.repeat(Math.max(0,5-(r.stars||1)))}</span><div style="margin:4px 0">${esc(r.text)}</div><small>${esc(r.item||'')}</small> ${r.liked?'<small>❤️</small>':`<button onclick="tx({t:'likeReview',id:${r.id}})">좋아요</button>`}</div>`).join(''):'<p style="text-align:center"><i>리뷰 없음</i></p>';
     if((shop.regulars||[]).length) body+=`<div class="box"><b>단골</b><br>${shop.regulars.map(esc).join(', ')}</div>`;
   }
   body+='</div>';b.innerHTML=head+body;syncModalShade();

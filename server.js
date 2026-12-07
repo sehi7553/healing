@@ -565,10 +565,7 @@ function brewPotion(p, rawIds) {
   }
   p.shop.pot.push(item);
   const emoji = item.kind === 'soup' ? '🥣' : '🧪';
-  const rare = /만병통치|불멸|신비|비상|농축|행운/.test(item.n);
-  toast(p, rare || item.q >= 3
-    ? `마녀: 으하하! ${emoji} ${item.n} 완성!`
-    : item.q <= 0 ? `마녀: …음. ${emoji} ${item.n}이네.` : `마녀: ${emoji} ${item.n} 됐다!`);
+  toast(p, `${emoji} ${item.n}`);
   send(p.ws, { t: 'brewok', item });
   sendMe(p);
 }
@@ -581,7 +578,7 @@ function listStall(p, id) {
   it.listedAt = Date.now();
   it.expireAt = Date.now() + 180000;
   p.shop.stall.push(it);
-  toast(p, `시장에 ${it.n} 내놓았어요!`);
+  toast(p, `${it.n} 진열`);
   sendMe(p);
 }
 function discardGoods(p, id, where) {
@@ -589,7 +586,7 @@ function discardGoods(p, id, where) {
   const i = arr.findIndex(x => x.id === id);
   if (i < 0) return toast(p, '없어요', 1);
   const [it] = arr.splice(i, 1);
-  toast(p, `${it.n} 폐기했어요`, 1);
+  toast(p, `${it.n} 폐기`, 1);
   sendMe(p);
 }
 function likeReview(p, id) {
@@ -601,13 +598,12 @@ function likeReview(p, id) {
   if (Math.random() < chance && !p.shop.regulars.includes(r.who)) {
     p.shop.regulars.push(r.who);
     toast(p, `❤️ ${r.who}님이 단골이 되었어요!`);
-  } else toast(p, `${r.who}님 리뷰에 좋아요!`);
+  } else toast(p, '좋아요!');
   sendMe(p);
 }
 function startDance(p, now) {
-  if (!nearMarket(p)) return toast(p, '시장 앞에서 춤춰야 효과가 있어요!', 1);
+  if (!nearMarket(p)) return toast(p, '시장 앞에서만 가능해요', 1);
   p.danceUntil = now + 12000;
-  toast(p, '💃 손님들이 당신을 보며 더 오래 고민하기 시작했어요!');
   // stretch current thinkers
   (p.shop.crowd || []).forEach(c => {
     if (c.state === 'think' || c.state === 'look') {
@@ -676,7 +672,6 @@ function tickShop(p, now) {
         c.state = 'buy'; c.say = crowdSay('buy', false); c.until = now + 1400; changed = 1;
       } else {
         c.state = 'leave'; c.say = crowdSay('leave', false); c.until = now + 1100; changed = 1;
-        if (Math.random() < 0.45) toast(p, `${c.who}님이 고민하다 그냥 지나갔어요…`, 1);
       }
     } else {
       p.shop.crowd.splice(i, 1); changed = 1;
@@ -986,7 +981,7 @@ wss.on('connection', ws => {
         }
       } else if (m.t === 'witch') {
         if (!nearWitch(p)) return toast(p, 'K-마녀에게 더 가까이 가 보세요!', 1);
-        send(ws, { t: 'witch', text: 'K-마녀: 물고기 최대 3마리 조합! 영웅 3마리면 만병통치 한약이 나올지도…', shop: p.shop });
+        send(ws, { t: 'witch', shop: p.shop });
       } else if (m.t === 'brew') {
         if (!nearWitch(p)) return toast(p, 'K-마녀 앞에서 해주세요!', 1);
         brewPotion(p, m.fishIds || m.fishId);
@@ -1016,7 +1011,7 @@ wss.on('connection', ws => {
           const nx = RODS[p.rod + 1];
           if (!nx) return toast(p, '이미 최고 등급이에요 ✨');
           if (p.coins < nx.cost) return toast(p, `돈이 부족해요 (${nx.cost}🪙 필요)`, 1);
-          p.coins -= nx.cost; p.rod++; toast(p, `${nx.n} 장착! 레어 물고기 확률 UP 🎉`);
+          p.coins -= nx.cost; p.rod++; toast(p, `${nx.n} 장착!`);
         }
         sendMe(p);
       }
