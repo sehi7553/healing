@@ -248,6 +248,8 @@ const LOOK_OUTFIT = [
   { n: '카우보이', price: 260, c: '#8d6e63' },
   { n: '한복', price: 320, c: '#e53935' },
   { n: '우주복', price: 400, c: '#eceff1' },
+  { n: '냥이후드', price: 0, c: '#ffcc80', cat: 1 },
+  { n: '고양이망토', price: 0, c: '#ffab91', cat: 1 },
 ];
 const LOOK_HAT = [
   { n: '모자 없음', price: 0, c: null },
@@ -260,6 +262,8 @@ const LOOK_HAT = [
   { n: '헤드폰', price: 220, c: '#37474f' },
   { n: '선글라스', price: 200, c: '#212121' },
   { n: '꽃핀', price: 240, c: '#ff7043' },
+  { n: '고양이귀', price: 0, c: '#ffb74d', cat: 1 },
+  { n: '방울리본', price: 0, c: '#fff59d', cat: 1 },
 ];
 const LOOK = { hair: LOOK_HAIR, outfit: LOOK_OUTFIT, hat: LOOK_HAT };
 
@@ -267,6 +271,16 @@ const ITEM = { stick: 6, acorn: 10 };
 const DV = [[0, 1], [0, -1], [-1, 0], [1, 0]];
 const SHOP = [20.5 * T, 13 * T], SEHI = [18 * T, 14.5 * T];
 const WITCH = [14.5 * T, 12.5 * T], MARKET = [25.5 * T, 14 * T];
+const FIRE = [22.5 * T, 16.5 * T];
+const GRILL_MS = 30000;
+const GRILL_Q = ['탄', '구운', '바삭한', '황금'];
+const CAT_NAMES = ['나비', '치즈', '밤이', '콩이', '미미', '레오', '초코', '하늘', '모카', '토리'];
+const CAT_SAY = {
+  look: ['냐앙', '냄새…', '생선?', '꼬르륵'],
+  think: ['먹고싶다냥', '살까냥…', '냄새좋다'],
+  buy: ['낼름!', '고마워냥', '맛있다냥'],
+  leave: ['흠냥', '다음에…', '배안고파'],
+};
 const POT_Q = ['개맛없는', '평범한', '맛있는', '개쩌는'];
 const POT_QW = [
   [55, 32, 11, 2],
@@ -276,17 +290,31 @@ const POT_QW = [
   [3, 15, 32, 50],
 ];
 const BUYER_NAMES = ['민수', '지우', '하린', '서준', '예린', '도윤', '수아', '준호', '채원', '현우', '나연', '지호', '소율', '건우', '예나'];
-const emptyShop = () => ({ name: '내 가게', pot: [], stall: [], reviews: [], regulars: [], crowd: [], nid: 1 });
+const emptyShop = () => ({
+  name: '내 가게', pot: [], stall: [], reviews: [], regulars: [], crowd: [], nid: 1,
+  grillBag: [], cooking: null, catAff: 0, catFollow: 0,
+});
 const normShop = raw => {
   const s0 = raw && typeof raw === 'object' ? raw : {};
   const name = String(s0.name || '').replace(/[<>]/g, '').trim().slice(0, 12) || '내 가게';
+  let cooking = null;
+  if (s0.cooking && s0.cooking.fishId) {
+    cooking = {
+      fishId: s0.cooking.fishId, fishN: s0.cooking.fishN || '', fishT: s0.cooking.fishT | 0,
+      readyAt: s0.cooking.readyAt | 0, notified: s0.cooking.notified ? 1 : 0,
+    };
+  }
   return {
     name,
     pot: Array.isArray(s0.pot) ? s0.pot.slice(0, 20) : [],
     stall: Array.isArray(s0.stall) ? s0.stall.slice(0, 5) : [],
     reviews: Array.isArray(s0.reviews) ? s0.reviews.slice(0, 30) : [],
     regulars: Array.isArray(s0.regulars) ? s0.regulars.slice(0, 40) : [],
-    crowd: Array.isArray(s0.crowd) ? s0.crowd.slice(0, 6) : [],
+    crowd: Array.isArray(s0.crowd) ? s0.crowd.slice(0, 8) : [],
+    grillBag: Array.isArray(s0.grillBag) ? s0.grillBag.slice(0, 20) : [],
+    cooking,
+    catAff: Math.max(0, Math.min(100, s0.catAff | 0)),
+    catFollow: s0.catFollow ? 1 : 0,
     nid: Math.max(1, (s0.nid | 0) || 1),
   };
 };
@@ -498,6 +526,7 @@ const sendMe = p => {
   send(p.ws, {
     t: 'me', coins: p.coins, rod: p.rod, inv: p.inv, dex: p.dex, eq: p.eq, look: p.look, maps: p.maps, mission: p.mission, shop: p.shop,
     dancing: Date.now() < (p.danceUntil || 0), danceLeft: Math.max(0, (p.danceUntil || 0) - Date.now()),
+    catAff: p.shop.catAff | 0, catFollow: !!p.shop.catFollow,
   });
 };
 const blocked = (room, x, y) => {
@@ -513,6 +542,109 @@ const nearShop = p => Math.hypot(p.x - SHOP[0], p.y - SHOP[1]) < 44;
 const nearSehi = p => Math.hypot(p.x - SEHI[0], p.y - SEHI[1]) < 40;
 const nearWitch = p => Math.hypot(p.x - WITCH[0], p.y - WITCH[1]) < 42;
 const nearMarket = p => Math.hypot(p.x - MARKET[0], p.y - MARKET[1]) < 44;
+const nearFire = p => Math.hypot(p.x - FIRE[0], p.y - FIRE[1]) < 42;
+const catSay = state => {
+  const pool = CAT_SAY[state] || CAT_SAY.look;
+  return pool[Math.random() * pool.length | 0];
+};
+const grillPrice = (fish, q) => Math.max(2, Math.round((fish.pr || 8) * [0.12, 0.22, 0.4, 0.7][q] + [2, 4, 8, 16][q]));
+const grillName = (fishN, q) => GRILL_Q[q] + ' ' + (fishN || '생선');
+function listCatGifts() {
+  const out = [];
+  LOOK_OUTFIT.forEach((it, i) => { if (it.cat) out.push({ kind: 'outfit', idx: i, n: it.n }); });
+  LOOK_HAT.forEach((it, i) => { if (it.cat) out.push({ kind: 'hat', idx: i, n: it.n }); });
+  return out;
+}
+function grantCatGift(p) {
+  const gifts = listCatGifts().filter(g => !(p.look.own || []).includes(g.kind + ':' + g.idx));
+  if (!gifts.length) return null;
+  const g = gifts[Math.random() * gifts.length | 0];
+  p.look.own = p.look.own || [];
+  p.look.own.push(g.kind + ':' + g.idx);
+  send(p.ws, { t: 'discover', kind: 'look', name: g.n });
+  return g;
+}
+function syncCatFollow(p) {
+  if (!p.ws.room) return;
+  bcast(p.ws.room, { t: 'cat', id: p.id, follow: !!p.shop.catFollow });
+}
+function startGrill(p, fishId) {
+  if (!nearFire(p)) return toast(p, '모닥불 앞에서 해주세요', 1);
+  p.shop = normShop(p.shop);
+  if (p.shop.cooking) return toast(p, '이미 굽고 있어요', 1);
+  if ((p.shop.grillBag || []).length >= 12) return toast(p, '구운 생선 보관이 가득 찼어요', 1);
+  const fish = FISH.find(f => f.id === fishId);
+  if (!fish) return toast(p, '그 물고기는 없어요', 1);
+  if (!(p.inv[fishId] > 0)) return toast(p, '인벤에 없어요', 1);
+  p.inv[fishId]--; if (p.inv[fishId] <= 0) delete p.inv[fishId];
+  const now = Date.now();
+  p.shop.cooking = { fishId: fish.id, fishN: fish.n, fishT: fish.t, readyAt: now + GRILL_MS, notified: 0 };
+  toast(p, `🔥 ${fish.n} 굽는 중…`);
+  sendMe(p);
+}
+function claimGrill(p) {
+  if (!nearFire(p)) return toast(p, '모닥불 앞에서 해주세요', 1);
+  p.shop = normShop(p.shop);
+  const c = p.shop.cooking;
+  if (!c) return toast(p, '굽는 중인 생선이 없어요', 1);
+  if (Date.now() < (c.readyAt || 0)) return toast(p, '아직 덜 익었어요', 1);
+  const fish = FISH.find(f => f.id === c.fishId) || { n: c.fishN, t: c.fishT, pr: 8, id: c.fishId };
+  const q = rollPotQ(Math.max(1, fish.t | c.fishT | 1));
+  const item = {
+    id: p.shop.nid++, kind: 'grill', q, n: grillName(fish.n || c.fishN, q),
+    price: grillPrice(fish, q), fishId: fish.id || c.fishId, fishN: fish.n || c.fishN, fishT: fish.t || c.fishT,
+    madeAt: Date.now(),
+  };
+  p.shop.grillBag.push(item);
+  p.shop.cooking = null;
+  toast(p, `🔥 ${item.n}`);
+  send(p.ws, { t: 'grillok', item });
+  sendMe(p);
+}
+function listStallGrill(p, id) {
+  if (!nearMarket(p)) return toast(p, '시장 앞에서 내놓으세요', 1);
+  if ((p.shop.stall || []).length >= 5) return toast(p, '진열대는 5개까지예요', 1);
+  const i = (p.shop.grillBag || []).findIndex(x => x.id === id);
+  if (i < 0) return toast(p, '구운 생선이 없어요', 1);
+  const [it] = p.shop.grillBag.splice(i, 1);
+  it.listedAt = Date.now();
+  it.expireAt = Date.now() + 180000;
+  p.shop.stall.push(it);
+  toast(p, `${it.n} 진열`);
+  sendMe(p);
+}
+function tickGrill(p, now) {
+  const c = p.shop && p.shop.cooking;
+  if (!c || c.notified) return;
+  if (now >= (c.readyAt || 0)) {
+    c.notified = 1;
+    toast(p, '🔥 구이가 다 됐어요!');
+    sendMe(p);
+  }
+}
+function sellGrillToCat(p, it, who, now) {
+  p.shop.stall = p.shop.stall.filter(x => x.id !== it.id);
+  const coins = Math.max(1, Math.round([2, 5, 11, 22][it.q] + (it.fishT || 1) * 1.2));
+  p.coins += coins;
+  p.shop.catAff = Math.min(100, (p.shop.catAff | 0) + [4, 7, 11, 16][it.q]);
+  const giftChance = 0.1 + it.q * 0.09 + (p.shop.catAff | 0) * 0.0015;
+  let gift = null;
+  if (Math.random() < giftChance) gift = grantCatGift(p);
+  if ((p.shop.catAff | 0) >= 100 && !p.shop.catFollow) {
+    p.shop.catFollow = 1;
+    toast(p, '🐱 호감도 100! 고양이가 따라다녀요');
+    syncCatFollow(p);
+  }
+  const stars = Math.max(1, Math.min(5, it.q + 1 + (Math.random() < 0.35 ? 1 : 0)));
+  p.shop.reviews.unshift({
+    id: p.shop.nid++, who: who + '🐱', text: ['냐암 맛있다!', '생선 최고냥', '또 사러 올게냥', '바삭해냥'][Math.random() * 4 | 0],
+    stars, q: it.q, liked: 0, at: now, item: it.n, cat: 1,
+  });
+  if (p.shop.reviews.length > 25) p.shop.reviews.length = 25;
+  toast(p, gift
+    ? `🐱 ${who} +${coins}🪙 · ${gift.n}!`
+    : `🐱 ${who}님이 ${it.n} 구매! +${coins}🪙`);
+}
 
 function brewPotion(p, rawIds) {
   const ids = (Array.isArray(rawIds) ? rawIds : [rawIds]).filter(Boolean).slice(0, BREW_MAX);
@@ -560,7 +692,8 @@ function listStall(p, id) {
   sendMe(p);
 }
 function discardGoods(p, id, where) {
-  const arr = where === 'stall' ? p.shop.stall : p.shop.pot;
+  const arr = where === 'stall' ? p.shop.stall : where === 'grill' ? p.shop.grillBag : p.shop.pot;
+  if (!arr) return toast(p, '없어요', 1);
   const i = arr.findIndex(x => x.id === id);
   if (i < 0) return toast(p, '없어요', 1);
   const [it] = arr.splice(i, 1);
@@ -597,6 +730,7 @@ function startDance(p, now) {
   sendMe(p);
 }
 function sellStallItem(p, it, who, now) {
+  if (it.kind === 'grill') return sellGrillToCat(p, it, who, now);
   p.shop.stall = p.shop.stall.filter(x => x.id !== it.id);
   p.coins += it.price;
   const stars = Math.max(1, Math.min(5, it.q + 1 + (Math.random() < 0.3 ? 1 : 0)));
@@ -612,7 +746,6 @@ function tickShop(p, now) {
   if (!Array.isArray(p.shop.crowd)) p.shop.crowd = [];
   let changed = 0;
   const dancing = now < (p.danceUntil || 0);
-  // expire stall
   for (let i = p.shop.stall.length - 1; i >= 0; i--) {
     const it = p.shop.stall[i];
     if (now >= (it.expireAt || 0)) {
@@ -621,39 +754,50 @@ function tickShop(p, now) {
       changed = 1;
     }
   }
-  // spawn passersby interested in stall
+  const humanGoods = p.shop.stall.filter(x => x.kind !== 'grill');
+  const catGoods = p.shop.stall.filter(x => x.kind === 'grill');
+  const crowdN = p.shop.crowd.length;
   const spawnRate = dancing ? 0.09 : 0.055;
-  if (p.shop.stall.length && p.shop.crowd.length < 5 && Math.random() < spawnRate) {
-    const it = p.shop.stall[Math.random() * p.shop.stall.length | 0];
+  if (humanGoods.length && crowdN < 6 && Math.random() < spawnRate) {
+    const it = humanGoods[Math.random() * humanGoods.length | 0];
     const who = BUYER_NAMES[Math.random() * BUYER_NAMES.length | 0];
     p.shop.crowd.push({
-      id: p.shop.nid++, who, state: 'look', itemId: it.id, itemN: it.n, q: it.q,
+      id: p.shop.nid++, who, state: 'look', itemId: it.id, itemN: it.n, q: it.q, cat: 0,
       say: crowdSay('look', dancing), until: now + (dancing ? 2400 : 1800), danced: dancing ? 1 : 0,
     });
     changed = 1;
   }
-  // advance visitors
+  if (catGoods.length && p.shop.crowd.filter(c => c.cat).length < 3 && Math.random() < (spawnRate + 0.03)) {
+    const it = catGoods[Math.random() * catGoods.length | 0];
+    const who = CAT_NAMES[Math.random() * CAT_NAMES.length | 0];
+    p.shop.crowd.push({
+      id: p.shop.nid++, who, state: 'look', itemId: it.id, itemN: it.n, q: it.q, cat: 1,
+      say: catSay('look'), until: now + 1600 + Math.random() * 800, danced: 0,
+    });
+    changed = 1;
+  }
   for (let i = p.shop.crowd.length - 1; i >= 0; i--) {
     const c = p.shop.crowd[i];
     if (now < (c.until || 0)) continue;
     const it = p.shop.stall.find(x => x.id === c.itemId);
     if (c.state === 'look') {
       c.state = 'think';
-      c.say = crowdSay('think', dancing || c.danced);
-      c.until = now + (dancing || c.danced ? 3800 + Math.random() * 2200 : 1800 + Math.random() * 1200);
+      c.say = c.cat ? catSay('think') : crowdSay('think', dancing || c.danced);
+      c.until = now + (c.cat ? 2200 + Math.random() * 1400 : (dancing || c.danced ? 3800 + Math.random() * 2200 : 1800 + Math.random() * 1200));
       changed = 1;
     } else if (c.state === 'think') {
-      if (!it) {
-        c.state = 'leave'; c.say = crowdSay('leave', false); c.until = now + 900; changed = 1; continue;
+      if (!it || (c.cat ? it.kind !== 'grill' : it.kind === 'grill')) {
+        c.state = 'leave'; c.say = c.cat ? catSay('leave') : crowdSay('leave', false); c.until = now + 900; changed = 1; continue;
       }
       const regBonus = Math.min(0.25, (p.shop.regulars.length || 0) * 0.03);
-      const danceBonus = (dancing || c.danced) ? 0.14 : 0;
-      const chance = [0.1, 0.22, 0.4, 0.62][it.q] + regBonus + danceBonus;
+      const danceBonus = (!c.cat && (dancing || c.danced)) ? 0.14 : 0;
+      const affBonus = c.cat ? Math.min(0.2, (p.shop.catAff | 0) * 0.002) : 0;
+      const chance = [0.1, 0.22, 0.4, 0.62][it.q] + regBonus + danceBonus + affBonus + (c.cat ? 0.12 : 0);
       if (Math.random() < chance) {
         sellStallItem(p, it, c.who, now);
-        c.state = 'buy'; c.say = crowdSay('buy', false); c.until = now + 1400; changed = 1;
+        c.state = 'buy'; c.say = c.cat ? catSay('buy') : crowdSay('buy', false); c.until = now + 1400; changed = 1;
       } else {
-        c.state = 'leave'; c.say = crowdSay('leave', false); c.until = now + 1100; changed = 1;
+        c.state = 'leave'; c.say = c.cat ? catSay('leave') : crowdSay('leave', false); c.until = now + 1100; changed = 1;
       }
     } else {
       p.shop.crowd.splice(i, 1); changed = 1;
@@ -745,10 +889,16 @@ function join(ws, room, color) {
     fish: FISH, rods: RODS, equip: EQUIP, tags: TAGS, look: LOOK, items: [...room.items.values()],
     unlocked: p.maps, sehi: { x: SEHI[0], y: SEHI[1] },
     witch: { x: WITCH[0], y: WITCH[1] }, market: { x: MARKET[0], y: MARKET[1] },
-    me: { coins: p.coins, rod: p.rod, inv: p.inv, dex: p.dex, eq: p.eq, look: p.look, maps: p.maps, mission: p.mission, shop: p.shop },
-    players: [...room.players.values()].map(q => ({ id: q.id, nick: q.nick, color: q.color, x: q.x, y: q.y, look: q.look, eq: { on: q.eq.on } })),
+    fire: { x: FIRE[0], y: FIRE[1] },
+    me: {
+      coins: p.coins, rod: p.rod, inv: p.inv, dex: p.dex, eq: p.eq, look: p.look, maps: p.maps, mission: p.mission, shop: p.shop,
+      catAff: p.shop.catAff | 0, catFollow: !!p.shop.catFollow,
+    },
+    players: [...room.players.values()].map(q => ({
+      id: q.id, nick: q.nick, color: q.color, x: q.x, y: q.y, look: q.look, eq: { on: q.eq.on }, catFollow: !!(q.shop && q.shop.catFollow),
+    })),
   });
-  bcast(room, { t: 'pj', id, nick, color, x: p.x, y: p.y, look: p.look, eq: { on: p.eq.on } }, ws);
+  bcast(room, { t: 'pj', id, nick, color, x: p.x, y: p.y, look: p.look, eq: { on: p.eq.on }, catFollow: !!p.shop.catFollow }, ws);
 }
 function leave(ws) {
   const room = ws.room; if (!room) return;
@@ -934,6 +1084,8 @@ wss.on('connection', ws => {
         if (idx === 0 || (p.look.own || []).includes(key)) {
           p.look[kind] = idx; sendMe(p); syncLook(p); return;
         }
+        if (list[idx].cat) return toast(p, '고양이가 주는 아이템이에요', 1);
+        if (!list[idx].price) return toast(p, '상점에서 살 수 없어요', 1);
         if (p.coins < list[idx].price) return toast(p, `돈이 부족해요 (${list[idx].price}🪙)`, 1);
         p.coins -= list[idx].price; p.look.own.push(key); p.look[kind] = idx;
         send(ws, { t: 'discover', kind: 'look', name: list[idx].n });
@@ -968,9 +1120,17 @@ wss.on('connection', ws => {
         if (!nearWitch(p)) return toast(p, 'K-마녀 앞에서 해주세요!', 1);
         brewPotion(p, m.fishIds || m.fishId);
       } else if (m.t === 'stall') {
-        listStall(p, m.id | 0);
+        if (m.where === 'grill') listStallGrill(p, m.id | 0);
+        else listStall(p, m.id | 0);
       } else if (m.t === 'discard') {
-        discardGoods(p, m.id | 0, m.where === 'stall' ? 'stall' : 'pot');
+        discardGoods(p, m.id | 0, m.where === 'stall' ? 'stall' : m.where === 'grill' ? 'grill' : 'pot');
+      } else if (m.t === 'fire') {
+        if (!nearFire(p)) return toast(p, '모닥불에 더 가까이 가 보세요!', 1);
+        send(ws, { t: 'fire', shop: p.shop });
+      } else if (m.t === 'grillStart') {
+        startGrill(p, m.fishId);
+      } else if (m.t === 'grillClaim') {
+        claimGrill(p);
       } else if (m.t === 'likeReview') {
         likeReview(p, m.id | 0);
       } else if (m.t === 'shopName') {
@@ -1020,6 +1180,7 @@ setInterval(() => {
       if (vy && !hits(room, p.x, p.y + vy)) p.y += vy;
       if (p.dx || p.dy) p.dir = Math.abs(p.dx) > Math.abs(p.dy) ? (p.dx > 0 ? 3 : 2) : (p.dy > 0 ? 0 : 1);
       tickShop(p, now);
+      tickGrill(p, now);
       if (p.fs === 1 && now >= p.biteAt) {
         const f = roll(p); p.pendingFish = f;
         const fx = bobFx(p);
