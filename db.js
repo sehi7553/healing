@@ -10,7 +10,7 @@ const pack = d => ({
   look: JSON.parse(JSON.stringify(d.look || { hair: 0, outfit: 0, hat: 0, own: [] })),
   maps: Array.isArray(d.maps) ? [...d.maps] : ['field'],
   mission: d.mission ? JSON.parse(JSON.stringify(d.mission)) : null,
-  shop: d.shop ? JSON.parse(JSON.stringify(d.shop)) : { pot: [], stall: [], reviews: [], regulars: [], nid: 1 },
+  shop: d.shop ? JSON.parse(JSON.stringify({ ...d.shop, crowd: (d.shop.crowd || []).slice(0, 6) })) : { pot: [], stall: [], reviews: [], regulars: [], crowd: [], nid: 1 },
 });
 
 function fileStore() {

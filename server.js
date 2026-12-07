@@ -276,7 +276,7 @@ const POT_QW = [
   [3, 15, 32, 50],
 ];
 const BUYER_NAMES = ['민수', '지우', '하린', '서준', '예린', '도윤', '수아', '준호', '채원', '현우', '나연', '지호', '소율', '건우', '예나'];
-const emptyShop = () => ({ pot: [], stall: [], reviews: [], regulars: [], nid: 1 });
+const emptyShop = () => ({ pot: [], stall: [], reviews: [], regulars: [], crowd: [], nid: 1 });
 const normShop = raw => {
   const s0 = raw && typeof raw === 'object' ? raw : {};
   return {
@@ -284,8 +284,20 @@ const normShop = raw => {
     stall: Array.isArray(s0.stall) ? s0.stall.slice(0, 6) : [],
     reviews: Array.isArray(s0.reviews) ? s0.reviews.slice(0, 30) : [],
     regulars: Array.isArray(s0.regulars) ? s0.regulars.slice(0, 40) : [],
+    crowd: Array.isArray(s0.crowd) ? s0.crowd.slice(0, 6) : [],
     nid: Math.max(1, (s0.nid | 0) || 1),
   };
+};
+const CROWD_SAY = {
+  look: ['오?', '저건…', '냄새?', '한약인가', '스프네'],
+  think: ['살까…', '비싸나?', '고민중…', '음…', '가성비?', '다음에?'],
+  thinkDance: ['춤춘다ㅋㅋ', '더 고민된다…', '분위기 좋은데', '살까말까ㅠ', '재치있네', '설득당하는중'],
+  leave: ['패스', '다음에…', '글쎄요', '안 살래'],
+  buy: ['이걸로!', '산다!', '주세요!', '오케이!'],
+};
+const crowdSay = (state, dancing) => {
+  const pool = state === 'think' && dancing ? CROWD_SAY.thinkDance : (CROWD_SAY[state] || CROWD_SAY.look);
+  return pool[Math.random() * pool.length | 0];
 };
 const potPrice = (fish, q) => Math.max(3, Math.round((fish.pr || 8) * [0.35, 1.0, 2.1, 4.2][q]));
 const potName = (kind, q) => POT_Q[q] + (kind === 'soup' ? ' 스프' : ' 한약');
@@ -408,7 +420,10 @@ const sendMe = p => {
   p.dirty = 1;
   p.coins = normCoins(p.coins); p.rod = normRod(p.rod);
   p.shop = normShop(p.shop);
-  send(p.ws, { t: 'me', coins: p.coins, rod: p.rod, inv: p.inv, dex: p.dex, eq: p.eq, look: p.look, maps: p.maps, mission: p.mission, shop: p.shop });
+  send(p.ws, {
+    t: 'me', coins: p.coins, rod: p.rod, inv: p.inv, dex: p.dex, eq: p.eq, look: p.look, maps: p.maps, mission: p.mission, shop: p.shop,
+    dancing: Date.now() < (p.danceUntil || 0), danceLeft: Math.max(0, (p.danceUntil || 0) - Date.now()),
+  });
 };
 const blocked = (room, x, y) => {
   const c = room.map[Math.floor(y / T)]?.[Math.floor(x / T)];
@@ -474,9 +489,36 @@ function likeReview(p, id) {
   } else toast(p, `${r.who}님 리뷰에 좋아요!`);
   sendMe(p);
 }
+function startDance(p, now) {
+  if (!nearMarket(p)) return toast(p, '시장 앞에서 춤춰야 효과가 있어요!', 1);
+  p.danceUntil = now + 12000;
+  toast(p, '💃 손님들이 당신을 보며 더 오래 고민하기 시작했어요!');
+  // stretch current thinkers
+  (p.shop.crowd || []).forEach(c => {
+    if (c.state === 'think' || c.state === 'look') {
+      c.until = Math.max(c.until || now, now) + 2200;
+      c.say = crowdSay('think', true);
+      c.danced = 1;
+    }
+  });
+  sendMe(p);
+}
+function sellStallItem(p, it, who, now) {
+  p.shop.stall = p.shop.stall.filter(x => x.id !== it.id);
+  p.coins += it.price;
+  const stars = Math.max(1, Math.min(5, it.q + 1 + (Math.random() < 0.3 ? 1 : 0)));
+  p.shop.reviews.unshift({
+    id: p.shop.nid++, who, text: reviewText(it.q, it.kind, who),
+    stars, q: it.q, liked: 0, at: now, item: it.n,
+  });
+  if (p.shop.reviews.length > 25) p.shop.reviews.length = 25;
+  toast(p, `🛒 ${who}님이 ${it.n} 구매! +${it.price}🪙`);
+}
 function tickShop(p, now) {
   if (!p.shop) p.shop = emptyShop();
+  if (!Array.isArray(p.shop.crowd)) p.shop.crowd = [];
   let changed = 0;
+  const dancing = now < (p.danceUntil || 0);
   // expire stall
   for (let i = p.shop.stall.length - 1; i >= 0; i--) {
     const it = p.shop.stall[i];
@@ -486,26 +528,43 @@ function tickShop(p, now) {
       changed = 1;
     }
   }
-  // buyer attempt ~ every 4s average via random gate
-  if (p.shop.stall.length && Math.random() < 0.035) {
+  // spawn passersby
+  const spawnRate = dancing ? 0.055 : 0.032;
+  if (p.shop.stall.length && p.shop.crowd.length < 4 && Math.random() < spawnRate) {
     const it = p.shop.stall[Math.random() * p.shop.stall.length | 0];
-    const regBonus = Math.min(0.25, (p.shop.regulars.length || 0) * 0.03);
-    const chance = [0.1, 0.22, 0.4, 0.62][it.q] + regBonus;
-    if (Math.random() < chance) {
-      p.shop.stall = p.shop.stall.filter(x => x.id !== it.id);
-      p.coins += it.price;
-      const who = BUYER_NAMES[Math.random() * BUYER_NAMES.length | 0];
-      const stars = Math.max(1, Math.min(5, it.q + 1 + (Math.random() < 0.3 ? 1 : 0)));
-      p.shop.reviews.unshift({
-        id: p.shop.nid++, who, text: reviewText(it.q, it.kind, who),
-        stars, q: it.q, liked: 0, at: now, item: it.n,
-      });
-      if (p.shop.reviews.length > 25) p.shop.reviews.length = 25;
-      toast(p, `🛒 ${who}님이 ${it.n} 구매! +${it.price}🪙`);
+    const who = BUYER_NAMES[Math.random() * BUYER_NAMES.length | 0];
+    p.shop.crowd.push({
+      id: p.shop.nid++, who, state: 'look', itemId: it.id, itemN: it.n, q: it.q,
+      say: crowdSay('look', dancing), until: now + (dancing ? 2200 : 1400), danced: dancing ? 1 : 0,
+    });
+    changed = 1;
+  }
+  // advance visitors
+  for (let i = p.shop.crowd.length - 1; i >= 0; i--) {
+    const c = p.shop.crowd[i];
+    if (now < (c.until || 0)) continue;
+    const it = p.shop.stall.find(x => x.id === c.itemId);
+    if (c.state === 'look') {
+      c.state = 'think';
+      c.say = crowdSay('think', dancing || c.danced);
+      c.until = now + (dancing || c.danced ? 3800 + Math.random() * 2200 : 1800 + Math.random() * 1200);
       changed = 1;
+    } else if (c.state === 'think') {
+      if (!it) {
+        c.state = 'leave'; c.say = crowdSay('leave', false); c.until = now + 900; changed = 1; continue;
+      }
+      const regBonus = Math.min(0.25, (p.shop.regulars.length || 0) * 0.03);
+      const danceBonus = (dancing || c.danced) ? 0.14 : 0;
+      const chance = [0.1, 0.22, 0.4, 0.62][it.q] + regBonus + danceBonus;
+      if (Math.random() < chance) {
+        sellStallItem(p, it, c.who, now);
+        c.state = 'buy'; c.say = crowdSay('buy', false); c.until = now + 1400; changed = 1;
+      } else {
+        c.state = 'leave'; c.say = crowdSay('leave', false); c.until = now + 1100; changed = 1;
+        if (Math.random() < 0.45) toast(p, `${c.who}님이 고민하다 그냥 지나갔어요…`, 1);
+      }
     } else {
-      // soft miss ping occasionally
-      if (Math.random() < 0.35) toast(p, '지나가는 손님이 훑어보고 그냥 갔어요…', 1);
+      p.shop.crowd.splice(i, 1); changed = 1;
     }
   }
   if (changed) sendMe(p);
@@ -733,8 +792,12 @@ wss.on('connection', ws => {
         if ((p.dx || p.dy) && p.fs) { p.fs = 0; p.pendingFish = null; send(ws, { t: 'fish', s: 'cancel' }); }
       } else if (m.t === 'chat' && now - p.last > 500) {
         p.last = now; const s = clean(m.text, 80); if (s) bcast(room, { t: 'chat', id: p.id, text: s });
-      } else if (m.t === 'emote') bcast(room, { t: 'emote', id: p.id, e: m.e | 0 });
-      else if (m.t === 'leave') leave(ws);
+      } else if (m.t === 'emote') {
+        bcast(room, { t: 'emote', id: p.id, e: m.e | 0 });
+        if (nearMarket(p)) startDance(p, now);
+      } else if (m.t === 'dance') {
+        startDance(p, now);
+      } else if (m.t === 'leave') leave(ws);
       else if (m.t === 'warp') {
         if (!p.maps.includes(m.mapId) || !MAP_BY[m.mapId]) return toast(p, '아직 잠긴 맵이에요', 1);
         room.mapId = m.mapId; room.map = genMap(Date.now() & 0xffffff, m.mapId);
