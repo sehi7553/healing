@@ -223,7 +223,7 @@ function on(m){
  else if(m.t=='s')m.p.forEach(([id,x,y,d,mv,f])=>{const p=pl[id];if(p){p.tx=x;p.ty=y;p.dir=d;p.mv=mv;p.f=f}});
  else if(m.t=='chat'&&pl[m.id]){pl[m.id].say={text:m.text,t:Date.now()};pushChat(pl[m.id].nick||'?',m.text,m.id===me)}
  else if(m.t=='emote'&&pl[m.id])pl[m.id].em={e:EM[m.e]||'❤️',t:Date.now()};
- else if(m.t=='me'){st={...st,...m};st.coins=coinsOf();if(m.shop)st.shop=m.shop;if(m.dancing!=null)dancing=!!m.dancing;if(m.maps)unlocked=m.maps;if(pl[me]){if(m.look)pl[me].look=m.look;if(m.eq)pl[me].eq=m.eq}hud();renderPanel();renderDex();if(witchOpen){if(witchTab===2&&$('mktCanvas')){const btn=$('witchbox')&&$('witchbox').querySelector('button.dance-on,button[onclick*=doDance]');if(btn){btn.className=dancing?'dance-on':'';btn.textContent=dancing?'💃 추는 중~':'💃 춤이나 추자'}paintMarketScene()}else renderWitch()}}
+ else if(m.t=='me'){st={...st,...m};st.coins=coinsOf();if(m.shop)st.shop=m.shop;if(m.dancing!=null)dancing=!!m.dancing;if(m.maps)unlocked=m.maps;if(pl[me]){if(m.look)pl[me].look=m.look;if(m.eq)pl[me].eq=m.eq}hud();renderPanel();renderDex();if(witchOpen){if(witchTab===2&&$('mktCanvas')){const btn=$('witchbox')&&$('witchbox').querySelector('button.dance-on,button[onclick*=doDance]');if(btn){btn.className=dancing?'dance-on':'';btn.textContent=dancing?'💃 춤 그만':'💃 춤이나 추자'}paintMarketScene()}else renderWitch()}}
  else if(m.t=='witch'){st.shop=m.shop||st.shop;witchOpen=1;witchTab=0;openWitchUi()}
  else if(m.t=='market'){st.shop=m.shop||st.shop;witchOpen=1;witchTab=2;openWitchUi()}
  else if(m.t=='brewok'){st.shop=st.shop||{pot:[]};brewPick=[];if(witchOpen)renderWitch()}
@@ -378,7 +378,10 @@ function doFish(){if(mini&&mini.active)reelAttempt();else tx({t:'cast'})}
 function talkSehi(){tx({t:'npc',act:'talk'})}
 function talkWitch(){tx({t:'witch'})}
 function openMarket(){tx({t:'market'})}
-function doDance(){tx({t:'dance'});if(pl[me])pl[me].em={e:'💃',t:Date.now()};dancing=1}
+function doDance(){
+  if(dancing){tx({t:'dance'});dancing=0;if(witchOpen&&witchTab===2){const btn=$('witchbox')&&$('witchbox').querySelector('button[onclick*=doDance]');if(btn){btn.className='';btn.textContent='💃 춤이나 추자'}paintMarketScene()}return}
+  tx({t:'dance'});if(pl[me])pl[me].em={e:'💃',t:Date.now()};dancing=1;
+}
 function brewUsed(id){return brewPick.filter(x=>x===id).length}
 function brewCanAdd(id){return brewPick.length<BREW_MAX&&(st.inv[id]|0)>brewUsed(id)}
 function addBrew(id){
@@ -526,7 +529,7 @@ function renderWitch(){
   }else if(witchTab==2){
     const stall=shop.stall||[];
     body+=`<div class="mkt-stage"><canvas id="mktCanvas" width="360" height="210"></canvas></div>`;
-    body+=`<div class="row" style="gap:8px;margin-bottom:8px"><button class="${dancing?'dance-on':''}" style="flex:1" onclick="doDance()">💃 ${dancing?'추는 중~':'춤이나 추자'}</button></div>`;
+    body+=`<div class="row" style="gap:8px;margin-bottom:8px"><button class="${dancing?'dance-on':''}" style="flex:1" onclick="doDance()">💃 ${dancing?'춤 그만':'춤이나 추자'}</button></div>`;
     body+=`<div id="mktCd">${stall.map(it=>{const left=Math.max(0,Math.ceil(((it.expireAt||0)-Date.now())/1000));return `<div class="fr"><span class="q${it.q}">${it.kind==='soup'?'🥣':'🧪'}</span> <b class="q${it.q}">${esc(it.n)}</b><small>${it.price}🪙 · ${left}초</small><button style="background:#ef9a9a" onclick="tx({t:'discard',id:${it.id},where:'stall'})">회수</button></div>`}).join('')}</div>`;
     if((shop.pot||[]).length) body+=(shop.pot||[]).map(it=>`<div class="fr"><b class="q${it.q}">${esc(it.n)}</b><small>${it.price}🪙</small><button onclick="tx({t:'stall',id:${it.id}})">내놓기</button></div>`).join('');
   }else{

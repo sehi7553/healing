@@ -603,8 +603,12 @@ function likeReview(p, id) {
 }
 function startDance(p, now) {
   if (!nearMarket(p)) return toast(p, '시장 앞에서만 가능해요', 1);
+  if (now < (p.danceUntil || 0)) {
+    p.danceUntil = 0;
+    sendMe(p);
+    return;
+  }
   p.danceUntil = now + 12000;
-  // stretch current thinkers
   (p.shop.crowd || []).forEach(c => {
     if (c.state === 'think' || c.state === 'look') {
       c.until = Math.max(c.until || now, now) + 2200;
