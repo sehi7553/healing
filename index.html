@@ -234,12 +234,12 @@ function on(m){
  else if(m.t=='discover')showDiscover(m);
  else if(m.t=='npc'){const b=$('npcbox');b.style.display='block';b.innerHTML=`<h2>🎀 세히</h2><div class="box">${esc(m.text||'')}</div>${m.mission?`<div class="bar"><i style="width:${(m.mission.cur/m.mission.need)*100}%"></i></div><small>${m.mission.cur}/${m.mission.need}</small>`:''}<div class="row" style="margin-top:8px"><button style="flex:1" onclick="$('npcbox').style.display='none';syncModalShade()">닫기</button>${st.mission&&!st.mission.done?`<button style="flex:1;background:#ef9a9a" onclick="tx({t:'npc',act:'skip'});$('npcbox').style.display='none';syncModalShade()">포기</button>`:''}</div>`;syncModalShade()}
  else if(m.t=='fish'){const s=m.s;
-  if(s=='cast'){stopMini();toast('찌를 던졌어요… 기다려 보세요 🌊')}
+  if(s=='cast')stopMini();
   else if(s=='bite')startMini(m);
-  else if(s=='miss'){stopMini();toast('물고기가 도망갔어요 💦',1)}
-  else if(s=='early'){stopMini();toast('너무 일찍 당겼어요!',1)}
+  else if(s=='miss'){stopMini();toast('도망갔어요',1)}
+  else if(s=='early'){stopMini();toast('너무 일찍!',1)}
   else if(s=='cancel')stopMini();
-  else if(s=='catch'){stopMini();const f=fById(m.id);fx={f,t:Date.now()};toast(`🐟 [${TN[f.t]}] ${f.n} 획득!`);if(f.sp)toast('⭐ 특별한 물고기!')}}
+  else if(s=='catch'){stopMini();const f=fById(m.id);fx={f,t:Date.now()};toast(`[${TN[f.t]}] ${f.n}`)}
 }
 function add(p){pl[p.id]={...p,tx:p.x,ty:p.y,dir:0,mv:0,f:0,look:p.look||{hair:0,outfit:0,hat:0},eq:p.eq||{on:[null,null,null]}}}
 function icon(f,dk){const k=(f.id||f.n)+':'+(f.shape||'')+(dk?'d':'')+':v3';if(icons[k])return icons[k];const c=document.createElement('canvas');c.width=64;c.height=40;const ctx=c.getContext('2d');fishDraw(ctx,32,20,dk?'#555':(f.c||'#888'),f.shape||'fish',1.8,f.n||'');return icons[k]=c.toDataURL()}
@@ -804,6 +804,6 @@ function frame(t){requestAnimationFrame(frame);if(mode!='game'||!pl[me])return;
   if(p.say&&Date.now()-p.say.t<5000){const txt=p.say.text.slice(0,20);g.font='13px '+FONT;const tw=Math.min(220,g.measureText(txt).width+16),bx=sx-tw/2,by=sy-42;g.fillStyle='#fff';g.strokeStyle='#8d6e47';g.lineWidth=2;g.beginPath();if(g.roundRect)g.roundRect(bx,by,tw,22,6);else g.rect(bx,by,tw,22);g.fill();g.stroke();label(txt,sx,sy-31,{size:13,fc:'#3b2f1e',stroke:false})}
   if(p.em&&Date.now()-p.em.t<2500)label(p.em.e,sx,sy-20,{size:22,stroke:false});
   if(p.id==me&&fx&&Date.now()-fx.t<2500){const a=Date.now()-fx.t;label(fx.f.n,sx,sy-40-a/30,{size:14,bold:1,fc:TC[fx.f.t]||'#fff'})}});
- if(m.f==2&&!(mini&&mini.active))label('입질! 타이밍에 맞춰요!',W/2,36,{size:20,bold:1,fc:'#fff',sc:'#d32f2f',lw:5})}
+ if(m.f==2&&!(mini&&mini.active))label('입질!',W/2,36,{size:20,bold:1,fc:'#fff',sc:'#d32f2f',lw:5})}
 connect();requestAnimationFrame(frame);setInterval(()=>mode=='lobby'&&ws.readyState==1&&refresh(),3000);
 </script></body></html>
