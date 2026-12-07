@@ -580,7 +580,8 @@ function syncCatFollow(p) {
   bcast(p.ws.room, { t: 'cat', id: p.id, follow: !!p.shop.catFollow });
 }
 function startGrill(p, fishId) {
-  if (!nearFire(p)) return toast(p, '모닥불 앞에서 해주세요', 1);
+  if (nearFire(p)) p.atFire = 1;
+  if (!p.atFire) return toast(p, '모닥불 앞에서 해주세요', 1);
   p.shop = normShop(p.shop);
   if (p.shop.cooking) return toast(p, '이미 굽고 있어요', 1);
   if ((p.shop.grillBag || []).length >= 12) return toast(p, '구운 생선 보관이 가득 찼어요', 1);
@@ -591,10 +592,12 @@ function startGrill(p, fishId) {
   const now = Date.now();
   p.shop.cooking = { fishId: fish.id, fishN: fish.n, fishT: fish.t, readyAt: now + GRILL_MS, notified: 0 };
   toast(p, `🔥 ${fish.n} 굽는 중…`);
+  send(p.ws, { t: 'grillStart', cooking: p.shop.cooking });
   sendMe(p);
 }
 function claimGrill(p) {
-  if (!nearFire(p)) return toast(p, '모닥불 앞에서 해주세요', 1);
+  if (nearFire(p)) p.atFire = 1;
+  if (!p.atFire) return toast(p, '모닥불 앞에서 해주세요', 1);
   p.shop = normShop(p.shop);
   const c = p.shop.cooking;
   if (!c) return toast(p, '굽는 중인 생선이 없어요', 1);
@@ -709,6 +712,22 @@ function discardGoods(p, id, where) {
   if (i < 0) return toast(p, '없어요', 1);
   const [it] = arr.splice(i, 1);
   toast(p, `${it.n} 폐기`, 1);
+  sendMe(p);
+}
+function unstallGoods(p, id) {
+  if (!nearMarket(p)) return toast(p, '시장 앞에서 해주세요', 1);
+  const i = (p.shop.stall || []).findIndex(x => x.id === id);
+  if (i < 0) return toast(p, '없어요', 1);
+  const [it] = p.shop.stall.splice(i, 1);
+  delete it.listedAt; delete it.expireAt;
+  if (it.kind === 'grill') {
+    if (!Array.isArray(p.shop.grillBag)) p.shop.grillBag = [];
+    p.shop.grillBag.push(it);
+  } else {
+    if (!Array.isArray(p.shop.pot)) p.shop.pot = [];
+    p.shop.pot.push(it);
+  }
+  toast(p, `${it.n} 회수`);
   sendMe(p);
 }
 function likeReview(p, id) {
@@ -1134,10 +1153,13 @@ wss.on('connection', ws => {
       } else if (m.t === 'stall') {
         if (m.where === 'grill') listStallGrill(p, m.id | 0);
         else listStall(p, m.id | 0);
+      } else if (m.t === 'unstall') {
+        unstallGoods(p, m.id | 0);
       } else if (m.t === 'discard') {
         discardGoods(p, m.id | 0, m.where === 'stall' ? 'stall' : m.where === 'grill' ? 'grill' : 'pot');
       } else if (m.t === 'fire') {
         if (!nearFire(p)) return toast(p, '모닥불에 더 가까이 가 보세요!', 1);
+        p.atFire = 1;
         send(ws, { t: 'fire', shop: p.shop });
       } else if (m.t === 'grillStart') {
         startGrill(p, m.fishId);
@@ -1191,6 +1213,7 @@ setInterval(() => {
       if (vx && !hits(room, p.x + vx, p.y)) p.x += vx;
       if (vy && !hits(room, p.x, p.y + vy)) p.y += vy;
       if (p.dx || p.dy) p.dir = Math.abs(p.dx) > Math.abs(p.dy) ? (p.dx > 0 ? 3 : 2) : (p.dy > 0 ? 0 : 1);
+      if (p.atFire && !nearFire(p)) p.atFire = 0;
       tickShop(p, now);
       tickGrill(p, now);
       if (p.fs === 1 && now >= p.biteAt) {
