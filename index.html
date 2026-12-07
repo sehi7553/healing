@@ -170,7 +170,7 @@ const DV=[[0,1],[0,-1],[-1,0],[1,0]],TC=['','#9e9e9e','#43a047','#1e88e5','#8e24
 const HAIR_C=['#5d4037','#3e2723','#6d4c41','#8d6e63','#4e342e','#212121','#5d4037','#ffcc80','#90caf9','#ef9a9a'];
 const OUT_C=[null,'#fff59d','#81d4fa','#a5d6a7','#7e57c2','#ef9a9a','#e3f2fd','#8d6e63','#e53935','#eceff1','#ffcc80','#ffab91'];
 let ws,me,map,mapId='field',MAPS=[],pl={},sel=0,mode='lobby',keys={},cam={x:0,y:0},FISH=[],RODS=[],EQ=[],TG=[],LOOK={},items={},st={coins:0,rod:0,inv:{},dex:{},eq:{own:[],on:[null,null,null]},look:{hair:0,outfit:0,hat:0,own:[]},maps:['field'],mission:null,shop:{pot:[],stall:[],reviews:[],regulars:[],nid:1}};
-let panel=0,near=false,nearNpc=false,nearWitch=false,nearMarket=false,nearFire=false,fx=null,icons={},sehi={x:18*T,y:14.5*T},witch={x:14.5*T,y:12.5*T},market={x:25.5*T,y:14*T},fire={x:22.5*T,y:16.5*T},unlocked=['field'],selMap='field';
+let panel=0,near=false,nearNpc=false,nearWitch=false,nearMarket=false,nearFire=false,fx=null,icons={},sehi={x:18*T,y:14.5*T},witch={x:14.5*T,y:12.5*T},market={x:25.5*T,y:14*T},fire={x:23.5*T,y:16*T},unlocked=['field'],selMap='field';
 let mini=null,dexOpen=0,dexTab='p',bagTab=0,witchOpen=0,witchTab=0,shopMode='witch',lookHover=null,lookThumbs={},chatLog=[],chatHideTimer=null,marketTimer=null,dancing=0,brewPick=[],fireTimer=null;
 const BREW_MAX=3;
 const $=id=>document.getElementById(id),fById=id=>FISH.find(f=>f.id==id);
@@ -387,7 +387,11 @@ function doFish(){if(mini&&mini.active)reelAttempt();else tx({t:'cast'})}
 function talkSehi(){tx({t:'npc',act:'talk'})}
 function talkWitch(){tx({t:'witch'})}
 function openMarket(){tx({t:'market'})}
-function openFire(){tx({t:'fire'})}
+function openFire(){
+  if(Math.hypot((pl[me]?pl[me].x:0)-fire.x,(pl[me]?pl[me].y:0)-fire.y)>64){toast('모닥불에 더 가까이 가보세요',1);return}
+  witchOpen=1;shopMode='fire';witchTab=0;openShopUi();
+  tx({t:'fire'});
+}
 function stopFireTimer(){if(fireTimer){clearInterval(fireTimer);fireTimer=null}}
 function doDance(){
   if(dancing){tx({t:'dance'});dancing=0;if(witchOpen&&shopMode==='market'&&witchTab===0){const btn=$('witchbox')&&$('witchbox').querySelector('button[onclick*=doDance]');if(btn){btn.className='';btn.textContent='💃 춤이나 추자'}paintMarketScene()}return}
@@ -694,8 +698,8 @@ function tryWorldTap(clientX,clientY){
     if(Math.hypot(m.x-witch.x,m.y-witch.y)<56){talkWitch();return true}
     toast('K-마녀에게 더 가까이 가보세요',1);return true;
   }
-  if(Math.hypot(w.x-fire.x,w.y-(fire.y-4))<26){
-    if(Math.hypot(m.x-fire.x,m.y-fire.y)<56){openFire();return true}
+  if(Math.hypot(w.x-fire.x,w.y-(fire.y-6))<36){
+    if(Math.hypot(m.x-fire.x,m.y-fire.y)<64){openFire();return true}
     toast('모닥불에 더 가까이 가보세요',1);return true;
   }
   if(Math.hypot(w.x-market.x,w.y-(market.y-2))<30){
@@ -891,7 +895,7 @@ function frame(t){requestAnimationFrame(frame);if(mode!='game'||!pl[me])return;
  const ns=Math.hypot(m.x-sehi.x,m.y-sehi.y)<48;if(ns!=nearNpc)nearNpc=ns;
  const nw=Math.hypot(m.x-witch.x,m.y-witch.y)<48;if(nw!=nearWitch)nearWitch=nw;
  const nm=Math.hypot(m.x-market.x,m.y-market.y)<48;if(nm!=nearMarket)nearMarket=nm;
- const nf=Math.hypot(m.x-fire.x,m.y-fire.y)<48;if(nf!=nearFire)nearFire=nf;
+ const nf=Math.hypot(m.x-fire.x,m.y-fire.y)<56;if(nf!=nearFire)nearFire=nf;
  $('hint').textContent=document.body.classList.contains('touch')
   ?((nearNpc||near||nearWitch||nearMarket||nearFire)?'▼ 표시를 탭 · ':'')+'낚시/채팅 버튼'
   :((nearFire?'E 모닥불 · ':'')+(nearWitch?'E 마녀 · ':'')+(nearMarket?'E 시장 · ':'')+(nearNpc?'E 세히 · ':'')+(near?'E 상점 · ':'')+'F 낚시 · I 가방 · C 도감 · M 맵');

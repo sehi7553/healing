@@ -271,7 +271,7 @@ const ITEM = { stick: 6, acorn: 10 };
 const DV = [[0, 1], [0, -1], [-1, 0], [1, 0]];
 const SHOP = [20.5 * T, 13 * T], SEHI = [18 * T, 14.5 * T];
 const WITCH = [14.5 * T, 12.5 * T], MARKET = [25.5 * T, 14 * T];
-const FIRE = [22.5 * T, 16.5 * T];
+const FIRE = [23.5 * T, 16 * T];
 const GRILL_MS = 30000;
 const GRILL_Q = ['탄', '구운', '바삭한', '황금'];
 const CAT_NAMES = ['나비', '치즈', '밤이', '콩이', '미미', '레오', '초코', '하늘', '모카', '토리'];
@@ -520,6 +520,8 @@ function genMap(seed, mapId) {
   }
   for (let y = 9; y < 17; y++) for (let x = 17; x < 23; x++) set(x, y, '.');
   for (let y = 10; y < 13; y++) for (let x = 19; x < 22; x++) set(x, y, 'B');
+  // campfire pad (walkable) near market
+  for (let y = 14; y < 18; y++) for (let x = 22; x < 26; x++) set(x, y, '.');
   g._grass = grass;
   return g.map(a => a.join(''));
 }
@@ -551,7 +553,7 @@ const nearShop = p => Math.hypot(p.x - SHOP[0], p.y - SHOP[1]) < 44;
 const nearSehi = p => Math.hypot(p.x - SEHI[0], p.y - SEHI[1]) < 40;
 const nearWitch = p => Math.hypot(p.x - WITCH[0], p.y - WITCH[1]) < 42;
 const nearMarket = p => Math.hypot(p.x - MARKET[0], p.y - MARKET[1]) < 44;
-const nearFire = p => Math.hypot(p.x - FIRE[0], p.y - FIRE[1]) < 42;
+const nearFire = p => Math.hypot(p.x - FIRE[0], p.y - FIRE[1]) < 56;
 const catSay = state => {
   const pool = CAT_SAY[state] || CAT_SAY.look;
   return pool[Math.random() * pool.length | 0];
