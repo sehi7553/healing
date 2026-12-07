@@ -570,7 +570,7 @@ function brewPotion(p, rawIds) {
   sendMe(p);
 }
 function listStall(p, id) {
-  if (!nearMarket(p) && !nearWitch(p)) return toast(p, '시장이나 마녀 근처에서 내놓으세요', 1);
+  if (!nearMarket(p)) return toast(p, '시장 앞에서 내놓으세요', 1);
   if ((p.shop.stall || []).length >= 3) return toast(p, '좌석은 3개까지예요', 1);
   const i = p.shop.pot.findIndex(x => x.id === id);
   if (i < 0) return toast(p, '보관함에 없어요', 1);
@@ -996,7 +996,7 @@ wss.on('connection', ws => {
       } else if (m.t === 'likeReview') {
         likeReview(p, m.id | 0);
       } else if (m.t === 'market') {
-        if (!nearMarket(p) && !nearWitch(p)) return toast(p, '시장 근처에서 열어주세요', 1);
+        if (!nearMarket(p)) return toast(p, '시장 근처에서 열어주세요', 1);
         send(ws, { t: 'market', shop: p.shop });
       } else if (m.t === 'sell' || m.t === 'buy') {
         if (!nearShop(p)) return toast(p, '상점 앞에서 해주세요!', 1);
