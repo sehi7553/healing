@@ -199,24 +199,24 @@ const BOBBERS = [
   { n: '별빛 찌', tag: 1, price: 200, fx: { zone: 8 }, desc: '타이밍 존 +8' },
   { n: '불꽃 찌', tag: 2, price: 300, fx: { rare: 0.15 }, desc: '레어 확률 UP' },
   { n: '눈꽃 찌', tag: 3, price: 400, fx: { window: 300, zone: 5 }, desc: '시간·존 소폭 증가' },
-  { n: '벚꽃 찌', tag: 4, price: 0, fx: { coin: 15 }, desc: '판매가 +15%' },
-  { n: '파도 찌', tag: 5, price: 0, fx: { double: 12 }, desc: '12% 확률 두 마리' },
-  { n: '금빛 찌', tag: 6, price: 0, fx: { special: 0.12, rare: 0.1 }, desc: '특별어·레어 UP' },
-  { n: '행운 찌', tag: 7, price: 0, fx: { zone: 12, coin: 10 }, desc: '큰 존 + 판매가 +10%' },
-  { n: '번개 찌', tag: 1, price: 0, fx: { window: 600, zone: -4 }, desc: '긴 입질, 존은 좁음' },
-  { n: '무지개 찌', tag: 7, price: 0, fx: { special: 0.2, zone: 6 }, desc: '특별어 확률 대폭 UP' },
+  { n: '벚꽃 찌', tag: 4, price: 280, fx: { coin: 15 }, desc: '판매가 +15%' },
+  { n: '파도 찌', tag: 5, price: 320, fx: { double: 12 }, desc: '12% 확률 두 마리' },
+  { n: '금빛 찌', tag: 6, price: 480, fx: { special: 0.12, rare: 0.1 }, desc: '특별어·레어 UP' },
+  { n: '행운 찌', tag: 7, price: 360, fx: { zone: 12, coin: 10 }, desc: '큰 존 + 판매가 +10%' },
+  { n: '번개 찌', tag: 1, price: 300, fx: { window: 600, zone: -4 }, desc: '긴 입질, 존은 좁음' },
+  { n: '무지개 찌', tag: 7, price: 560, fx: { special: 0.2, zone: 6 }, desc: '특별어 확률 대폭 UP' },
 ];
 const BAITS = [
   { n: '달빛 지렁이', tag: 0, price: 60 }, { n: '반딧불이 미끼', tag: 1, price: 120 },
   { n: '매운 고추 미끼', tag: 2, price: 180 }, { n: '얼음 새우', tag: 3, price: 240 },
-  { n: '꽃잎 반죽', tag: 4, price: 0 }, { n: '갯지렁이', tag: 5, price: 0 },
-  { n: '황금 옥수수', tag: 6, price: 0 }, { n: '클로버 떡밥', tag: 7, price: 0 },
+  { n: '꽃잎 반죽', tag: 4, price: 200 }, { n: '갯지렁이', tag: 5, price: 220 },
+  { n: '황금 옥수수', tag: 6, price: 360 }, { n: '클로버 떡밥', tag: 7, price: 280 },
 ];
 const ACCS = [
   { n: '달토끼 모자', tag: 0, price: 150 }, { n: '별 브로치', tag: 1, price: 300 },
   { n: '불씨 목도리', tag: 2, price: 450 }, { n: '눈송이 귀걸이', tag: 3, price: 600 },
-  { n: '꽃 화관', tag: 4, price: 0 }, { n: '조개 목걸이', tag: 5, price: 0 },
-  { n: '작은 왕관', tag: 6, price: 0 }, { n: '클로버 핀', tag: 7, price: 0 },
+  { n: '꽃 화관', tag: 4, price: 420 }, { n: '조개 목걸이', tag: 5, price: 380 },
+  { n: '작은 왕관', tag: 6, price: 520 }, { n: '클로버 핀', tag: 7, price: 400 },
 ];
 const EQUIP = [
   ...BAITS.map((e, i) => ({ id: 'e0' + i, slot: 0, ...e, fx: { bite: 600 } })),
@@ -236,6 +236,14 @@ const LOOK_HAIR = [
   { n: '히메컷', price: 200, c: '#ffcc80' },
   { n: '숏컷', price: 120, c: '#90caf9' },
   { n: '양갈래', price: 220, c: '#ef9a9a' },
+  { n: '웨이브', price: 200, c: '#795548' },
+  { n: '번헤어', price: 230, c: '#4e342e' },
+  { n: '사이드테일', price: 210, c: '#6d4c41' },
+  { n: '리본머리', price: 250, c: '#ec407a' },
+  { n: '볼륨단발', price: 190, c: '#6d4c41' },
+  { n: '모히칸', price: 270, c: '#212121' },
+  { n: '은발롱', price: 320, c: '#cfd8dc' },
+  { n: '히피머리', price: 290, c: '#8d6e63' },
 ];
 const LOOK_OUTFIT = [
   { n: '기본 옷', price: 0, c: null },
@@ -250,6 +258,25 @@ const LOOK_OUTFIT = [
   { n: '우주복', price: 400, c: '#eceff1' },
   { n: '냥이후드', price: 0, c: '#ffcc80', cat: 1 },
   { n: '고양이망토', price: 0, c: '#ffab91', cat: 1 },
+  { n: '원피스', price: 280, c: '#f8bbd0' },
+  { n: '패딩', price: 300, c: '#90caf9' },
+  { n: '유니폼', price: 260, c: '#fff59d' },
+  { n: '닌자복', price: 340, c: '#546e7a' },
+  { n: '잠옷', price: 200, c: '#ce93d8' },
+  { n: '마법사로브', price: 380, c: '#7e57c2' },
+  { n: '요리사복', price: 260, c: '#fafafa' },
+  { n: '탐험가', price: 300, c: '#a1887f' },
+  { n: '낚시조끼', price: 0, c: '#43a047', fish: 1 },
+  { n: '아이돌복', price: 420, c: '#f48fb1' },
+  { n: '해녀복', price: 0, c: '#26c6da', fish: 1 },
+  { n: '선원복', price: 0, c: '#1565c0', fish: 1 },
+  { n: '그물망토', price: 0, c: '#90a4ae', fish: 1 },
+  { n: '냥이파자마', price: 0, c: '#ffe0b2', cat: 1 },
+  { n: '발바닥니트', price: 0, c: '#ffcc80', cat: 1 },
+  { n: '고양이턱시도', price: 0, c: '#37474f', cat: 1 },
+  { n: '마녀망토', price: 0, c: '#7e57c2', brew: 1 },
+  { n: '영약로브', price: 0, c: '#66bb6a', brew: 1 },
+  { n: '거품드레스', price: 0, c: '#b3e5fc', brew: 1 },
 ];
 const LOOK_HAT = [
   { n: '모자 없음', price: 0, c: null },
@@ -264,6 +291,24 @@ const LOOK_HAT = [
   { n: '꽃핀', price: 240, c: '#ff7043' },
   { n: '고양이귀', price: 0, c: '#ffb74d', cat: 1 },
   { n: '방울리본', price: 0, c: '#fff59d', cat: 1 },
+  { n: '고양이쥐', price: 0, c: '#bcaaa4', cat: 1 },
+  { n: '비니', price: 150, c: '#5d4037' },
+  { n: '토끼귀', price: 280, c: '#fce4ec' },
+  { n: '고깔모자', price: 200, c: '#7e57c2' },
+  { n: '머리띠', price: 160, c: '#26a69a' },
+  { n: '낚시모자', price: 0, c: '#558b2f', fish: 1 },
+  { n: '두건', price: 180, c: '#ef5350' },
+  { n: '천사링', price: 360, c: '#fff59d' },
+  { n: '악마뿔', price: 340, c: '#b71c1c' },
+  { n: '우산모자', price: 260, c: '#42a5f5' },
+  { n: '해초왕관', price: 0, c: '#43a047', fish: 1 },
+  { n: '찌핀', price: 0, c: '#ef5350', fish: 1 },
+  { n: '조개핀', price: 0, c: '#f8bbd0', fish: 1 },
+  { n: '생선뼈핀', price: 0, c: '#efebe9', cat: 1 },
+  { n: '냥이안대', price: 0, c: '#5d4037', cat: 1 },
+  { n: '연기모자', price: 0, c: '#90a4ae', brew: 1 },
+  { n: '항아리뚜껑', price: 0, c: '#8d6e63', brew: 1 },
+  { n: '별가루핀', price: 0, c: '#fff59d', brew: 1 },
 ];
 const LOOK = { hair: LOOK_HAIR, outfit: LOOK_OUTFIT, hat: LOOK_HAT };
 
@@ -272,8 +317,8 @@ const DV = [[0, 1], [0, -1], [-1, 0], [1, 0]];
 const SHOP = [20.5 * T, 13 * T], SEHI = [18 * T, 14.5 * T];
 const WITCH = [14.5 * T, 12.5 * T], MARKET = [25.5 * T, 14 * T];
 const FIRE = [23.5 * T, 16 * T];
-const GRILL_MS = 30000;
-const CAT_AFF_DECAY_MS = 45000; // 호감도 1 감소 주기 (구운 생선 판매로 유지)
+const GRILL_MS = 10000;
+const CAT_AFF_DECAY_MS = 5 * 60 * 1000; // 호감도 1 감소 / 5분 (구운 생선 판매로 유지)
 const GRILL_Q = ['타버린', '구운', '바삭한', '황금'];
 /** 타버림 확률 포함 굽기 품질 가중치 (티어↑ → 타버림↓) */
 const GRILL_QW = [
@@ -544,10 +589,10 @@ function genMap(seed, mapId) {
   }
   const set = (x, y, c) => { if (g[y] && g[y][x] !== undefined) g[y][x] = c; };
   if (mid === 'field' || mid === 'forest') {
-    for (let y = 0; y < H; y++) {
+  for (let y = 0; y < H; y++) {
       const cx = 8 + Math.round(Math.sin(y / 4 + seed % 7) * 1.5);
       set(cx, y, 'r'); set(cx + 1, y, 'r');
-      if (y === 14 || y === 15) for (let x = cx - 1; x <= cx + 2; x++) set(x, y, '=');
+    if (y === 14 || y === 15) for (let x = cx - 1; x <= cx + 2; x++) set(x, y, '=');
     }
   }
   if (mid === 'ice') {
@@ -614,20 +659,29 @@ const rollGrillQ = tier => {
   for (let i = 0; i < 4; i++) if ((r -= w[i]) < 0) return i;
   return 0;
 };
-function listCatGifts() {
+function listLookByFlag(flag) {
   const out = [];
-  LOOK_OUTFIT.forEach((it, i) => { if (it.cat) out.push({ kind: 'outfit', idx: i, n: it.n }); });
-  LOOK_HAT.forEach((it, i) => { if (it.cat) out.push({ kind: 'hat', idx: i, n: it.n }); });
+  LOOK_OUTFIT.forEach((it, i) => { if (it[flag]) out.push({ kind: 'outfit', idx: i, n: it.n }); });
+  LOOK_HAT.forEach((it, i) => { if (it[flag]) out.push({ kind: 'hat', idx: i, n: it.n }); });
   return out;
 }
-function grantCatGift(p) {
-  const gifts = listCatGifts().filter(g => !(p.look.own || []).includes(g.kind + ':' + g.idx));
-  if (!gifts.length) return null;
-  const g = gifts[Math.random() * gifts.length | 0];
+function listCatGifts() { return listLookByFlag('cat'); }
+function listBrewGifts() { return listLookByFlag('brew'); }
+function listFishLooks() { return listLookByFlag('fish'); }
+function grantLookGift(p, gifts) {
+  const left = (gifts || []).filter(g => !(p.look.own || []).includes(g.kind + ':' + g.idx));
+  if (!left.length) return null;
+  const g = left[Math.random() * left.length | 0];
   p.look.own = p.look.own || [];
   p.look.own.push(g.kind + ':' + g.idx);
   send(p.ws, { t: 'discover', kind: 'look', name: g.n });
   return g;
+}
+function grantCatGift(p) { return grantLookGift(p, listCatGifts()); }
+function grantBrewGift(p, q) {
+  if ((q | 0) < 2) return null;
+  if (Math.random() > ((q | 0) >= 3 ? 0.32 : 0.12)) return null;
+  return grantLookGift(p, listBrewGifts());
 }
 function syncCatFollow(p) {
   if (!p.ws.room) return;
@@ -685,7 +739,7 @@ function listStallGrill(p, id) {
   if (i < 0) return toast(p, '구운 생선이 없어요', 1);
   const [it] = p.shop.grillBag.splice(i, 1);
   it.listedAt = Date.now();
-  it.expireAt = Date.now() + 180000;
+  it.expireAt = Date.now() + 120000;
   p.shop.stall.push(it);
   toast(p, `${it.n} 진열`);
   sendMe(p);
@@ -701,20 +755,27 @@ function tickGrill(p, now) {
 }
 function sellGrillToCat(p, it, who, now) {
   p.shop.stall = p.shop.stall.filter(x => x.id !== it.id);
+  const burnt = it.q === 0 || it.burnt;
   const coins = Math.max(1, Math.round([1, 5, 11, 22][it.q] + (it.fishT || 1) * (it.q ? 1.2 : 0.3)));
   p.coins += coins;
   applyCatAffDecay(p, now);
-  p.shop.catAff = Math.min(100, (p.shop.catAff | 0) + [1, 7, 11, 16][it.q]);
-  p.shop.catAffAt = now; // 판매하면 감소 타이머 리셋
-  const giftChance = 0.1 + it.q * 0.09 + (p.shop.catAff | 0) * 0.0015;
+  const delta = burnt ? -3 : [1, 7, 11, 16][it.q];
+  p.shop.catAff = Math.max(0, Math.min(100, (p.shop.catAff | 0) + delta));
+  p.shop.catAffAt = now;
+  const giftChance = burnt ? 0 : (0.1 + it.q * 0.09 + (p.shop.catAff | 0) * 0.0015);
   let gift = null;
   if (Math.random() < giftChance) gift = grantCatGift(p);
-  if ((p.shop.catAff | 0) >= 100 && !p.shop.catFollow) {
+  if (p.shop.catFollow && (p.shop.catAff | 0) < 100) {
+    p.shop.catFollow = 0;
+    toast(p, '🐱 호감도가 떨어져 고양이가 떠났어요…', 1);
+    syncCatFollow(p);
+  } else if ((p.shop.catAff | 0) >= 100 && !p.shop.catFollow) {
     p.shop.catFollow = 1;
     toast(p, '🐱 호감도 100! 고양이가 따라다녀요 · 낚시 행운 UP');
     syncCatFollow(p);
   }
-  toast(p, gift
+  if (burnt) toast(p, `🐱 ${who}님이 탄 생선을… 호감도 ${delta} · +${coins}🪙`, 1);
+  else toast(p, gift
     ? `🐱 ${who} +${coins}🪙 · ${gift.n}!`
     : `🐱 ${who}님이 ${it.n} 구매! +${coins}🪙`);
 }
@@ -749,6 +810,8 @@ function brewPotion(p, rawIds) {
   p.shop.pot.push(item);
   const emoji = item.kind === 'soup' ? '🥣' : '🧪';
   toast(p, `${emoji} ${item.n}`);
+  const brewGift = grantBrewGift(p, item.q);
+  if (brewGift) toast(p, `✨ 항아리에서 ${brewGift.n} 발견!`);
   send(p.ws, { t: 'brewok', item });
   sendMe(p);
 }
@@ -760,7 +823,7 @@ function listStall(p, id) {
   if (i < 0) return toast(p, '보관함에 없어요', 1);
   const [it] = p.shop.pot.splice(i, 1);
   it.listedAt = Date.now();
-  it.expireAt = Date.now() + 180000;
+  it.expireAt = Date.now() + 120000;
   p.shop.stall.push(it);
   toast(p, `${it.n} 진열`);
   sendMe(p);
@@ -848,22 +911,23 @@ function tickShop(p, now) {
   const humanGoods = p.shop.stall.filter(x => x.kind !== 'grill');
   const catGoods = p.shop.stall.filter(x => x.kind === 'grill');
   const crowdN = p.shop.crowd.length;
-  const spawnRate = dancing ? 0.09 : 0.055;
-  if (humanGoods.length && crowdN < 6 && Math.random() < spawnRate) {
+  // 손님 드묾 · 구매 까다로움 (품질·춤·단골·호감으로 보완)
+  const spawnRate = dancing ? 0.04 : 0.022;
+  if (humanGoods.length && crowdN < 4 && Math.random() < spawnRate) {
     const it = humanGoods[Math.random() * humanGoods.length | 0];
     const who = BUYER_NAMES[Math.random() * BUYER_NAMES.length | 0];
     p.shop.crowd.push({
       id: p.shop.nid++, who, state: 'look', itemId: it.id, itemN: it.n, q: it.q, cat: 0,
-      say: crowdSay('look', dancing), until: now + (dancing ? 2400 : 1800), danced: dancing ? 1 : 0,
+      say: crowdSay('look', dancing), until: now + (dancing ? 2800 : 2200), danced: dancing ? 1 : 0,
     });
     changed = 1;
   }
-  if (catGoods.length && p.shop.crowd.filter(c => c.cat).length < 3 && Math.random() < (spawnRate + 0.03)) {
+  if (catGoods.length && p.shop.crowd.filter(c => c.cat).length < 2 && Math.random() < (spawnRate + 0.012)) {
     const it = catGoods[Math.random() * catGoods.length | 0];
     const who = CAT_NAMES[Math.random() * CAT_NAMES.length | 0];
     p.shop.crowd.push({
       id: p.shop.nid++, who, state: 'look', itemId: it.id, itemN: it.n, q: it.q, cat: 1,
-      say: catSay('look'), until: now + 1600 + Math.random() * 800, danced: 0,
+      say: catSay('look'), until: now + 2000 + Math.random() * 1000, danced: 0,
     });
     changed = 1;
   }
@@ -874,16 +938,17 @@ function tickShop(p, now) {
     if (c.state === 'look') {
       c.state = 'think';
       c.say = c.cat ? catSay('think') : crowdSay('think', dancing || c.danced);
-      c.until = now + (c.cat ? 2200 + Math.random() * 1400 : (dancing || c.danced ? 3800 + Math.random() * 2200 : 1800 + Math.random() * 1200));
+      c.until = now + (c.cat ? 2800 + Math.random() * 1800 : (dancing || c.danced ? 4200 + Math.random() * 2400 : 2600 + Math.random() * 1600));
       changed = 1;
     } else if (c.state === 'think') {
       if (!it || (c.cat ? it.kind !== 'grill' : it.kind === 'grill')) {
         c.state = 'leave'; c.say = c.cat ? catSay('leave') : crowdSay('leave', false); c.until = now + 900; changed = 1; continue;
       }
-      const regBonus = Math.min(0.25, (p.shop.regulars.length || 0) * 0.03);
-      const danceBonus = (!c.cat && (dancing || c.danced)) ? 0.14 : 0;
-      const affBonus = c.cat ? Math.min(0.2, (p.shop.catAff | 0) * 0.002) : 0;
-      const chance = [0.1, 0.22, 0.4, 0.62][it.q] + regBonus + danceBonus + affBonus + (c.cat ? 0.12 : 0);
+      const regBonus = Math.min(0.12, (p.shop.regulars.length || 0) * 0.02);
+      const danceBonus = (!c.cat && (dancing || c.danced)) ? 0.08 : 0;
+      const affBonus = c.cat ? Math.min(0.12, (p.shop.catAff | 0) * 0.0012) : 0;
+      // 품질↑·춤·단골이어야 겨우 팔림 (개맛없는 거의 안 팔림)
+      const chance = [0.03, 0.09, 0.18, 0.32][it.q] + regBonus + danceBonus + affBonus + (c.cat ? 0.05 : 0);
       if (Math.random() < chance) {
         sellStallItem(p, it, c.who, now);
         c.state = 'buy'; c.say = c.cat ? catSay('buy') : crowdSay('buy', false); c.until = now + 1400; changed = 1;
@@ -925,6 +990,32 @@ function dropEq(p, tier) {
   const e = left[Math.random() * left.length | 0];
   p.eq.own.push(e.id);
   return e.id;
+}
+function dropLook(p, tier) {
+  if (Math.random() > 0.05 + 0.02 * tier) return null;
+  // 낚시 전용 꾸미기 우선, 없으면 일반(상점) 아이템
+  const owned = p.look.own || [];
+  const pick = (flagOnly) => {
+    const pool = [];
+    [['outfit', LOOK_OUTFIT], ['hat', LOOK_HAT]].forEach(([kind, list]) => {
+      list.forEach((it, idx) => {
+        if (!idx || it.cat || it.brew) return;
+        if (flagOnly && !it.fish) return;
+        if (!flagOnly && (it.fish || !it.price)) return;
+        const key = kind + ':' + idx;
+        if (owned.includes(key)) return;
+        pool.push({ kind, idx, n: it.n, key });
+      });
+    });
+    return pool;
+  };
+  let pool = pick(true);
+  if (!pool.length) pool = pick(false);
+  if (!pool.length) return null;
+  const g = pool[Math.random() * pool.length | 0];
+  p.look.own = owned;
+  p.look.own.push(g.key);
+  return g;
 }
 function checkUnlock(p) {
   const unlocked = [...p.maps];
@@ -1078,8 +1169,10 @@ function doCatch(p, room) {
     p.dex[f.id] = (p.dex[f.id] || 0) + 1;
     // 코인은 상점에서 팔 때만 지급
     const drop = dropEq(p, f.t);
-    send(p.ws, { t: 'fish', s: 'catch', id: f.id, first, drop, popup: first || !!drop });
+    const lookDrop = drop ? null : dropLook(p, f.t);
+    send(p.ws, { t: 'fish', s: 'catch', id: f.id, first, drop, lookDrop, popup: first || !!drop || !!lookDrop });
     if (drop) send(p.ws, { t: 'discover', kind: 'item', id: drop, name: EQ_BY_ID[drop].n });
+    if (lookDrop) send(p.ws, { t: 'discover', kind: 'look', name: lookDrop.n });
     if (first) send(p.ws, { t: 'discover', kind: 'fish', id: f.id, name: f.n, tier: f.t, shape: f.shape, c: f.c });
     if (f.t >= 4) bcast(room, { t: 'big', nick: p.nick, fish: f.n, tier: f.t });
     progressMission(p, 'catch', 1, f);
@@ -1179,6 +1272,8 @@ wss.on('connection', ws => {
           p.look[kind] = idx; sendMe(p); syncLook(p); return;
         }
         if (list[idx].cat) return toast(p, '고양이가 주는 아이템이에요', 1);
+        if (list[idx].fish) return toast(p, '낚시로만 구할 수 있어요', 1);
+        if (list[idx].brew) return toast(p, '항아리에서만 나와요', 1);
         if (!list[idx].price) return toast(p, '상점에서 살 수 없어요', 1);
         if (p.coins < list[idx].price) return toast(p, `돈이 부족해요 (${list[idx].price}🪙)`, 1);
         p.coins -= list[idx].price; p.look.own.push(key); p.look[kind] = idx;
@@ -1299,7 +1394,7 @@ setInterval(() => {
       } else if (p.fs === 2 && now > p.until) { p.fs = 0; p.pendingFish = null; send(p.ws, { t: 'fish', s: 'miss' }); }
       room.items.forEach(it => {
         if (Math.hypot(it.x - p.x, it.y - p.y) < 11) {
-          room.items.delete(it.id); p.coins += ITEM[it.k]; bcast(room, { t: 'it-', id: it.id });
+        room.items.delete(it.id); p.coins += ITEM[it.k]; bcast(room, { t: 'it-', id: it.id });
           toast(p, `${it.k === 'stick' ? '나뭇가지' : '도토리'} 줍기! +${ITEM[it.k]}🪙`);
           progressMission(p, 'pick', 1); sendMe(p);
         }

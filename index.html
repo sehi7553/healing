@@ -55,7 +55,7 @@ input{width:100%;background:#fff;box-shadow:inset 0 2px 0 #0001}button{backgroun
 #menu.open{display:flex}
 #menu button{margin:0;padding:10px 12px;text-align:left;font-size:14px;border-radius:10px}
 #panel,#dex,#discover,#npcbox,#witchbox,#minigame{display:none;position:fixed}
-#panel,#dex,#discover,#npcbox,#witchbox{top:50%;left:50%;transform:translate(-50%,-50%);width:min(380px,92vw);max-height:84vh;overflow:hidden;display:none;flex-direction:column;background:linear-gradient(#fffaf0,var(--cream));border:4px solid var(--wood);border-radius:14px;padding:0;box-shadow:inset 0 3px 0 #fff,0 8px 0 #0005;z-index:40}
+#panel,#dex,#discover,#npcbox,#witchbox{top:50%;left:50%;transform:translate(-50%,-50%);width:min(380px,92vw);max-height:84vh;overflow:hidden;display:none;flex-direction:column;min-height:0;background:linear-gradient(#fffaf0,var(--cream));border:4px solid var(--wood);border-radius:14px;padding:0;box-shadow:inset 0 3px 0 #fff,0 8px 0 #0005;z-index:40}
 #witchbox{width:min(420px,94vw)}
 .q0{color:#8d6e63}.q1{color:#546e7a}.q2{color:#2e7d32}.q3{color:#c62828;font-weight:800}
 .stars{letter-spacing:1px;color:#f9a825}
@@ -73,10 +73,12 @@ input{width:100%;background:#fff;box-shadow:inset 0 2px 0 #0001}button{backgroun
 .modal-x{z-index:3;position:absolute;pointer-events:auto;touch-action:manipulation}
 .dance-on{background:linear-gradient(#f48fb1,#ec407a)!important;animation:pulse .7s ease-in-out infinite alternate}
 @keyframes pulse{from{filter:brightness(1)}to{filter:brightness(1.12)}}
-.brew-stage{background:#2a1840;border:3px solid #5d4037;border-radius:12px;padding:8px;margin-bottom:10px;overflow:hidden}
-.brew-stage canvas{width:100%;height:150px;image-rendering:pixelated;image-rendering:crisp-edges;display:block;border-radius:8px;background:#1a1028}
-.brew-pot{display:flex;gap:8px;justify-content:center;align-items:stretch;margin:8px 0}
-.brew-slot{flex:1;min-height:72px;background:#efebe9;border:3px dashed #8d6e63;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px;cursor:pointer}
+.brew-stage{background:#2a1840;border:3px solid #5d4037;border-radius:12px;padding:6px;margin:0;overflow:hidden}
+.brew-stage canvas{width:100%;height:84px;image-rendering:pixelated;image-rendering:crisp-edges;display:block;border-radius:8px;background:#1a1028}
+.modal-pin{flex:0 0 auto;padding:8px 14px 8px;border-bottom:2px solid #e0d2b0;background:linear-gradient(#fffaf0,#fff3d6)}
+.modal-scroll{flex:1 1 auto;overflow:auto;padding:10px 14px 14px;-webkit-overflow-scrolling:touch;min-height:0}
+.brew-pot{display:flex;gap:8px;justify-content:center;align-items:stretch;margin:6px 0 0}
+.brew-slot{flex:1;min-height:48px;background:#efebe9;border:3px dashed #8d6e63;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px;cursor:pointer}
 .brew-slot.on{border-style:solid;background:#fff8e1;border-color:#ef6c00}
 .brew-slot img{width:44px;height:28px;object-fit:contain;image-rendering:pixelated;image-rendering:crisp-edges}
 .brew-slot small{font-size:10px;text-align:center;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -89,11 +91,10 @@ input{width:100%;background:#fff;box-shadow:inset 0 2px 0 #0001}button{backgroun
 #panel h2,#dex h2,#discover h2,#npcbox h2,#witchbox h2{margin:0;text-align:center;text-shadow:0 2px 0 #fff}
 #discover,#npcbox{padding:14px;overflow:auto}
 .box{background:#fff;border:2px dashed #d7c29a;border-radius:10px;padding:8px;margin:8px 0;box-shadow:inset 0 1px 0 #fff}
-.help{font-size:12px;line-height:1.5;color:#5d4037;background:linear-gradient(#fffdf6,#fff3d6);border:2px solid #e0d2b0;border-radius:10px;padding:8px 10px;margin:0 0 10px}
 .fr{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px dotted #d7c29a}.fr small{margin-left:auto;flex:0 0 auto}.fr img{width:48px;height:30px;object-fit:contain;image-rendering:pixelated;image-rendering:crisp-edges}.fr b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fr button{padding:8px 12px;margin:0;flex:0 0 auto;min-height:36px;touch-action:manipulation;-webkit-user-select:none;user-select:none}
-.look-stage{display:flex;align-items:center;gap:12px;background:#fff;border:3px solid #d7c29a;border-radius:12px;padding:10px;margin-bottom:10px;box-shadow:inset 0 2px 0 #fff}
-.look-stage canvas{width:96px;height:112px;image-rendering:pixelated;image-rendering:crisp-edges;background:linear-gradient(#b2dfdb,#81c784 70%,#a5d6a7);border-radius:10px;border:2px solid #3d7a68;box-shadow:inset 0 2px 0 #fff6}
-.look-stage .meta{flex:1;font-size:13px;line-height:1.45}.look-stage b{font-size:15px}
+.look-stage{display:flex;align-items:center;gap:8px;background:transparent;border:0;border-radius:0;padding:0;margin:0;box-shadow:none}
+.look-stage canvas{width:36px;height:52px;padding:5px;box-sizing:content-box;image-rendering:pixelated;image-rendering:crisp-edges;background:linear-gradient(#b2dfdb,#81c784 70%,#a5d6a7);border-radius:6px;border:1px solid #3d7a68;box-shadow:none;flex:0 0 auto}
+.look-stage .meta{flex:1;font-size:11px;line-height:1.35;min-width:0}.look-stage b{font-size:12px}
 .look-row{cursor:pointer}.look-row:hover{background:#eefaf2}.look-row.on{background:#dff3e4}
 .look-thumb{width:40px;height:48px;image-rendering:pixelated;border-radius:6px;background:linear-gradient(#b2dfdb,#a5d6a7);border:1px solid #b7d7c6;flex:0 0 auto}
 #toast{position:fixed;top:64px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;z-index:60;width:min(92vw,420px)}
@@ -130,6 +131,23 @@ body{overscroll-behavior:none}body.touch{-webkit-user-select:none;user-select:no
 .fr.rod-up{align-items:center;gap:10px;background:#fff;border:3px solid #d7c29a;border-radius:12px;padding:8px 10px;margin:0 0 10px;box-shadow:inset 0 2px 0 #fff}
 .fr.rod-up img{width:56px;height:56px;object-fit:contain;image-rendering:pixelated;image-rendering:crisp-edges;background:linear-gradient(#e8f5e9,#c8e6c9);border-radius:10px;border:2px solid #b7d7c6;flex:0 0 auto}
 .fr.rod-up .meta{flex:1;min-width:0;line-height:1.35}.fr.rod-up .meta b{font-size:15px}.fr.rod-up button{flex:0 0 auto;margin:0;padding:8px 12px}
+.eq-subs{display:flex;gap:6px;margin:0 0 10px;position:sticky;top:0;z-index:1;background:linear-gradient(#fffaf0,#fff3d6);padding:6px 0;border-bottom:2px solid #e0d2b0}
+.eq-subs button{flex:1;margin:0;padding:8px 4px;font-size:12px;background:linear-gradient(#efe3c4,#e0d2b0);border-radius:10px;min-height:40px}
+.eq-subs button.on{background:linear-gradient(#a5d66a,var(--ok));font-weight:800}
+.eq-now{background:#e8f5e9;border:2px solid #a5d6a7;border-radius:10px;padding:8px 10px;margin:0 0 10px;font-size:13px;text-align:center}
+.eq-now b{color:#2e7d32}
+.eq-list{display:flex;flex-direction:column;gap:8px}
+.eq-row{display:flex;align-items:center;gap:10px;background:#fff;border:2px solid #e0d2b0;border-radius:12px;padding:10px;box-shadow:inset 0 1px 0 #fff}
+.eq-row.on{border-color:#66bb6a;background:#f1f8e9}
+.eq-row.locked{opacity:.72;background:#f7f3e8}
+.eq-ico{flex:0 0 auto;width:40px;height:40px;border-radius:10px;background:linear-gradient(#fff8e1,#ffe0b2);border:2px solid #e0d2b0;display:flex;align-items:center;justify-content:center;font-size:20px;line-height:1}
+.eq-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.eq-meta b{font-size:14px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.eq-meta .eq-desc{font-size:11px;color:#6d4c41;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.eq-side{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:6px;min-width:72px}
+.eq-side small{font-size:11px;color:#8d6e63;font-weight:700}
+.eq-side button{margin:0;padding:7px 12px;min-height:34px;font-size:12px}
+.eq-badge{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:8px;background:#c8e6c9;color:#2e7d32;font-size:10px;font-weight:800;vertical-align:middle}
 body.touch #pad{display:block}body.touch #acts{display:flex}body.touch #chat{display:none}body.touch #hint{display:none}body.touch #cx{display:block}
 body.touch.chatting #chat{display:flex}body.touch.chatting #pad,body.touch.chatting #acts{display:none}
 body.touch #hud{max-width:calc(100vw - 200px);font-size:11px;padding:6px 8px;line-height:1.35}
@@ -186,11 +204,11 @@ body.touch #minigame{bottom:calc(200px + env(safe-area-inset-bottom,0px))}
 <script>
 const COLORS=['#ef5350','#42a5f5','#66bb6a','#ffca28','#ab47bc','#ff7043'],T=16,EM=['❤️','😄','👋','💤'];
 const DV=[[0,1],[0,-1],[-1,0],[1,0]],TC=['','#9e9e9e','#43a047','#1e88e5','#8e24aa','#f9a825'],TN=['','흔함','보통','희귀','영웅','전설'];
-const HAIR_C=['#5d4037','#3e2723','#6d4c41','#8d6e63','#4e342e','#212121','#5d4037','#ffcc80','#90caf9','#ef9a9a'];
-const OUT_C=[null,'#fff59d','#81d4fa','#a5d6a7','#7e57c2','#ef9a9a','#e3f2fd','#8d6e63','#e53935','#eceff1','#ffcc80','#ffab91'];
+const HAIR_C=['#5d4037','#3e2723','#6d4c41','#8d6e63','#4e342e','#212121','#5d4037','#ffcc80','#90caf9','#ef9a9a','#795548','#4e342e','#6d4c41','#ec407a','#6d4c41','#212121','#cfd8dc','#8d6e63'];
+const OUT_C=[null,'#fff59d','#81d4fa','#a5d6a7','#7e57c2','#ef9a9a','#e3f2fd','#8d6e63','#e53935','#eceff1','#ffcc80','#ffab91','#f8bbd0','#90caf9','#fff59d','#546e7a','#ce93d8','#7e57c2','#fafafa','#a1887f','#43a047','#f48fb1','#26c6da','#1565c0','#90a4ae','#ffe0b2','#ffcc80','#37474f','#7e57c2','#66bb6a','#b3e5fc'];
 let ws,me,map,mapId='field',MAPS=[],pl={},sel=0,mode='lobby',keys={},cam={x:0,y:0},FISH=[],RODS=[],EQ=[],TG=[],LOOK={},items={},st={coins:0,rod:0,inv:{},dex:{},eq:{own:[],on:[null,null,null]},look:{hair:0,outfit:0,hat:0,own:[]},maps:['field'],mission:null,shop:{pot:[],stall:[],reviews:[],regulars:[],nid:1}};
 let panel=0,near=false,nearNpc=false,nearWitch=false,nearMarket=false,nearFire=false,fx=null,icons={},sehi={x:18*T,y:14.5*T},witch={x:14.5*T,y:12.5*T},market={x:25.5*T,y:14*T},fire={x:23.5*T,y:16*T},unlocked=['field'],selMap='field';
-let mini=null,dexOpen=0,dexTab='p',bagTab=0,witchOpen=0,witchTab=0,shopMode='witch',lookHover=null,lookThumbs={},chatLog=[],chatHideTimer=null,marketTimer=null,dancing=0,brewPick=[],fireTimer=null,grillAnimTimer=null,grillTossUntil=0,brewAnimTimer=null,brewTossUntil=0,brewTossId=null,brewStirUntil=0;
+let mini=null,dexOpen=0,dexTab='p',bagTab=0,eqSubTab=0,witchOpen=0,witchTab=0,shopMode='witch',lookHover=null,lookThumbs={},chatLog=[],chatHideTimer=null,marketTimer=null,dancing=0,brewPick=[],fireTimer=null,grillAnimTimer=null,grillTossUntil=0,brewAnimTimer=null,brewTossUntil=0,brewTossId=null,brewStirUntil=0;
 const BREW_MAX=3;
 const $=id=>document.getElementById(id),fById=id=>FISH.find(f=>f.id==id);
 COLORS.forEach((c,i)=>{const d=document.createElement('div');d.className='sw'+(i?'':' on');d.style.background=c;d.onclick=()=>{sel=i;[...$('sws').children].forEach((e,j)=>e.classList.toggle('on',i==j))};$('sws').append(d)});
@@ -387,19 +405,32 @@ function renderPanel(){const p=$('panel');if(!panel){p.style.display='none';sync
   }
   body+=list.length?list.map(f=>`<div class="fr"><img src="${icon(f)}"><span style="color:${TC[f.t]};font-size:12px">${TN[f.t]}</span> ${f.n} ×${st.inv[f.id]}<small>${f.pr}🪙</small>${near?`<button onclick="tx({t:'sell',id:'${f.id}'})">팔기</button>`:''}</div>`).join(''):'<p style="text-align:center"><i>잡은 물고기 없음</i></p>';
  }else if(bagTab==1){
-  for(let sl=0;sl<3;sl++){body+=`<b>${SLOTN[sl]}</b>`+EQ.filter(e=>e.slot==sl).map(e=>{const has=own.includes(e.id),eqd=on[sl]==e.id;
-   return `<div class="fr" style="${has?'':'opacity:.55'}"><span>${TG[e.tag]?TG[e.tag][1]:''}</span> ${has?'':'🔒 '}${e.n}${eqd?' <span style="color:#2e7d32;font-size:12px">장착</span>':''}<small>${e.desc||''}${has?'':(e.price?' · '+e.price+'🪙':' · 드롭')}</small>${has?`<button onclick="tx({t:'equip',id:'${e.id}'})">${eqd?'해제':'장착'}</button>`:(near&&e.price?`<button onclick="tx({t:'buyeq',id:'${e.id}'})">구매</button>`:'')}</div>`}).join('')}
+  if(eqSubTab<0||eqSubTab>2)eqSubTab=0;
+  const slotItems=EQ.filter(e=>e.slot==eqSubTab);
+  const ownedN=slotItems.filter(e=>own.includes(e.id)).length;
+  body+=`<div class="eq-subs">`+SLOTN.map((n,i)=>`<button type="button" class="${eqSubTab==i?'on':''}" onclick="eqSubTab=${i};renderPanel()">${n}</button>`).join('')+`</div>`;
+  const cur=on[eqSubTab]?EQ.find(e=>e.id===on[eqSubTab]):null;
+  body+=cur?`<div class="eq-now">장착중 <b>${esc(cur.n)}</b> ${TG[cur.tag]?TG[cur.tag][1]:''}</div>`:`<div class="eq-now">장착된 ${SLOTN[eqSubTab]} 없음 · 보유 ${ownedN}/${slotItems.length}</div>`;
+  body+=`<div class="eq-list">`+slotItems.map(e=>{
+   const has=own.includes(e.id),eqd=on[eqSubTab]===e.id,tag=TG[e.tag]?TG[e.tag][1]:'•';
+   const tip=e.desc||(TG[e.tag]?TG[e.tag][0]+' 속성':'장비');
+   const cost=has?(eqd?'장착 중':'보유'):(e.price?e.price+'🪙':'🎣드롭');
+   const btn=has?`<button type="button" onclick="tx({t:'equip',id:'${e.id}'})">${eqd?'해제':'장착'}</button>`:(near&&e.price?`<button type="button" onclick="tx({t:'buyeq',id:'${e.id}'})">구매</button>`:`<button type="button" disabled>${e.price?'상점':'드롭'}</button>`);
+   return`<div class="eq-row${eqd?' on':''}${has?'':' locked'}"><div class="eq-ico">${tag}</div><div class="eq-meta"><b>${has?'':'🔒 '}${esc(e.n)}${eqd?'<span class="eq-badge">장착</span>':''}</b><span class="eq-desc">${esc(tip)}</span></div><div class="eq-side"><small>${cost}</small>${btn}</div></div>`;
+  }).join('')+`</div>`;
  }else if(bagTab==2){
   const prev=previewLook();
   const hn=(LOOK.hair&&LOOK.hair[prev.hair]&&LOOK.hair[prev.hair].n)||'헤어';
   const onm=(LOOK.outfit&&LOOK.outfit[prev.outfit]&&LOOK.outfit[prev.outfit].n)||'옷';
   const htn=(LOOK.hat&&LOOK.hat[prev.hat]&&LOOK.hat[prev.hat].n)||'모자';
-  body+=`<div class="look-stage"><canvas id="lookPrev" width="64" height="76"></canvas><div class="meta"><b>미리보기</b><br>${esc(hn)} · ${esc(onm)} · ${esc(htn)}</div></div>`;
+  body=`<div class="modal-pin"><div class="look-stage"><canvas id="lookPrev" width="20" height="28"></canvas><div class="meta"><b>미리보기</b><br>${esc(hn)} · ${esc(onm)} · ${esc(htn)}</div></div></div><div class="modal-scroll">`;
   [['hair','헤어',LOOK.hair],['outfit','옷',LOOK.outfit],['hat','모자',LOOK.hat]].forEach(([k,title,list])=>{
    if(!list)return;body+=`<b>${title}</b>`;list.forEach((it,i)=>{const key=k+':'+i,has=i==0||(lk.own||[]).includes(key),eqd=lk[k]==i;
     const thumb=lookThumb(k,i);
-    body+=`<div class="fr look-row ${eqd?'on':''}" style="${has?'':'opacity:.6'}" onmouseenter="lookHover={kind:'${k}',idx:${i}};paintLookPrev()" onmouseleave="lookHover=null;paintLookPrev()" onclick="pickLook('${k}',${i},${has?1:0})"><img class="look-thumb" src="${thumb}"><span>${esc(it.n)}${eqd?' <span style="color:#2e7d32;font-size:12px">착용</span>':''}</span><small>${has?'보유':(it.cat?'🐱선물':it.price+'🪙')}</small>${has?`<button onclick="event.stopPropagation();tx({t:'setlook',kind:'${k}',idx:${i}})">${eqd?'착용중':'착용'}</button>`:(near&&!it.cat&&it.price?`<button onclick="event.stopPropagation();tx({t:'buylook',kind:'${k}',idx:${i}})">구매</button>`:'')}</div>`})});
-  setTimeout(paintLookPrev,0);
+    const src=has?'보유':(it.cat?'🐱선물':it.fish?'🎣낚시':it.brew?'🍲항아리':(it.price?it.price+'🪙':''));
+    body+=`<div class="fr look-row ${eqd?'on':''}" style="${has?'':'opacity:.6'}" onmouseenter="lookHover={kind:'${k}',idx:${i}};paintLookPrev()" onmouseleave="lookHover=null;paintLookPrev()" onclick="pickLook('${k}',${i},${has?1:0})"><img class="look-thumb" src="${thumb}"><span>${esc(it.n)}${eqd?' <span style="color:#2e7d32;font-size:12px">착용</span>':''}</span><small>${src}</small>${has?`<button onclick="event.stopPropagation();tx({t:'setlook',kind:'${k}',idx:${i}})">${eqd?'착용중':'착용'}</button>`:(near&&!it.cat&&!it.fish&&!it.brew&&it.price?`<button onclick="event.stopPropagation();tx({t:'buylook',kind:'${k}',idx:${i}})">구매</button>`:'')}</div>`})});
+  body+='</div>';
+  p.innerHTML=head+body;syncModalShade();setTimeout(paintLookPrev,0);return;
  }else{
   (MAPS||[]).forEach(m=>{const ok=unlocked.includes(m.id),pool=FISH.filter(f=>f.map==m.id&&!f.sp),got=pool.filter(f=>st.dex[f.id]).length;
    body+=`<div class="fr">${m.emoji} ${m.n}${ok?'':' 🔒'}<small>${got}/${pool.length}</small>${ok?`<button onclick="tx({t:'warp',mapId:'${m.id}'});panel=0;renderPanel()">이동</button>`:''}</div>`});
@@ -435,7 +466,7 @@ function syncGrillCookPanel(){
     return;
   }
   const now=Date.now();
-  const started=cook.startedAt||((cook.readyAt||now)-30000);
+  const started=cook.startedAt||((cook.readyAt||now)-10000);
   const dur=Math.max(1,(cook.readyAt||now)-started);
   const pct=Math.min(100,Math.max(0,((now-started)/dur)*100));
   const left=Math.max(0,Math.ceil(((cook.readyAt||0)-now)/1000));
@@ -481,7 +512,7 @@ function startGrillFish(id){
   st.shop=st.shop||{pot:[],stall:[],grillBag:[],nid:1};
   st.inv[id]--; if(st.inv[id]<=0)delete st.inv[id];
   const now=Date.now();
-  st.shop.cooking={fishId:id,fishN:(f&&f.n)||'생선',fishT:(f&&f.t)|0,startedAt:now,readyAt:now+30000,notified:0};
+  st.shop.cooking={fishId:id,fishN:(f&&f.n)||'생선',fishT:(f&&f.t)|0,startedAt:now,readyAt:now+10000,notified:0};
   grillTossUntil=performance.now()+900;
   if(witchOpen&&shopMode==='fire')renderShopUi(); else paintFireScene();
   tx({t:'grillStart',fishId:id});
@@ -567,7 +598,7 @@ function paintFireScene(){
       ctx.restore();
     }else{
       const bob=Math.sin(t/180)*2;
-      const started=cook.startedAt||((cook.readyAt||Date.now())-30000);
+      const started=cook.startedAt||((cook.readyAt||Date.now())-10000);
       const cookPct=Math.min(1,Math.max(0,(Date.now()-started)/Math.max(1,(cook.readyAt||Date.now())-started)));
       // 익을수록 살짝 그을림
       const char=cookPct>0.55?Math.min(0.55,(cookPct-0.55)/0.45*0.55):0;
@@ -613,30 +644,31 @@ function paintBrewScene(){
   ctx.imageSmoothingEnabled=false;
   // 배경
   ctx.fillStyle='#1a1028';ctx.fillRect(0,0,W,H);
-  ctx.fillStyle='#2e1a47';ctx.fillRect(0,H*0.55,W,H*0.45);
-  // 항아리 몸통
-  const cx=W/2, cy=H*0.62;
-  ctx.fillStyle='#4e342e';ctx.fillRect(cx-52,cy-8,104,48);
-  ctx.fillStyle='#3e2723';ctx.fillRect(cx-46,cy+8,92,40);
-  ctx.fillStyle='#5d4037';ctx.fillRect(cx-58,cy-16,116,14);
-  ctx.fillStyle='#6d4c41';ctx.fillRect(cx-50,cy-20,100,8);
+  ctx.fillStyle='#2e1a47';ctx.fillRect(0,H*0.52,W,H*0.48);
+  // 항아리 몸통 (작은 캔버스에 맞춤)
+  const cx=W/2, cy=H*0.58, s=H/110;
+  const R=(n)=>Math.round(n*s);
+  ctx.fillStyle='#4e342e';ctx.fillRect(cx-R(48),cy-R(6),R(96),R(38));
+  ctx.fillStyle='#3e2723';ctx.fillRect(cx-R(42),cy+R(6),R(84),R(30));
+  ctx.fillStyle='#5d4037';ctx.fillRect(cx-R(54),cy-R(14),R(108),R(12));
+  ctx.fillStyle='#6d4c41';ctx.fillRect(cx-R(46),cy-R(18),R(92),R(7));
   // 액체
   const stir=t<brewStirUntil;
-  const wave=Math.sin(t/140)*(stir?4:2);
+  const wave=Math.sin(t/140)*(stir?3:1.5)*s;
   ctx.fillStyle=stir?'#81c784':'#66bb6a';
-  ctx.fillRect(cx-42,cy-6+wave,84,28);
+  ctx.fillRect(cx-R(38),cy-R(4)+wave,R(76),R(22));
   ctx.fillStyle=stir?'#aed581':'#7cb342';
-  ctx.fillRect(cx-34,cy+2+wave*0.6,68,16);
+  ctx.fillRect(cx-R(30),cy+R(2)+wave*0.6,R(60),R(12));
   // 거품
   const bub=Math.floor(t/160)%5;
   ctx.fillStyle='#c8e6c9';
   for(let i=0;i<4;i++){
-    const bx=cx-24+i*16+((bub+i)%3)*2, by=cy-10-wave-((bub+i*2)%4)*3;
-    ctx.fillRect(bx,by,4,4);
+    const bx=cx-R(22)+i*R(14)+((bub+i)%3)*2, by=cy-R(8)-wave-((bub+i*2)%4)*2;
+    ctx.fillRect(bx,by,R(3),R(3));
   }
   if(stir){
     ctx.save();ctx.globalAlpha=0.45;ctx.fillStyle='#fff59d';
-    ctx.fillRect(cx-8,cy-28,16,10);ctx.fillRect(cx-20,cy-18,8,6);ctx.fillRect(cx+12,cy-20,8,6);
+    ctx.fillRect(cx-R(7),cy-R(22),R(14),R(8));ctx.fillRect(cx-R(18),cy-R(14),R(7),R(5));ctx.fillRect(cx+R(10),cy-R(16),R(7),R(5));
     ctx.restore();
   }
   const tossing=t<brewTossUntil&&brewTossId;
@@ -644,23 +676,23 @@ function paintBrewScene(){
   const inPot=brewPick.filter((id,i)=>!(tossing&&i===brewPick.length-1&&id===brewTossId));
   inPot.forEach((id,i)=>{
     const f=fById(id);if(!f)return;
-    const bob=Math.sin(t/160+i*1.3)*3;
-    const px=cx-22+i*22, py=cy+2+bob+(i%2);
-    fishDraw(ctx,px,py,f.c||'#90caf9',f.shape||'fish',0.95,f.n||'');
+    const bob=Math.sin(t/160+i*1.3)*2*s;
+    const px=cx-R(20)+i*R(20), py=cy+R(1)+bob+(i%2);
+    fishDraw(ctx,px,py,f.c||'#90caf9',f.shape||'fish',0.85*s,f.n||'');
   });
   // 넣는 중 포물선
   if(tossing){
     const f=fById(brewTossId);
     const p=1-Math.max(0,(brewTossUntil-t)/780);
     const fx=W*0.12+p*(cx-W*0.12);
-    const fy=H*0.12+Math.sin(p*Math.PI)*(-48)+p*p*(cy-H*0.12-6);
+    const fy=H*0.1+Math.sin(p*Math.PI)*(-36*s)+p*p*(cy-H*0.1-4);
     ctx.save();ctx.translate(fx,fy);ctx.rotate(p*5.2);
-    fishDraw(ctx,0,0,(f&&f.c)||'#90caf9',(f&&f.shape)||'fish',1.35,f&&f.n||'');
+    fishDraw(ctx,0,0,(f&&f.c)||'#90caf9',(f&&f.shape)||'fish',1.15*s,f&&f.n||'');
     ctx.restore();
     // 착수 스플래시
     if(p>0.82){
       ctx.fillStyle='#c8e6c9';
-      ctx.fillRect(cx-6,cy-18,3,3);ctx.fillRect(cx+4,cy-22,3,3);ctx.fillRect(cx-12,cy-14,2,2);
+      ctx.fillRect(cx-R(5),cy-R(14),3,3);ctx.fillRect(cx+R(4),cy-R(18),3,3);ctx.fillRect(cx-R(10),cy-R(11),2,2);
     }
   }
   brewAnimTimer=requestAnimationFrame(paintBrewScene);
@@ -839,12 +871,11 @@ function renderShopUi(){
     stopMarketTimer();stopGrillAnim();
     const cook=shop.cooking;
     const now=Date.now();
-    const started=cook?(cook.startedAt||((cook.readyAt||now)-30000)):0;
-    const dur=cook?Math.max(1,(cook.readyAt||now)-started):30000;
+    const started=cook?(cook.startedAt||((cook.readyAt||now)-10000)):0;
+    const dur=cook?Math.max(1,(cook.readyAt||now)-started):10000;
     const pct=cook?Math.min(100,Math.max(0,((now-started)/dur)*100)):0;
     const left=cook?Math.max(0,Math.ceil(((cook.readyAt||0)-now)/1000)):0;
     const ready=cook&&left<=0;
-    body+=`<div class="help">물고기를 올리면 약 30초 뒤 꺼낼 수 있어요. 가끔 타버리고, 잘 구운 생선은 시장에서 고양이에게 팔아 호감도를 올릴 수 있어요.</div>`;
     body+=`<div class="fire-stage"><canvas id="fireCanvas" width="360" height="150"></canvas></div>`;
     if(cook){
       body+=`<div class="box grill-cook${ready?' ready':''}" id="grillCookBox"><div class="ttl" id="grillTtl">${ready?'🔥 다 익었어요!':'🔥 굽는중~'}</div><div class="fishn">${esc(cook.fishN||'생선')}</div><div class="grill-bar"><i id="grillBar" style="width:${ready?100:pct.toFixed(1)}%"></i></div><div class="left" id="grillLeft">${ready?'꺼내주세요':left+'초'}</div>`;
@@ -860,26 +891,26 @@ function renderShopUi(){
   }else if(!isMkt&&witchTab==0){
     stopMarketTimer();stopGrillAnim();stopBrewAnim();
     const used={};brewPick=brewPick.filter(id=>{used[id]=(used[id]|0)+1;return(st.inv[id]|0)>=used[id]});
-    body+=`<div class="help">물고기를 최대 3마리까지 넣고 저으면 스프나 한약이 나와요. 특정 조합이면 더 좋은 결과물이 나오고, 아니면 희귀도에 따라 랜덤으로 정해져요.</div>`;
-    body+=`<div class="brew-stage"><canvas id="brewCanvas" width="360" height="150"></canvas></div>`;
-    body+=`<div class="brew-pot">`+[0,1,2].map(i=>{
+    let pin=`<div class="modal-pin"><div class="brew-stage"><canvas id="brewCanvas" width="360" height="84"></canvas></div>`;
+    pin+=`<div class="brew-pot">`+[0,1,2].map(i=>{
       const id=brewPick[i],f=id&&fById(id);
       if(!f)return`<div class="brew-slot"></div>`;
       return`<div class="brew-slot on" onclick="rmBrew(${i})"><img src="${icon(f)}"><small style="color:${TC[f.t]}">${TN[f.t]}</small><small>${esc(f.n)}</small></div>`;
     }).join('')+`</div>`;
-    body+=`<div class="row" style="gap:8px;margin-bottom:8px"><button style="flex:1;background:linear-gradient(#a5d6a7,#66bb6a)" onclick="doBrew()" ${brewPick.length?'':'disabled'}>🍲 저어! (${brewPick.length}/3)</button><button onclick="clearBrew()" ${brewPick.length?'':'disabled'}>비우기</button></div>`;
-    body+=fishList.length?fishList.map(f=>{
+    pin+=`<div class="row" style="gap:8px;margin-top:8px"><button style="flex:1;background:linear-gradient(#a5d6a7,#66bb6a)" onclick="doBrew()" ${brewPick.length?'':'disabled'}>🍲 저어! (${brewPick.length}/3)</button><button onclick="clearBrew()" ${brewPick.length?'':'disabled'}>비우기</button></div></div>`;
+    let scroll=`<div class="modal-scroll">`+(fishList.length?fishList.map(f=>{
       const left=(st.inv[f.id]|0)-brewUsed(f.id);
       const can=brewCanAdd(f.id);
       return`<div class="fr"><img src="${icon(f)}"><span style="color:${TC[f.t]};font-size:12px">${TN[f.t]}</span> ${esc(f.n)} ×${left}<small>${f.pr}🪙</small><button onclick="addBrew('${f.id}')" ${can?'':'disabled'}>+넣기</button></div>`;
-    }).join(''):'<p style="text-align:center"><i>물고기 없음</i></p>';
+    }).join(''):'<p style="text-align:center"><i>물고기 없음</i></p>')+`</div>`;
+    b.innerHTML=head+pin+scroll;syncModalShade();
+    requestAnimationFrame(()=>paintBrewScene());
+    return;
   }else if(!isMkt){
     stopMarketTimer();
-    body+=`<div class="help">만든 물약은 여기에 보관돼요. 시장에서 내놓으면 손님이 사 갑니다.</div>`;
     body+=(shop.pot||[]).length?(shop.pot||[]).map(it=>`<div class="fr"><span class="q${it.q}">${it.kind==='soup'?'🥣':'🧪'}</span> <b class="q${it.q}">${esc(it.n)}</b><small>${it.price}🪙</small><button style="background:#ef9a9a" onclick="tx({t:'discard',id:${it.id},where:'pot'})">폐기</button></div>`).join(''):'<p style="text-align:center"><i>비어 있음</i></p>';
   }else if(witchTab==0){
     const stall=shop.stall||[];
-    body+=`<div class="help">항아리 물약은 손님에게, 구운 생선은 고양이에게 팔려요. 진열은 5개까지 · 시간이 지나면 폐기됩니다. 춤을 추면 손님이 더 잘 사고, 위 간판을 눌러 가게 이름을 바꿀 수 있어요.</div>`;
     body+=`<div class="mkt-stage"><canvas id="mktCanvas" width="360" height="210"></canvas></div>`;
     body+=`<div class="row" style="gap:8px;margin-bottom:8px"><button class="${dancing?'dance-on':''}" style="flex:1" onclick="doDance()">💃 ${dancing?'춤 그만':'춤이나 추자'}</button></div>`;
     body+=`<div id="mktCd">${stall.map(stallRowHtml).join('')}</div>`;
@@ -888,7 +919,6 @@ function renderShopUi(){
     stopMarketTimer();
     const revs=(shop.reviews||[]).filter(r=>r&&!r.cat&&!/🐱/.test(String(r.who||''))), regs=shop.regulars||[];
     const aff=st.catAff|0, lucky=!!(st.catFollow&&aff>=100);
-    body+=`<div class="help">고양이 호감도는 시간이 지나면 서서히 줄어들어요. 구운 생선을 계속 팔아 100을 유지하면 고양이가 따라다니고, 동행 중에는 낚시 희귀·특별어 확률과 타이밍 존이 좋아져요.${lucky?' 지금 🍀낚시행운 적용 중!':''}</div>`;
     const avg=starAvg(revs);
     if(avg!=null){
       body+=`<div class="box rev-avg"><div style="font-size:12px;margin-bottom:4px">내 별점</div><div class="big">${avg.toFixed(1)}</div><div class="stars" style="font-size:16px">${starBar(avg)}</div><small>리뷰 ${revs.length} · 단골 ${regs.length} · 🐱 ${aff}/100${st.catFollow?' · 동행':''}${lucky?' · 🍀':''}</small></div>`;
@@ -901,7 +931,6 @@ function renderShopUi(){
   }
   body+='</div>';b.innerHTML=head+body;syncModalShade();
   if(isMkt&&witchTab===0){_mktListSig=marketListSig();startMarketTimer();requestAnimationFrame(()=>{paintMarketScene();bindMktSign();bindMarketListClicks()})}
-  if(!isMkt&&!isFire&&witchTab===0){requestAnimationFrame(()=>paintBrewScene())}
   if(isFire){
     _fireUiSig=fireUiSig();
     requestAnimationFrame(()=>paintFireScene());
@@ -1061,11 +1090,11 @@ function hairColor(hi){const it=LOOK.hair&&LOOK.hair[hi];return(it&&it.c)||HAIR_
 function outfitColor(oi,base){const it=LOOK.outfit&&LOOK.outfit[oi];if(it&&it.c)return it.c;if(OUT_C[oi])return OUT_C[oi];return base}
 function hatColor(hti){const it=LOOK.hat&&LOOK.hat[hti];return(it&&it.c)||'#8d6e47'}
 function previewLook(){const lk=st.look||{hair:0,outfit:0,hat:0};const o={hair:lk.hair|0,outfit:lk.outfit|0,hat:lk.hat|0};if(lookHover&&lookHover.kind)o[lookHover.kind]=lookHover.idx|0;return o}
-function pickLook(kind,idx,has){lookHover={kind,idx};paintLookPrev();if(has)tx({t:'setlook',kind,idx});else if(near)tx({t:'buylook',kind,idx});else toast('상점에서 구매할 수 있어요',1)}
+function pickLook(kind,idx,has){lookHover={kind,idx};paintLookPrev();if(has){tx({t:'setlook',kind,idx});return}const it=(LOOK[kind]||[])[idx];if(it&&it.cat)return toast('고양이가 주는 아이템이에요',1);if(it&&it.fish)return toast('낚시로만 구할 수 있어요',1);if(it&&it.brew)return toast('항아리에서만 나와요',1);if(near&&it&&it.price)tx({t:'buylook',kind,idx});else toast('상점에서 구매할 수 있어요',1)}
 function myColor(){return(pl[me]&&pl[me].color!=null)?pl[me].color:sel}
 function ltCol(c,s){if(!c||c[0]!=='#')return'#eee';const n=parseInt(c.slice(1),16),r=Math.min(255,(n>>16)+s),gg=Math.min(255,((n>>8)&255)+s),bb=Math.min(255,(n&255)+s);return'#'+((r<<16)|(gg<<8)|bb).toString(16).padStart(6,'0')}
-function paintLookPrev(){const c=$('lookPrev');if(!c)return;const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);ctx.imageSmoothingEnabled=false;drawAvatar(ctx,32,48,{look:previewLook(),color:myColor(),dir:0,bounce:0,scale:1.7,eq:(st.eq&&st.eq.on)||[],walk:0})}
-function lookThumb(kind,idx){const key=kind+':'+idx+':'+myColor()+':v7';if(lookThumbs[key])return lookThumbs[key];const c=document.createElement('canvas');c.width=40;c.height=48;const ctx=c.getContext('2d');const lk={hair:(st.look&&st.look.hair)|0,outfit:(st.look&&st.look.outfit)|0,hat:(st.look&&st.look.hat)|0};lk[kind]=idx;ctx.imageSmoothingEnabled=false;drawAvatar(ctx,20,32,{look:lk,color:myColor(),dir:0,bounce:0,scale:1.15,eq:[],walk:0});return lookThumbs[key]=c.toDataURL()}
+function paintLookPrev(){const c=$('lookPrev');if(!c)return;const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);ctx.imageSmoothingEnabled=false;const S=worldScale();c.style.width=(20*S)+'px';c.style.height=(28*S)+'px';drawAvatar(ctx,10,19,{look:previewLook(),color:myColor(),dir:0,bounce:0,scale:1,eq:(st.eq&&st.eq.on)||[],walk:0})}
+function lookThumb(kind,idx){const key=kind+':'+idx+':'+myColor()+':v10';if(lookThumbs[key])return lookThumbs[key];const c=document.createElement('canvas');c.width=40;c.height=48;const ctx=c.getContext('2d');const lk={hair:(st.look&&st.look.hair)|0,outfit:(st.look&&st.look.outfit)|0,hat:(st.look&&st.look.hat)|0};lk[kind]=idx;ctx.imageSmoothingEnabled=false;drawAvatar(ctx,20,32,{look:lk,color:myColor(),dir:0,bounce:0,scale:1.15,eq:[],walk:0});return lookThumbs[key]=c.toDataURL()}
 function buyerFace(who){const s=String(who||'손님');let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return{hair:(h>>>0)%6,outfit:(h>>>3)%5,hat:0,color:(h>>>8)%6}}
 function buyerAvatar(who){const key='buy:'+who;if(lookThumbs[key])return lookThumbs[key];const f=buyerFace(who),c=document.createElement('canvas');c.width=40;c.height=48;const ctx=c.getContext('2d');ctx.imageSmoothingEnabled=false;drawAvatar(ctx,20,32,{look:{hair:f.hair,outfit:f.outfit,hat:0},color:f.color,dir:0,bounce:0,scale:1.15,eq:[],walk:0});return lookThumbs[key]=c.toDataURL()}
 function starAvg(reviews){if(!reviews||!reviews.length)return null;const sum=reviews.reduce((s,r)=>s+(r.stars|0),0);return sum/reviews.length}
@@ -1077,25 +1106,93 @@ function drawAvatar(ctx,x,y,opt){
  const R=(xx,yy,w,h,clr)=>{ctx.fillStyle=clr||body;ctx.fillRect(Math.round(x+xx*sc),Math.round(y+yy*sc),Math.max(1,Math.ceil(w*sc)),Math.max(1,Math.ceil(h*sc)))};
  const legL=walk?1:0,legR=walk?-1:0;
  // shadow
- R(-6,7,12,3,'#00000033');
- // legs + shoes
- R(-4,4+b+legL,3,3,out);R(1,4+b+legR,3,3,out);
- R(-4,6+b+legL,3,2,shoe);R(1,6+b+legR,3,2,shoe);R(-3,7+b+legL,2,1,ltCol(shoe,30));R(2,7+b+legR,2,1,ltCol(shoe,30));
- // torso base outline
- R(-6,-3+b,12,9,out);R(-5,-2+b,10,7,body);R(-4,-1+b,8,2,ltCol(body,35));
+ R(-5,7,10,3,'#00000033');
+ // legs + shoes (슬림)
+ R(-3,4+b+legL,2,3,out);R(1,4+b+legR,2,3,out);
+ R(-3,6+b+legL,2,2,shoe);R(1,6+b+legR,2,2,shoe);R(-2,7+b+legL,1,1,ltCol(shoe,30));R(2,7+b+legR,1,1,ltCol(shoe,30));
+ // torso base (슬림)
+ R(-5,-3+b,10,9,out);R(-4,-2+b,8,7,body);R(-3,-1+b,6,2,ltCol(body,35));
  // arms
- R(-7,-1+b,2,5,skin);R(5,-1+b,2,5,skin);R(-7,3+b,2,1,skinD);R(5,3+b,1,1,skinD);
- // outfit — strongly different shapes
- if(oi===1){R(-5,-1+b,10,1,'#fff');R(-5,1+b,10,1,'#fff');R(-5,3+b,10,1,'#fff');R(-5,5+b,10,1,out);}
- else if(oi===2){R(-7,-5+b,14,4,body);R(-8,-6+b,5,5,body);R(3,-6+b,5,5,body);R(-4,-1+b,8,2,'#ffffff66');R(-2,2+b,4,1,out);R(-7,-3+b,2,2,out);R(5,-3+b,2,2,out);}
- else if(oi===3){R(-5,-2+b,3,8,'#5d4037');R(2,-2+b,3,8,'#5d4037');R(-5,1+b,10,2,'#6d4c41');R(-1,1+b,2,2,'#ffd54f');R(-4,-2+b,1,1,'#fff4');R(3,-2+b,1,1,'#fff4');}
- else if(oi===4){R(-6,-3+b,4,5,out);R(2,-3+b,4,5,out);R(-1,-2+b,2,7,'#fafafa');R(-1,-2+b,2,2,'#e53935');R(-5,4+b,10,2,out);R(-6,-1+b,1,1,'#fff3');}
- else if(oi===5){R(-6,-2+b,4,3,'#ffffff77');R(-1,0+b,4,3,'#ffffff77');R(2,3+b,4,2,'#ffffff77');R(-4,-1+b,8,1,out);R(-6,4+b,12,2,out);}
- else if(oi===6){R(-7,-4+b,14,3,'#1565c0');R(-1,-3+b,2,7,'#1565c0');R(-6,4+b,12,3,'#fff');R(-8,-5+b,4,3,'#1565c0');R(4,-5+b,4,3,'#1565c0');R(-5,0+b,2,1,'#90caf9');R(3,0+b,2,1,'#90caf9');}
- else if(oi===7){R(-8,-2+b,4,7,'#6d4c41');R(4,-2+b,4,7,'#6d4c41');R(-4,2+b,8,2,'#5d4037');R(-1,-1+b,2,2,'#ffcc80');R(-6,5+b,12,1,'#4e342e');R(-7,0+b,2,1,'#a1887f');R(5,0+b,2,1,'#a1887f');}
- else if(oi===8){R(-7,-4+b,14,3,'#ffd54f');R(-1,-3+b,2,6,'#ffd54f');R(-6,3+b,12,4,'#0d47a1');R(-8,-5+b,3,4,'#ffd54f');R(5,-5+b,3,4,'#ffd54f');R(-2,0+b,4,1,'#fff59d');R(-5,5+b,10,1,'#0d47a1');}
- else if(oi===9){R(-7,-4+b,14,10,'#cfd8dc');R(-5,-2+b,10,2,'#4fc3f7');R(-4,2+b,8,2,'#4fc3f7');R(-9,-3+b,3,5,'#90a4ae');R(6,-3+b,3,5,'#90a4ae');R(-2,-3+b,4,1,'#fff');R(-3,5+b,6,1,'#78909c');}
- else{R(-4,0+b,8,1,ltCol(body,50));R(-3,3+b,6,1,out);R(-5,-1+b,1,1,ltCol(body,60));}
+ R(-6,-1+b,2,5,skin);R(4,-1+b,2,5,skin);R(-6,3+b,2,1,skinD);R(4,3+b,1,1,skinD);
+ // outfit — slim silhouettes
+ if(oi===1){R(-4,-1+b,8,1,'#fff');R(-4,1+b,8,1,'#fff');R(-4,3+b,8,1,'#fff');R(-4,5+b,8,1,out);}
+ else if(oi===2){R(-5,-5+b,10,4,body);R(-6,-6+b,4,4,body);R(2,-6+b,4,4,body);R(-3,-1+b,6,2,'#ffffff66');R(-2,2+b,4,1,out);R(-6,-3+b,2,2,out);R(4,-3+b,2,2,out);}
+ else if(oi===3){R(-4,-2+b,2,8,'#5d4037');R(2,-2+b,2,8,'#5d4037');R(-4,1+b,8,2,'#6d4c41');R(-1,1+b,2,2,'#ffd54f');}
+ else if(oi===4){R(-5,-3+b,3,5,out);R(2,-3+b,3,5,out);R(-1,-2+b,2,7,'#fafafa');R(-1,-2+b,2,2,'#e53935');R(-4,4+b,8,2,out);}
+ else if(oi===5){R(-5,-2+b,3,3,'#ffffff77');R(-1,0+b,3,3,'#ffffff77');R(2,3+b,3,2,'#ffffff77');R(-3,-1+b,6,1,out);R(-5,4+b,10,2,out);}
+ else if(oi===6){R(-5,-4+b,10,3,'#1565c0');R(-1,-3+b,2,7,'#1565c0');R(-5,4+b,10,2,'#fff');R(-6,-5+b,3,3,'#1565c0');R(3,-5+b,3,3,'#1565c0');R(-4,0+b,2,1,'#90caf9');R(2,0+b,2,1,'#90caf9');}
+ else if(oi===7){R(-6,-2+b,3,6,'#6d4c41');R(3,-2+b,3,6,'#6d4c41');R(-3,2+b,6,2,'#5d4037');R(-1,-1+b,2,2,'#ffcc80');R(-5,5+b,10,1,'#4e342e');}
+ else if(oi===8){R(-5,-4+b,10,3,'#ffd54f');R(-1,-3+b,2,6,'#ffd54f');R(-5,3+b,10,3,'#0d47a1');R(-6,-5+b,3,3,'#ffd54f');R(3,-5+b,3,3,'#ffd54f');R(-2,0+b,4,1,'#fff59d');}
+ else if(oi===9){R(-5,-4+b,10,9,'#cfd8dc');R(-4,-2+b,8,2,'#4fc3f7');R(-3,2+b,6,2,'#4fc3f7');R(-7,-2+b,2,4,'#90a4ae');R(5,-2+b,2,4,'#90a4ae');R(-2,-3+b,4,1,'#fff');}
+ else if(oi===10){ // 냥이후드
+  R(-5,-5+b,10,4,body);R(-6,-6+b,3,3,body);R(3,-6+b,3,3,body);R(-6,-7+b,2,2,'#ffab91');R(4,-7+b,2,2,'#ffab91');
+  R(-4,-2+b,8,7,body);R(-3,-1+b,6,2,ltCol(body,35));R(-2,1+b,4,3,'#ffab91');R(-1,2+b,1,1,'#fff');R(1,2+b,1,1,'#fff');
+  R(-6,-3+b,2,2,out);R(4,-3+b,2,2,out);R(-5,5+b,10,2,out);
+ }
+ else if(oi===11){ // 고양이망토
+  R(-4,-2+b,8,7,body);R(-3,-1+b,6,2,ltCol(body,30));
+  R(-7,-3+b,3,9,out);R(4,-3+b,3,9,out);R(-6,5+b,12,2,out);R(-5,-4+b,10,2,body);
+  R(-2,-1+b,4,3,'#ffe0b2');R(-1,0+b,1,1,'#5d4037');R(1,0+b,1,1,'#5d4037');R(0,1+b,1,1,'#e91e63');
+  R(5,4+b,2,2,body);R(7,5+b,2,3,out);R(8,7+b,2,2,'#ffcc80');
+ }
+ else if(oi===12){ // 원피스
+  R(-5,-3+b,10,4,body);R(-5,0+b,10,5,body);R(-4,-2+b,8,2,ltCol(body,40));R(-2,-1+b,4,1,'#fff8');R(-5,5+b,10,2,out);R(-3,2+b,6,1,out);
+ }
+ else if(oi===13){ // 패딩
+  R(-5,-3+b,10,8,body);R(-4,-2+b,8,1,ltCol(body,40));R(-4,0+b,8,1,out);R(-4,2+b,8,1,ltCol(body,40));R(-4,4+b,8,1,out);R(-1,-2+b,2,6,'#fff');R(-6,-1+b,2,4,body);R(4,-1+b,2,4,body);
+ }
+ else if(oi===14){ // 유니폼
+  R(-5,-3+b,10,7,'#fff');R(-4,-2+b,8,5,body);R(-1,-3+b,2,7,'#e53935');R(-4,4+b,8,2,'#1565c0');R(-3,-1+b,2,2,'#ffd54f');R(1,-1+b,2,2,'#ffd54f');
+ }
+ else if(oi===15){ // 닌자복
+  R(-5,-3+b,10,7,body);R(-4,-2+b,8,5,out);R(-6,-1+b,2,4,body);R(4,-1+b,2,4,body);R(-3,1+b,6,2,'#263238');R(-2,-1+b,4,1,'#eceff1');R(-4,5+b,8,2,out);
+ }
+ else if(oi===16){ // 잠옷
+  R(-5,-3+b,10,7,body);R(-4,-2+b,8,2,ltCol(body,35));R(-3,0+b,3,3,'#fff59d');R(1,2+b,3,2,'#fff59d');R(-6,-1+b,2,4,body);R(4,-1+b,2,4,body);R(-4,5+b,8,2,out);
+ }
+ else if(oi===17){ // 마법사로브
+  R(-5,-4+b,10,9,body);R(-4,-2+b,8,2,ltCol(body,40));R(-1,-3+b,2,7,'#ffd54f');R(-6,-1+b,2,7,out);R(4,-1+b,2,7,out);R(-3,4+b,6,2,'#5e35b1');
+ }
+ else if(oi===18){ // 요리사복
+  R(-5,-3+b,10,7,'#fff');R(-4,-2+b,8,5,body);R(-5,-5+b,10,3,'#fff');R(-4,-7+b,8,3,'#fff');R(-2,-8+b,4,2,'#fff');R(-1,-2+b,2,6,'#ef5350');R(-4,5+b,8,2,out);
+ }
+ else if(oi===19){ // 탐험가
+  R(-5,-3+b,10,7,body);R(-4,-2+b,8,2,ltCol(body,30));R(-6,-1+b,2,4,'#6d4c41');R(4,-1+b,2,4,'#6d4c41');R(-3,1+b,6,2,'#5d4037');R(-2,3+b,2,2,'#ffd54f');R(1,3+b,2,2,'#ffd54f');R(-4,5+b,8,2,out);
+ }
+ else if(oi===20){ // 낚시조끼
+  R(-4,-2+b,8,6,'#795548');R(-5,-3+b,10,3,body);R(-3,-1+b,2,4,body);R(1,-1+b,2,4,body);R(-2,1+b,2,2,'#ffd54f');R(1,2+b,2,2,'#ffd54f');R(-4,5+b,8,2,'#5d4037');
+ }
+ else if(oi===21){ // 아이돌복
+  R(-5,-3+b,10,4,body);R(-5,0+b,10,4,ltCol(body,25));R(-4,-2+b,8,2,'#fff8');R(-2,-1+b,4,2,'#ffd54f');R(-6,-2+b,2,3,body);R(4,-2+b,2,3,body);R(-5,5+b,10,2,out);
+ }
+ else if(oi===22){ // 해녀복 fish
+  R(-5,-3+b,10,4,'#1565c0');R(-4,-2+b,8,6,body);R(-3,0+b,6,2,'#0d47a1');R(-5,4+b,10,2,'#0d47a1');R(-2,-1+b,4,1,'#fff8');
+ }
+ else if(oi===23){ // 선원복 fish
+  R(-5,-3+b,10,7,'#fff');R(-4,-2+b,8,5,'#1565c0');R(-1,-3+b,2,7,'#e53935');R(-4,4+b,8,2,'#0d47a1');R(-3,1+b,2,1,'#ffd54f');
+ }
+ else if(oi===24){ // 그물망토 fish
+  R(-4,-2+b,8,7,body);R(-6,-3+b,2,8,'#90a4ae');R(4,-3+b,2,8,'#90a4ae');R(-5,0+b,1,1,'#eceff1');R(-3,2+b,1,1,'#eceff1');R(2,1+b,1,1,'#eceff1');R(3,3+b,1,1,'#eceff1');R(-5,5+b,10,2,out);
+ }
+ else if(oi===25){ // 냥이파자마 cat
+  R(-5,-3+b,10,7,body);R(-4,-2+b,8,2,ltCol(body,30));R(-3,0+b,2,2,'#fff');R(1,2+b,2,2,'#fff');R(-6,-1+b,2,4,body);R(4,-1+b,2,4,body);R(-2,1+b,4,2,'#ffab91');R(-4,5+b,8,2,out);
+ }
+ else if(oi===26){ // 발바닥니트 cat
+  R(-5,-3+b,10,7,body);R(-4,-1+b,8,2,ltCol(body,25));R(-2,1+b,4,3,'#ffe0b2');R(-1,2+b,1,1,'#fff');R(1,2+b,1,1,'#fff');R(0,3+b,1,1,'#fff');R(-4,5+b,8,2,out);
+ }
+ else if(oi===27){ // 고양이턱시도 cat
+  R(-5,-3+b,10,7,'#212121');R(-4,-2+b,8,5,body);R(-1,-2+b,2,6,'#fff');R(-1,2+b,2,2,'#ffd54f');R(-4,4+b,8,2,'#111');R(-3,-1+b,1,1,'#fff4');
+ }
+ else if(oi===28){ // 마녀망토 brew
+  R(-5,-3+b,10,7,'#4a148c');R(-4,-2+b,8,5,body);R(-6,-4+b,3,9,out);R(3,-4+b,3,9,out);R(-1,-3+b,2,2,'#ffd54f');R(-4,5+b,8,2,'#311b92');
+ }
+ else if(oi===29){ // 영약로브 brew
+  R(-5,-4+b,10,9,body);R(-4,-2+b,8,2,ltCol(body,35));R(-1,-1+b,2,5,'#69f0ae');R(-6,0+b,2,5,out);R(4,0+b,2,5,out);R(-3,4+b,6,2,'#00c853');
+ }
+ else if(oi===30){ // 거품드레스 brew
+  R(-5,-3+b,10,4,body);R(-6,0+b,12,5,ltCol(body,40));R(-4,-2+b,8,2,'#fff8');R(-5,2+b,2,2,'#e1f5fe');R(3,3+b,2,2,'#e1f5fe');R(-2,1+b,4,1,'#fff');R(-5,5+b,10,2,out);
+ }
+ else{R(-3,0+b,6,1,ltCol(body,50));R(-2,3+b,4,1,out);R(-4,-1+b,1,1,ltCol(body,60));}
  // neck + head (Sehi proportions)
  R(-2,-4+b,4,2,skin);
  R(-5,-11+b,10,9,skinD);R(-4,-10+b,8,7,skin);R(-3,-9+b,6,2,skinL);
@@ -1120,6 +1217,25 @@ function drawAvatar(ctx,x,y,opt){
   R(-4,-11+b,8,3,hair);R(-5,-10+b,2,2,hair);R(3,-10+b,2,2,hair);R(-2,-11+b,4,1,hiHair);
  }else if(hi===9){ // 양갈래
   R(-5,-11+b,10,3,hair);R(-3,-12+b,6,2,hiHair);R(-8,-11+b,3,3,hair);R(5,-11+b,3,3,hair);R(-9,-8+b,3,4,hair);R(6,-8+b,3,4,hair);
+ }else if(hi===10){ // 웨이브
+  R(-6,-12+b,3,3,hair);R(-3,-13+b,3,3,hair);R(0,-13+b,3,3,hair);R(3,-12+b,3,3,hair);
+  R(-5,-11+b,10,4,hair);R(-6,-8+b,2,6,hair);R(4,-8+b,2,6,hair);R(-2,-12+b,4,2,hiHair);
+ }else if(hi===11){ // 번헤어
+  R(-4,-11+b,8,3,hair);R(-3,-15+b,6,5,hair);R(-2,-16+b,4,2,hiHair);R(-5,-9+b,2,3,hair);R(3,-9+b,2,3,hair);R(-1,-12+b,2,2,'#fff6');
+ }else if(hi===12){ // 사이드테일
+  R(-5,-11+b,10,4,hair);R(-3,-12+b,6,2,hiHair);R(-7,-8+b,3,2,hair);R(-8,-6+b,3,7,hair);R(-7,0+b,2,2,shHair);R(4,-9+b,2,4,hair);
+ }else if(hi===13){ // 리본머리
+  R(-5,-11+b,10,4,hair);R(-3,-12+b,6,2,hiHair);R(-6,-9+b,2,5,hair);R(4,-9+b,2,5,hair);
+  R(-2,-14+b,4,3,'#f48fb1');R(-4,-13+b,3,2,'#f48fb1');R(1,-13+b,3,2,'#f48fb1');R(-1,-15+b,2,2,'#fff');
+ }else if(hi===14){ // 볼륨단발
+  R(-6,-12+b,12,5,hair);R(-3,-13+b,6,2,hiHair);R(-7,-9+b,3,5,hair);R(4,-9+b,3,5,hair);R(-5,-8+b,10,3,hair);R(-2,-11+b,4,1,ltCol(hair,30));
+ }else if(hi===15){ // 모히칸
+  R(-1,-14+b,2,6,hair);R(-2,-13+b,4,4,hiHair);R(-3,-11+b,6,2,hair);R(-5,-9+b,2,2,shHair);R(3,-9+b,2,2,shHair);
+ }else if(hi===16){ // 은발롱
+  R(-5,-11+b,10,4,hair);R(-3,-12+b,6,2,hiHair);R(-6,-9+b,2,10,hair);R(4,-9+b,2,10,hair);R(-6,0+b,2,2,ltCol(hair,20));R(4,0+b,2,2,ltCol(hair,20));R(-2,-11+b,4,1,'#fff8');
+ }else if(hi===17){ // 히피머리
+  R(-7,-12+b,3,4,hair);R(-4,-13+b,3,4,hair);R(-1,-13+b,3,4,hair);R(2,-12+b,3,4,hair);R(5,-11+b,3,3,hair);
+  R(-5,-10+b,10,3,hair);R(-6,-8+b,2,7,hair);R(4,-8+b,2,7,hair);R(-2,-12+b,4,2,hiHair);
  }else{ // 기본 = 세히 스타일 (옆머리)
   R(-6,-12+b,12,5,hair);R(-5,-13+b,10,2,hiHair);R(-6,-9+b,2,5,hair);R(4,-9+b,2,5,hair);R(-2,-12+b,4,1,ltCol(hair,30));
  }
@@ -1132,6 +1248,64 @@ function drawAvatar(ctx,x,y,opt){
  else if(hti===6){R(-2,-15+b,4,4,hc);R(-4,-14+b,3,2,hc);R(1,-14+b,3,2,hc);R(-1,-16+b,2,2,'#fff');}
  else if(hti===7){R(-7,-10+b,3,5,hc);R(4,-10+b,3,5,hc);R(-6,-11+b,3,2,'#4fc3f7');R(3,-11+b,3,2,'#4fc3f7');R(-4,-12+b,8,2,hc);}
  else if(hti===9){R(-3,-15+b,3,3,'#ff7043');R(0,-14+b,3,3,'#ffca28');R(1,-15+b,2,2,'#fff');R(-4,-13+b,2,2,'#66bb6a');}
+ else if(hti===10){ // 고양이귀
+  R(-6,-15+b,4,5,hc);R(2,-15+b,4,5,hc);R(-5,-14+b,2,3,'#f8bbd0');R(3,-14+b,2,3,'#f8bbd0');R(-5,-16+b,2,2,dkOutfit(hc));R(3,-16+b,2,2,dkOutfit(hc));
+ }
+ else if(hti===11){ // 방울리본
+  R(-3,-15+b,6,3,'#f48fb1');R(-5,-14+b,3,3,'#f48fb1');R(2,-14+b,3,3,'#f48fb1');R(-1,-16+b,2,2,'#fff');
+  R(-1,-12+b,2,3,'#ffd54f');R(-2,-10+b,4,3,'#ffca28');R(-1,-9+b,2,1,'#fff59d');R(0,-11+b,1,1,'#5d4037');
+ }
+ else if(hti===12){ // 고양이쥐
+  R(4,-12+b,6,4,hc);R(9,-13+b,3,2,hc);R(11,-14+b,2,2,'#efebe9');R(3,-11+b,2,2,'#8d6e63');R(5,-12+b,1,1,'#5d4037');R(7,-12+b,1,1,'#5d4037');R(6,-10+b,3,1,'#ff8a80');R(4,-9+b,4,1,dkOutfit(hc));
+ }
+ else if(hti===13){ // 비니
+  R(-5,-14+b,10,5,hc);R(-4,-15+b,8,2,ltCol(hc,25));R(-3,-12+b,6,1,dkOutfit(hc));R(-1,-16+b,2,2,hc);
+ }
+ else if(hti===14){ // 토끼귀
+  R(-5,-18+b,3,8,hc);R(2,-18+b,3,8,hc);R(-4,-17+b,1,6,'#f8bbd0');R(3,-17+b,1,6,'#f8bbd0');R(-4,-12+b,8,2,hc);
+ }
+ else if(hti===15){ // 고깔모자
+  R(-1,-18+b,2,6,hc);R(-3,-15+b,6,3,hc);R(-5,-13+b,10,2,hc);R(-1,-19+b,2,2,'#ffd54f');R(-2,-14+b,4,1,'#fff59d');
+ }
+ else if(hti===16){ // 머리띠
+  R(-6,-12+b,12,2,hc);R(-5,-13+b,2,2,ltCol(hc,40));R(3,-13+b,2,2,ltCol(hc,40));R(-1,-13+b,2,1,'#fff8');
+ }
+ else if(hti===17){ // 낚시모자
+  R(-6,-14+b,12,3,hc);R(-5,-16+b,10,3,ltCol(hc,20));R(3,-13+b,5,2,dkOutfit(hc));R(-2,-15+b,4,1,'#fff8');R(4,-12+b,2,1,'#ffd54f');
+ }
+ else if(hti===18){ // 두건
+  R(-6,-12+b,12,4,hc);R(-5,-13+b,10,2,ltCol(hc,25));R(4,-10+b,4,2,hc);R(6,-9+b,3,5,hc);R(-2,-11+b,4,1,'#fff6');
+ }
+ else if(hti===19){ // 천사링
+  R(-3,-17+b,6,2,hc);R(-4,-16+b,2,2,hc);R(2,-16+b,2,2,hc);R(-2,-18+b,4,1,ltCol(hc,40));R(-1,-15+b,2,1,'#fffde7');
+ }
+ else if(hti===20){ // 악마뿔
+  R(-6,-15+b,3,5,hc);R(3,-15+b,3,5,hc);R(-5,-16+b,2,2,dkOutfit(hc));R(4,-16+b,2,2,dkOutfit(hc));R(-4,-13+b,2,1,'#ff8a80');R(2,-13+b,2,1,'#ff8a80');
+ }
+ else if(hti===21){ // 우산모자
+  R(-8,-15+b,16,3,hc);R(-6,-17+b,12,3,ltCol(hc,25));R(-1,-14+b,2,3,'#5d4037');R(-4,-16+b,3,1,'#fff8');R(2,-16+b,3,1,'#e3f2fd');
+ }
+ else if(hti===22){ // 해초왕관 fish
+  R(-4,-15+b,2,4,'#2e7d32');R(-1,-16+b,2,5,'#43a047');R(2,-15+b,2,4,'#1b5e20');R(-5,-13+b,10,2,hc);R(-2,-14+b,1,1,'#a5d6a7');
+ }
+ else if(hti===23){ // 찌핀 fish
+  R(2,-14+b,2,5,'#ef5350');R(1,-15+b,4,2,'#fff');R(3,-12+b,1,3,'#ffcdd2');R(-1,-12+b,4,2,hc);
+ }
+ else if(hti===24){ // 조개핀 fish
+  R(-3,-14+b,6,3,hc);R(-2,-15+b,4,2,ltCol(hc,30));R(-1,-13+b,2,1,'#fff8');R(2,-14+b,2,2,'#f8bbd0');
+ }
+ else if(hti===25){ // 생선뼈핀 cat
+  R(-4,-14+b,8,2,'#efebe9');R(-5,-15+b,2,2,'#efebe9');R(3,-15+b,2,2,'#efebe9');R(-1,-13+b,2,1,'#bdbdbd');
+ }
+ else if(hti===27){ // 연기모자 brew
+  R(-5,-14+b,10,4,hc);R(-4,-16+b,8,3,ltCol(hc,20));R(-2,-18+b,2,3,'#b0bec5');R(1,-17+b,2,2,'#cfd8dc');R(-3,-15+b,2,1,'#fff8');
+ }
+ else if(hti===28){ // 항아리뚜껑 brew
+  R(-5,-14+b,10,3,'#5d4037');R(-4,-16+b,8,3,hc);R(-3,-17+b,6,2,ltCol(hc,25));R(-1,-15+b,2,1,'#ffd54f');
+ }
+ else if(hti===29){ // 별가루핀 brew
+  R(-2,-15+b,2,2,'#fff59d');R(-4,-14+b,2,2,'#ffe082');R(1,-14+b,2,2,'#ffecb3');R(3,-13+b,2,2,'#fffde7');R(-1,-12+b,3,2,hc);
+ }
  // face = 세히와 같은 그림체
  if(f!==1){
   R(-3+ey,-8+b,2,2,'#fff');R(1+ey,-8+b,2,2,'#fff');
@@ -1142,11 +1316,33 @@ function drawAvatar(ctx,x,y,opt){
   R(-6,-8+b,2,3,skin);R(4,-8+b,2,3,skin);
  }
  if(hti===8){R(-5,-9+b,10,3,hc);R(-4,-8+b,3,2,'#111');R(1,-8+b,3,2,'#111');R(-3,-8+b,1,1,'#4fc3f7');R(2,-8+b,1,1,'#4fc3f7');}
+ if(hti===26){R(-5,-9+b,10,3,hc);R(-4,-8+b,3,2,'#fff');R(1,-8+b,3,2,'#fff');R(-3,-8+b,1,1,'#3e2723');R(2,-8+b,1,1,'#3e2723');}
  // gear
  const on=o.eq||[];
  if(on[2]){R(3,-9+b,3,3,'#ffd54f');R(4,-10+b,2,1,'#fff59d');}
  if(on[0]){R(-7,1+b,3,2,'#8d6e47');}
  if(on[1]){R(5,-2+b,2,2,'#ef5350');R(6,-5+b,1,3,'#fff');}
+}
+function updateFollowCats(){
+ Object.values(pl).forEach(p=>{
+  const on=!!(p.catFollow||(p.id===me&&st.catFollow));
+  if(!on){p.catX=p.catY=null;p.catMoving=0;return}
+  const [vx,vy]=DV[p.dir|0];
+  // 발뒤꿈치가 아니라 조금 멀리 + 옆으로 비껴서 목표점
+  const side=((p.id|0)%2)?1:-1;
+  const tx=p.x-vx*28-vy*7*side, ty=p.y-vy*24+vx*7*side+2;
+  if(p.catX==null||p.catY==null){p.catX=tx;p.catY=ty;p.catDir=p.dir|0;p.catMoving=0;return}
+  const dx=tx-p.catX, dy=ty-p.catY, dist=Math.hypot(dx,dy);
+  // 멀면 빠르게, 가까우면 느리게 —  lagged follow
+  const spd=dist>40?0.14:dist>18?0.09:0.05;
+  const ox=p.catX, oy=p.catY;
+  p.catX+=dx*spd; p.catY+=dy*spd;
+  const moved=Math.hypot(p.catX-ox,p.catY-oy);
+  p.catMoving=moved>0.08||dist>6?1:0;
+  if(moved>0.05){
+    p.catDir=Math.abs(dx)>Math.abs(dy)?(dx>0?3:2):(dy>0?0:1);
+  }
+ });
 }
 function person(p,t){
  const lk=(p.id===me&&st.look)?st.look:(p.look||{hair:0,outfit:0,hat:0});
@@ -1155,10 +1351,9 @@ function person(p,t){
  const x=Math.round(p.x),y=Math.round(p.y);
  drawAvatar(g,x,y,{look:lk,color:p.color,dir:p.dir,bounce:moving?phase:0,scale:1,eq:on,walk:moving?phase:0});
  if(p.catFollow||(p.id===me&&st.catFollow)){
-   const [vx,vy]=DV[p.dir|0];
-   const cx=Math.round(x-vx*12), cy=Math.round(y-vy*10+2);
-   const walk=moving?Math.floor(t/140)%2:Math.floor(t/300)%2;
-   drawCat(g,cx,cy,{color:'#ffb74d',dir:p.dir,walk,scale:1});
+   const cx=Math.round(p.catX!=null?p.catX:x), cy=Math.round(p.catY!=null?p.catY:y+12);
+   const walk=p.catMoving?Math.floor(t/160)%2:0;
+   drawCat(g,cx,cy,{color:'#ffb74d',dir:p.catDir!=null?p.catDir:p.dir,walk,scale:1});
  }
 }
 function rod(p,t){
@@ -1175,6 +1370,7 @@ function frame(t){requestAnimationFrame(frame);if(mode!='game'||!pl[me])return;
  const S=worldScale(),W=innerWidth|0,H=innerHeight|0;
  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;g.imageSmoothingEnabled=false}
  Object.values(pl).forEach(p=>{p.x+=(p.tx-p.x)*.4;p.y+=(p.ty-p.y)*.4});
+ updateFollowCats();
  const m=pl[me];cam.x+=(m.x-cam.x)*.2;cam.y+=(m.y-cam.y)*.2;
  const n=Math.hypot(m.x-20.5*T,m.y-13*T)<48;if(n!=near){near=n;if(panel)renderPanel()}
  const ns=Math.hypot(m.x-sehi.x,m.y-sehi.y)<48;if(ns!=nearNpc)nearNpc=ns;
