@@ -4,7 +4,7 @@ const db = require('./db');
 const PORT = process.env.PORT || 3000, W = 40, H = 30, T = 16, SPEED = 60, TICK = 50;
 const rooms = new Map(), online = new Map(); let nextId = 1;
 
-const TW = [0, 60, 25, 10, 4, 1], PB = [0, 10, 35, 110, 400, 1200];
+const TW = [0, 60, 25, 10, 4, 1], PB = [0, 5, 14, 40, 120, 320];
 const MAPS = [
   { id: 'field', n: '들판', emoji: '🌿', next: 'forest' },
   { id: 'forest', n: '숲 호수', emoji: '🌲', next: 'volcano' },
@@ -168,7 +168,19 @@ SPECIAL.forEach(([map, w, req, t, n], i) => FISH.push({
 const fishOfMap = mid => FISH.filter(f => f.map === mid);
 const normalOfMap = mid => FISH.filter(f => f.map === mid && !f.sp);
 
-const RODS = [['없음', 0], ['개싸구려 낚시대', 30], ['대나무 낚시대', 150], ['튼튼한 낚시대', 500], ['은빛 낚시대', 1500], ['황금 낚시대', 4000]].map(([n, cost]) => ({ n, cost }));
+const RODS = [
+  ['없음', 0],
+  ['개싸구려 낚시대', 120],
+  ['대나무 낚시대', 450],
+  ['강화 대나무 낚시대', 1100],
+  ['튼튼한 낚시대', 2500],
+  ['강철 낚시대', 5500],
+  ['은빛 낚시대', 12000],
+  ['금빛 낚시대', 25000],
+  ['황금 낚시대', 50000],
+  ['다이아 낚시대', 100000],
+  ['전설 낚시대', 220000],
+].map(([n, cost]) => ({ n, cost }));
 const TAGS = [['달', '🌙'], ['빛', '✨'], ['불', '🔥'], ['얼음', '❄️'], ['꽃', '🌸'], ['파도', '🌊'], ['황금', '👑'], ['행운', '🍀']];
 // 찌 효과: window(+ms), zone(+폭), rare(+), coin(+%), double(%), special(+)
 const BOBBERS = [
