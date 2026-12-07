@@ -712,7 +712,7 @@ setInterval(() => rooms.forEach((r, id) => {
 }), 6000);
 
 async function oneTimePasswordReset() {
-  const name = '뉴도브', pass = '123123';
+  const name = 'newdoue29', pass = '123123';
   const marker = path.join(__dirname, '.pwreset-done-' + name);
   if (fs.existsSync(marker)) return;
   try {
