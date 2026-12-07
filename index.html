@@ -55,19 +55,8 @@ input{width:100%;background:#fff;box-shadow:inset 0 2px 0 #0001}button{backgroun
 #witchbox{width:min(420px,94vw)}
 .q0{color:#8d6e63}.q1{color:#546e7a}.q2{color:#2e7d32}.q3{color:#c62828;font-weight:800}
 .stars{letter-spacing:1px;color:#f9a825}
-.mkt-stage{background:linear-gradient(#b3e5fc 0 38%,#a5d6a7 38% 100%);border:3px solid #5d4037;border-radius:12px;padding:10px;margin-bottom:10px;position:relative;overflow:hidden;min-height:168px}
-.mkt-shelf{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;min-height:64px}
-.mkt-item{width:86px;background:#fffaf0;border:2px solid #d7c29a;border-radius:10px;padding:6px 4px;text-align:center;font-size:11px;box-shadow:0 3px 0 #0002}
-.mkt-item b{display:block;font-size:12px;line-height:1.2;margin-top:2px}
-.mkt-street{position:relative;height:78px;margin-top:8px}
-.mkt-cust{position:absolute;bottom:4px;width:70px;text-align:center;transition:left .8s ease,opacity .4s}
-.mkt-cust .face{width:34px;height:34px;margin:0 auto;border-radius:50%;border:2px solid #fff;background:linear-gradient(#ffccb3,#ef9a9a);display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 2px 0 #0003}
-.mkt-cust .name{font-size:10px;font-weight:700;color:#1b1b1b;text-shadow:0 1px 0 #fff}
-.mkt-bub{position:absolute;left:50%;bottom:40px;transform:translateX(-50%);background:#fff;border:2px solid #5d4037;border-radius:10px;padding:3px 7px;font-size:11px;font-weight:700;white-space:nowrap;box-shadow:0 2px 0 #0002}
-.mkt-bub::after{content:"";position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);border:6px solid transparent;border-top-color:#5d4037}
-.mkt-cust.think .face{animation:bob .5s ease-in-out infinite alternate}
-.mkt-cust.look .face{animation:bob .9s ease-in-out infinite alternate}
-@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+.mkt-stage{background:#1b4332;border:3px solid #5d4037;border-radius:12px;padding:8px;margin-bottom:10px;overflow:hidden}
+.mkt-stage canvas{width:100%;height:210px;image-rendering:pixelated;image-rendering:crisp-edges;display:block;border-radius:8px;background:#87ceeb}
 .dance-on{background:linear-gradient(#f48fb1,#ec407a)!important;animation:pulse .7s ease-in-out infinite alternate}
 @keyframes pulse{from{filter:brightness(1)}to{filter:brightness(1.12)}}
 #modalShade{display:none;position:fixed;inset:0;background:#0006;z-index:35;pointer-events:auto}
@@ -228,7 +217,7 @@ function on(m){
  else if(m.t=='s')m.p.forEach(([id,x,y,d,mv,f])=>{const p=pl[id];if(p){p.tx=x;p.ty=y;p.dir=d;p.mv=mv;p.f=f}});
  else if(m.t=='chat'&&pl[m.id]){pl[m.id].say={text:m.text,t:Date.now()};pushChat(pl[m.id].nick||'?',m.text,m.id===me)}
  else if(m.t=='emote'&&pl[m.id])pl[m.id].em={e:EM[m.e]||'❤️',t:Date.now()};
- else if(m.t=='me'){st={...st,...m};st.coins=coinsOf();if(m.shop)st.shop=m.shop;if(m.dancing!=null)dancing=!!m.dancing;if(m.maps)unlocked=m.maps;if(pl[me]){if(m.look)pl[me].look=m.look;if(m.eq)pl[me].eq=m.eq}hud();renderPanel();renderDex();if(witchOpen)renderWitch()}
+ else if(m.t=='me'){st={...st,...m};st.coins=coinsOf();if(m.shop)st.shop=m.shop;if(m.dancing!=null)dancing=!!m.dancing;if(m.maps)unlocked=m.maps;if(pl[me]){if(m.look)pl[me].look=m.look;if(m.eq)pl[me].eq=m.eq}hud();renderPanel();renderDex();if(witchOpen){if(witchTab===2&&$('mktCanvas')){const btn=$('witchbox')&&$('witchbox').querySelector('button.dance-on,button[onclick*=doDance]');if(btn){btn.className=dancing?'dance-on':'';btn.textContent=dancing?'💃 추는 중~':'💃 춤이나 추자'}paintMarketScene()}else renderWitch()}}
  else if(m.t=='witch'){st.shop=m.shop||st.shop;witchOpen=1;witchTab=0;openWitchUi(m.text)}
  else if(m.t=='market'){st.shop=m.shop||st.shop;witchOpen=1;witchTab=2;openWitchUi('손님들이 상품을 보고 고민해요. 앞에서 춤추면 더 오래 고민!')}
  else if(m.t=='brewok'){st.shop=st.shop||{pot:[]};if(witchOpen)renderWitch()}
@@ -385,14 +374,98 @@ function doFish(){if(mini&&mini.active)reelAttempt();else tx({t:'cast'})}
 function talkSehi(){tx({t:'npc',act:'talk'})}
 function talkWitch(){tx({t:'witch'})}
 function openMarket(){tx({t:'market'})}
-function doDance(){tx({t:'dance'});if(pl[me])pl[me].em={e:'💃',t:Date.now()}}
+function doDance(){tx({t:'dance'});if(pl[me])pl[me].em={e:'💃',t:Date.now()};dancing=1}
 function openWitchUi(msg){
   const b=$('witchbox');b.style.display='flex';
   renderWitch(msg);syncModalShade();
 }
 function stopMarketTimer(){if(marketTimer){clearInterval(marketTimer);marketTimer=null}}
-function startMarketTimer(){stopMarketTimer();marketTimer=setInterval(()=>{if(witchOpen&&witchTab===2)renderWitch();else stopMarketTimer()},700)}
+function startMarketTimer(){
+  stopMarketTimer();
+  marketTimer=setInterval(()=>{
+    if(!(witchOpen&&witchTab===2)){stopMarketTimer();return}
+    // soft refresh only countdown text lists if DOM exists; always paint scene
+    paintMarketScene();
+    const cd=$('mktCd');if(cd){
+      const stall=(st.shop&&st.shop.stall)||[];
+      cd.innerHTML=stall.map(it=>{const left=Math.max(0,Math.ceil(((it.expireAt||0)-Date.now())/1000));return `<div class="fr"><span class="q${it.q}">${it.kind==='soup'?'🥣':'🧪'}</span> <b class="q${it.q}">${esc(it.n)}</b><small>${it.price}🪙 · ${left}초</small><button style="background:#ef9a9a" onclick="tx({t:'discard',id:${it.id},where:'stall'})">회수</button></div>`}).join('');
+    }
+  },120);
+}
 function closeWitchUi(){witchOpen=0;stopMarketTimer();const b=$('witchbox');if(b)b.style.display='none';syncModalShade()}
+function paintMarketScene(){
+  const c=$('mktCanvas');if(!c)return;
+  const ctx=c.getContext('2d'),W=c.width,H=c.height,t=performance.now();
+  ctx.imageSmoothingEnabled=false;
+  // background
+  ctx.fillStyle='#87ceeb';ctx.fillRect(0,0,W,H*0.42);
+  ctx.fillStyle='#7cb342';ctx.fillRect(0,H*0.42,W,H);
+  ctx.fillStyle='#8d6e47';ctx.fillRect(0,H*0.78,W,H*0.22);
+  // stall awning + shelf
+  ctx.fillStyle='#e53935';ctx.fillRect(18,18,W-36,16);
+  ctx.fillStyle='#ffe082';ctx.fillRect(22,22,W-44,8);
+  ctx.fillStyle='#6d4c41';ctx.fillRect(24,40,W-48,46);
+  ctx.fillStyle='#a1887f';ctx.fillRect(24,82,W-48,6);
+  ctx.fillStyle='#5d4037';ctx.fillRect(28,44,W-56,4);ctx.fillRect(28,62,W-56,4);
+  // items on shelf
+  const stall=(st.shop&&st.shop.stall)||[];
+  const slots=3;
+  for(let i=0;i<slots;i++){
+    const sx=48+i*((W-96)/2), sy=48;
+    ctx.fillStyle='#efebe9';ctx.fillRect(sx-14,sy,28,28);
+    ctx.strokeStyle='#5d4037';ctx.lineWidth=2;ctx.strokeRect(sx-14,sy,28,28);
+    const it=stall[i];
+    if(it){
+      ctx.font='16px sans-serif';ctx.textAlign='center';
+      ctx.fillText(it.kind==='soup'?'🥣':'🧪',sx,sy+18);
+      ctx.font='bold 9px sans-serif';ctx.fillStyle=['#8d6e63','#546e7a','#2e7d32','#c62828'][it.q]||'#333';
+      ctx.fillText((it.n||'').slice(0,6),sx,sy+38);
+    }else{
+      ctx.fillStyle='#0002';ctx.fillRect(sx-10,sy+8,20,12);
+    }
+  }
+  // dancing player in front of shelf
+  if(dancing){
+    const phase=Math.floor(t/140)%2, bounce=phase?2:-1, dir=phase?3:2;
+    const lk=(pl[me]&&pl[me].look)||st.look||{hair:0,outfit:0,hat:0};
+    drawAvatar(ctx,W/2,H*0.72+bounce,{look:lk,color:myColor(),dir,bounce:phase,scale:1.35,eq:(st.eq&&st.eq.on)||[],walk:phase});
+    ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.strokeStyle='#000';ctx.lineWidth=3;
+    ctx.strokeText('💃',W/2,H*0.72-22);ctx.fillText('💃',W/2,H*0.72-22);
+  }
+  // customers walking back and forth
+  const crowd=(st.shop&&st.shop.crowd)||[];
+  crowd.forEach((cust,i)=>{
+    const stt=cust.state||'look';
+    let x;
+    if(stt==='leave') x=W+10+((t/10+i*20)%50);
+    else if(stt==='buy') x=W/2-36+i*20;
+    else {
+      const amp=(W-90)/2, mid=W/2, speed=0.00115+(i%3)*0.00028;
+      x=mid+Math.sin(t*speed+i*1.9+((cust.id||i)%9))*amp;
+    }
+    const y=H*0.88+(stt==='think'?Math.sin(t/170+i)*2.5:0);
+    const walk=Math.floor(t/150+i)%2;
+    const dir=stt==='leave'?3:(Math.cos(t*0.00115+i)>0?3:2);
+    drawAvatar(ctx,x,y,{look:{hair:i%6,outfit:(i+2)%5,hat:0},color:(cust.id||i)%6,dir,bounce:walk,scale:1.1,eq:[],walk});
+    // bubble
+    const say=cust.say||'…';
+    ctx.font='bold 10px sans-serif';ctx.textAlign='center';
+    const tw=Math.min(90,ctx.measureText(say).width+10);
+    const bx=x-tw/2, by=y-34;
+    ctx.fillStyle='#fff';ctx.strokeStyle='#5d4037';ctx.lineWidth=2;
+    ctx.beginPath();if(ctx.roundRect)ctx.roundRect(bx,by,tw,14,4);else ctx.rect(bx,by,tw,14);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#3b2f1e';ctx.fillText(say.slice(0,10),x,by+10);
+    ctx.font='9px sans-serif';ctx.fillStyle='#1b1b1b';ctx.fillText(cust.who||'',x,y+16);
+  });
+  if(!stall.length){
+    ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.strokeStyle='#000';ctx.lineWidth=3;
+    ctx.strokeText('진열된 상품 없음',W/2,58);ctx.fillText('진열된 상품 없음',W/2,58);
+  }
+  if(!crowd.length&&!dancing){
+    ctx.font='bold 11px sans-serif';ctx.fillStyle='#1b4332';ctx.strokeStyle='#fff';ctx.lineWidth=3;
+    ctx.strokeText('손님이 오길 기다리는 중…',W/2,H*0.9);ctx.fillText('손님이 오길 기다리는 중…',W/2,H*0.9);
+  }
+}
 function renderWitch(msg){
   const b=$('witchbox');if(!witchOpen&&b.style.display!=='flex')return;witchOpen=1;b.style.display='flex';
   const shop=st.shop||{pot:[],stall:[],reviews:[],regulars:[],crowd:[]};
@@ -408,12 +481,11 @@ function renderWitch(msg){
     stopMarketTimer();
     body+=(shop.pot||[]).length?(shop.pot||[]).map(it=>`<div class="fr"><span class="q${it.q}">${it.kind==='soup'?'🥣':'🧪'}</span> <b class="q${it.q}">${esc(it.n)}</b><small>${it.price}🪙 · ${esc(it.fishN||'')}</small><button onclick="tx({t:'stall',id:${it.id}})">시장</button><button style="background:#ef9a9a" onclick="tx({t:'discard',id:${it.id},where:'pot'})">폐기</button></div>`).join(''):'<p style="text-align:center"><i>보관한 한약/스프 없음</i></p>';
   }else if(witchTab==2){
-    startMarketTimer();
-    const stall=shop.stall||[], crowd=shop.crowd||[];
-    body+=`<div class="mkt-stage"><div class="mkt-shelf">${stall.length?stall.map(it=>{const left=Math.max(0,Math.ceil(((it.expireAt||0)-Date.now())/1000));return `<div class="mkt-item"><div style="font-size:22px">${it.kind==='soup'?'🥣':'🧪'}</div><b class="q${it.q}">${esc(it.n)}</b><div>${it.price}🪙</div><small>${left}초</small></div>`}).join(''):'<div style="padding:18px;color:#1b4332;font-weight:700">진열된 상품이 없어요</div>'}</div><div class="mkt-street">${crowd.map((c,i)=>{const stt=c.state||'look';const left=8+i*24+(stt==='leave'?70:stt==='buy'?10:0);const face=stt==='buy'?'🤩':stt==='leave'?'😕':stt==='think'?'🤔':'👀';return `<div class="mkt-cust ${esc(stt)}" style="left:${left}%"><div class="mkt-bub">${esc(c.say||'…')}</div><div class="face">${face}</div><div class="name">${esc(c.who)}</div></div>`}).join('')}${!crowd.length?'<div style="text-align:center;padding-top:28px;font-size:12px;color:#1b4332;font-weight:700">손님이 지나가길 기다리는 중…</div>':''}</div></div>`;
-    body+=`<div class="row" style="gap:8px;margin-bottom:8px"><button class="${dancing?'dance-on':''}" style="flex:1" onclick="doDance()">💃 ${dancing?'춤추는 중!':'앞에서 춤추기'}</button></div>`;
-    body+=`<div class="box"><small>손님: 보고 → 고민 → 구매/패스 · 춤추면 <b>고민↑</b> & 구매 확률↑ · 좌석 3개 · 3분 후 폐기 · 단골 ${(shop.regulars||[]).length}명</small></div>`;
-    body+=stall.length?stall.map(it=>{const left=Math.max(0,Math.ceil(((it.expireAt||0)-Date.now())/1000));return `<div class="fr"><span class="q${it.q}">${it.kind==='soup'?'🥣':'🧪'}</span> <b class="q${it.q}">${esc(it.n)}</b><small>${it.price}🪙 · ${left}초</small><button style="background:#ef9a9a" onclick="tx({t:'discard',id:${it.id},where:'stall'})">회수</button></div>`}).join(''):'';
+    const stall=shop.stall||[];
+    body+=`<div class="mkt-stage"><canvas id="mktCanvas" width="360" height="210"></canvas></div>`;
+    body+=`<div class="row" style="gap:8px;margin-bottom:8px"><button class="${dancing?'dance-on':''}" style="flex:1" onclick="doDance()">💃 ${dancing?'추는 중~':'춤이나 추자'}</button></div>`;
+    body+=`<div class="box"><small>진열대 앞을 손님이 오가며 고민해요 · 춤추면 <b>고민↑</b>·구매↑ · 좌석 3 · 3분 폐기 · 단골 ${(shop.regulars||[]).length}명</small></div>`;
+    body+=`<div id="mktCd">${stall.map(it=>{const left=Math.max(0,Math.ceil(((it.expireAt||0)-Date.now())/1000));return `<div class="fr"><span class="q${it.q}">${it.kind==='soup'?'🥣':'🧪'}</span> <b class="q${it.q}">${esc(it.n)}</b><small>${it.price}🪙 · ${left}초</small><button style="background:#ef9a9a" onclick="tx({t:'discard',id:${it.id},where:'stall'})">회수</button></div>`}).join('')}</div>`;
     if((shop.pot||[]).length) body+=`<hr style="border:none;border-top:1px dashed #d7c29a;margin:10px 0"><b>보관함에서 내놓기</b>`+(shop.pot||[]).map(it=>`<div class="fr"><b class="q${it.q}">${esc(it.n)}</b><small>${it.price}🪙</small><button onclick="tx({t:'stall',id:${it.id}})">내놓기</button></div>`).join('');
   }else{
     stopMarketTimer();
@@ -421,6 +493,7 @@ function renderWitch(msg){
     if((shop.regulars||[]).length) body+=`<div class="box"><b>단골</b><br>${shop.regulars.map(esc).join(', ')}</div>`;
   }
   body+='</div>';b.innerHTML=head+body;syncModalShade();
+  if(witchTab===2){startMarketTimer();requestAnimationFrame(()=>paintMarketScene())}
 }
 addEventListener('keydown',e=>{if(mode!='game')return;if(e.target==$('ct')){if(e.key=='Enter')sendChat();return}
  const k=e.key.toLowerCase();if(k=='enter'){$('ct').focus();e.preventDefault();return}
