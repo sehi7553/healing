@@ -12,7 +12,8 @@ const db = require('./db');
 const PORT = process.env.PORT || 3000, W = 40, H = 30, T = 16, SPEED = 60, TICK = 50;
 const rooms = new Map(), online = new Map(); let nextId = 1;
 
-const TW = [0, 60, 25, 10, 4, 1], PB = [0, 5, 14, 40, 120, 320];
+const TW = [0, 58, 26, 11, 4, 1], PB = [0, 10, 26, 65, 170, 450];
+const MAP_PRICE = { field: 1, forest: 1.2, volcano: 1.4, ice: 1.65 };
 const MAPS = [
   { id: 'field', n: '들판', emoji: '🌿', next: 'forest' },
   { id: 'forest', n: '숲 호수', emoji: '🌲', next: 'volcano' },
@@ -77,7 +78,7 @@ const SPECIAL = [
   ['volcano', 'p', [2, 6], 4, '흑요석 용어'], ['volcano', 's', [2, 5], 5, '불꽃 심해룡'],
   ['ice', 'r', [3, 0], 4, '오로라 송어'], ['ice', 's', [3, 5], 5, '극지 고래'],
 ];
-const SPCH = 0.25, LUCK = 0.35;
+const SPCH = 0.22, LUCK = 0.4;
 function shapeOf(n) {
   if (/고래상어|빙하상어|용암상어|상어/.test(n)) return 'shark';
   if (/고래|용왕|이무기|용$|수호룡|심해룡|정령어|요정어|정령$/.test(n)) return 'dragon';
@@ -165,29 +166,31 @@ const MAPCODE = { field: 'fd', forest: 'fo', volcano: 'vo', ice: 'ic' };
 const FISH = [];
 POOLS.forEach(([map, w, t, names]) => {
   const a = names.split(',');
+  const mp = MAP_PRICE[map] || 1;
   a.forEach((n, i) => FISH.push({
     id: (MAPCODE[map] || map.slice(0, 2)) + w + String(FISH.filter(f => f.map === map && f.w === w).length).padStart(2, '0'),
-    n, w, t, map, pr: Math.round(PB[t] * (1 + 0.12 * i)), c: colorOf(n), w0: TW[t] / a.length, shape: shapeOf(n),
+    n, w, t, map, pr: Math.round(PB[t] * (1 + 0.14 * i) * mp), c: colorOf(n), w0: TW[t] / a.length, shape: shapeOf(n),
   }));
 });
 SPECIAL.forEach(([map, w, req, t, n], i) => FISH.push({
-  id: 'x' + String(i).padStart(2, '0'), n, w, t, map, pr: PB[t] * 3, c: colorOf(n), sp: 1, req, shape: shapeOf(n),
+  id: 'x' + String(i).padStart(2, '0'), n, w, t, map,
+  pr: Math.round(PB[t] * 3.5 * (MAP_PRICE[map] || 1)), c: colorOf(n), sp: 1, req, shape: shapeOf(n),
 }));
 const fishOfMap = mid => FISH.filter(f => f.map === mid);
 const normalOfMap = mid => FISH.filter(f => f.map === mid && !f.sp);
 
 const RODS = [
   ['없음', 0],
-  ['개싸구려 낚시대', 120],
-  ['대나무 낚시대', 450],
-  ['강화 대나무 낚시대', 1100],
-  ['튼튼한 낚시대', 2500],
-  ['강철 낚시대', 5500],
-  ['은빛 낚시대', 12000],
-  ['금빛 낚시대', 25000],
-  ['황금 낚시대', 50000],
-  ['다이아 낚시대', 100000],
-  ['전설 낚시대', 220000],
+  ['개싸구려 낚시대', 80],
+  ['대나무 낚시대', 280],
+  ['강화 대나무 낚시대', 700],
+  ['튼튼한 낚시대', 1600],
+  ['강철 낚시대', 3600],
+  ['은빛 낚시대', 7500],
+  ['금빛 낚시대', 15000],
+  ['황금 낚시대', 30000],
+  ['다이아 낚시대', 60000],
+  ['전설 낚시대', 120000],
 ].map(([n, cost]) => ({ n, cost }));
 const TAGS = [['달', '🌙'], ['빛', '✨'], ['불', '🔥'], ['얼음', '❄️'], ['꽃', '🌸'], ['파도', '🌊'], ['황금', '👑'], ['행운', '🍀']];
 // 찌 효과: window(+ms), zone(+폭), rare(+), coin(+%), double(%), special(+)
@@ -260,14 +263,22 @@ const LOOK_HAT = [
 ];
 const LOOK = { hair: LOOK_HAIR, outfit: LOOK_OUTFIT, hat: LOOK_HAT };
 
-const ITEM = { stick: 4, acorn: 7 };
+const ITEM = { stick: 6, acorn: 10 };
 const DV = [[0, 1], [0, -1], [-1, 0], [1, 0]];
 const SHOP = [20.5 * T, 13 * T], SEHI = [18 * T, 14.5 * T];
+// diff↑ = 더 어렵고 보상↑ (need·난이도에 비례해 newMission에서 재계산)
 const MISSIONS = [
-  { k: 'catch', n: '물고기 N마리 잡기', min: 3, max: 8, reward: 40 },
-  { k: 'tier', n: '희귀 이상 잡기', min: 1, max: 3, price: 80, tier: 3 },
-  { k: 'pick', n: '나뭇가지·도토리 줍기', min: 5, max: 12, reward: 35 },
-  { k: 'sell', n: '판매로 코인 벌기', min: 50, max: 200, reward: 60 },
+  { k: 'catch', n: '물고기 N마리 잡기', min: 3, max: 5, reward: 45, diff: 1 },
+  { k: 'catch', n: '물고기 N마리 잡기', min: 7, max: 12, reward: 110, diff: 2 },
+  { k: 'catch', n: '물고기 N마리 잡기', min: 14, max: 20, reward: 220, diff: 3 },
+  { k: 'tier', n: '보통 이상 N마리 잡기', min: 2, max: 4, reward: 80, tier: 2, diff: 2 },
+  { k: 'tier', n: '희귀 이상 N마리 잡기', min: 1, max: 3, reward: 150, tier: 3, diff: 3 },
+  { k: 'tier', n: '영웅 이상 N마리 잡기', min: 1, max: 2, reward: 320, tier: 4, diff: 4 },
+  { k: 'pick', n: '나뭇가지·도토리 N개 줍기', min: 4, max: 8, reward: 40, diff: 1 },
+  { k: 'pick', n: '나뭇가지·도토리 N개 줍기', min: 10, max: 16, reward: 95, diff: 2 },
+  { k: 'sell', n: '판매로 N코인 벌기', min: 40, max: 90, reward: 55, diff: 1 },
+  { k: 'sell', n: '판매로 N코인 벌기', min: 150, max: 300, reward: 160, diff: 3 },
+  { k: 'sell', n: '판매로 N코인 벌기', min: 400, max: 800, reward: 340, diff: 4 },
 ];
 
 const LEGACY = { p1: '붕어', p2: '올챙이', p3: '잉어', p4: '금붕어', p5: '비단잉어', p6: '연못 요정어', r1: '피라미', r2: '송사리', r3: '메기', r4: '쏘가리', r5: '산천어', r6: '황금 연어', r7: '강의 용', s1: '멸치', s2: '고등어', s3: '오징어', s4: '복어', s5: '참치', s6: '고래상어' };
@@ -386,9 +397,9 @@ function roll(p) {
 }
 function zoneFor(p, fish) {
   const fx = bobFx(p);
-  // 기본 존을 넓히고, 레어도에 따른 축소는 완만하게
-  let z = 46 + p.rod * 6 + (fx.zone || 0) - (fish.t - 1) * 3;
-  return Math.max(22, Math.min(82, z));
+  // 초반 여유 + 고급 낚시대 보너스, 레어는 조금씩만 좁아짐
+  let z = 52 + p.rod * 5 + (fx.zone || 0) - (fish.t - 1) * 2.5;
+  return Math.max(28, Math.min(84, z));
 }
 function dropEq(p, tier) {
   if (Math.random() > 0.06 + 0.02 * tier) return null;
@@ -423,7 +434,9 @@ function progressMission(p, kind, amount, meta) {
 function newMission() {
   const t = MISSIONS[Math.random() * MISSIONS.length | 0];
   const need = t.min + Math.floor(Math.random() * (t.max - t.min + 1));
-  return { k: t.k, n: t.n.replace('N', need), need, cur: 0, reward: t.reward + need * 5, tier: t.tier || 0, done: 0 };
+  const diff = t.diff || 1;
+  const reward = Math.round(t.reward + need * (6 + diff * 5) + diff * diff * 28);
+  return { k: t.k, n: t.n.replace(/N/g, String(need)), need, cur: 0, reward, tier: t.tier || 0, done: 0, diff };
 }
 function spawnItem(room) {
   if (room.items.size >= 30) return;
@@ -604,7 +617,7 @@ wss.on('connection', ws => {
           if (!w) return toast(p, '물가를 바라보고 던져 보세요!', 1);
           const bait = p.eq.on[0] ? 600 : 0;
           p.fs = 1; p.w = w;
-          p.biteAt = Math.max(now + 1200, now + 2500 + Math.random() * 4000 - p.rod * 250 - bait);
+          p.biteAt = Math.max(now + 1000, now + 2200 + Math.random() * 3600 - p.rod * 280 - bait);
           send(ws, { t: 'fish', s: 'cast', w });
         } else if (p.fs === 1) { p.fs = 0; p.pendingFish = null; send(ws, { t: 'fish', s: 'early' }); }
         else if (p.fs === 2) {
@@ -699,8 +712,8 @@ setInterval(() => {
       if (p.fs === 1 && now >= p.biteAt) {
         const f = roll(p); p.pendingFish = f;
         const fx = bobFx(p);
-        p.fs = 2; p.until = now + 2400 + (fx.window || 0);
-        send(p.ws, { t: 'fish', s: 'bite', zone: zoneFor(p, f), tier: f.t, speed: 0.72 + f.t * 0.08 });
+        p.fs = 2; p.until = now + 2800 + (fx.window || 0);
+        send(p.ws, { t: 'fish', s: 'bite', zone: zoneFor(p, f), tier: f.t, speed: 0.62 + f.t * 0.07 });
       } else if (p.fs === 2 && now > p.until) { p.fs = 0; p.pendingFish = null; send(p.ws, { t: 'fish', s: 'miss' }); }
       room.items.forEach(it => {
         if (Math.hypot(it.x - p.x, it.y - p.y) < 11) {
