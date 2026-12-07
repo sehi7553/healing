@@ -643,14 +643,14 @@ function tickShop(p, now) {
       changed = 1;
     }
   }
-  // spawn passersby
-  const spawnRate = dancing ? 0.055 : 0.032;
-  if (p.shop.stall.length && p.shop.crowd.length < 4 && Math.random() < spawnRate) {
+  // spawn passersby interested in stall
+  const spawnRate = dancing ? 0.09 : 0.055;
+  if (p.shop.stall.length && p.shop.crowd.length < 5 && Math.random() < spawnRate) {
     const it = p.shop.stall[Math.random() * p.shop.stall.length | 0];
     const who = BUYER_NAMES[Math.random() * BUYER_NAMES.length | 0];
     p.shop.crowd.push({
       id: p.shop.nid++, who, state: 'look', itemId: it.id, itemN: it.n, q: it.q,
-      say: crowdSay('look', dancing), until: now + (dancing ? 2200 : 1400), danced: dancing ? 1 : 0,
+      say: crowdSay('look', dancing), until: now + (dancing ? 2400 : 1800), danced: dancing ? 1 : 0,
     });
     changed = 1;
   }
