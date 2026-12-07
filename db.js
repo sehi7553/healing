@@ -2,6 +2,14 @@
 const fs = require('fs'), path = require('path');
 const pending = new Set();
 const track = p => { const done = () => pending.delete(p); pending.add(p); p.then(done, done); return p; };
+const pack = d => ({
+  coins: d.coins, rod: d.rod,
+  inv: { ...(d.inv || {}) }, dex: { ...(d.dex || {}) },
+  eq: JSON.parse(JSON.stringify(d.eq || { own: [], on: [null, null, null] })),
+  look: JSON.parse(JSON.stringify(d.look || { hair: 0, outfit: 0, hat: 0, own: [] })),
+  maps: Array.isArray(d.maps) ? [...d.maps] : ['field'],
+  mission: d.mission ? JSON.parse(JSON.stringify(d.mission)) : null,
+});
 
 function fileStore() {
   const file = process.env.DATA_FILE || path.join(__dirname, 'data.json');
@@ -13,8 +21,12 @@ function fileStore() {
   return {
     get: async k => data[k] || null,
     getByToken: async t => t ? Object.values(data).find(u => u.token === t) || null : null,
-    create: async u => { if (data[u.key]) throw new Error('exists'); data[u.key] = { ...u, coins: 0, rod: 0, inv: {}, dex: {}, eq: {}, token: u.token || null }; later(); },
-    save: async (k, d) => { if (data[k]) { Object.assign(data[k], { coins: d.coins, rod: d.rod, inv: d.inv, dex: d.dex, eq: d.eq }); later(); } },
+    create: async u => {
+      if (data[u.key]) throw new Error('exists');
+      data[u.key] = { ...u, coins: 0, rod: 0, inv: {}, dex: {}, eq: {}, look: { hair: 0, outfit: 0, hat: 0, own: [] }, maps: ['field'], mission: null, token: u.token || null };
+      later();
+    },
+    save: async (k, d) => { if (data[k]) { Object.assign(data[k], pack(d)); later(); } },
     setToken: async (k, token) => { if (data[k]) { data[k].token = token; later(); } },
     close: async () => { if (timer) { clearTimeout(timer); write(); } },
   };
@@ -38,10 +50,12 @@ function pgStore(url) {
     .then(() => pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS dex jsonb NOT NULL DEFAULT '{}'"))
     .then(() => pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS eq jsonb NOT NULL DEFAULT '{}'"))
     .then(() => pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS token text'))
+    .then(() => pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS look jsonb NOT NULL DEFAULT '{\"hair\":0,\"outfit\":0,\"hat\":0,\"own\":[]}'"))
+    .then(() => pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS maps jsonb NOT NULL DEFAULT '[\"field\"]'"))
+    .then(() => pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS mission jsonb'))
     .then(() => { use = 'pg'; console.log('DB: PostgreSQL 준비 완료'); })
     .catch(e => { use = 'file'; console.error('DB 초기화 실패, 파일 저장으로 전환:', e.message); try { pool.end(); } catch {} });
 
-  // 8초 안에 준비 안 되면 파일로 전환
   const gate = Promise.race([
     ready,
     new Promise(res => setTimeout(() => {
@@ -54,8 +68,19 @@ function pgStore(url) {
   return {
     get: async k => (await backend()) === 'pg' ? ((await pool.query('SELECT * FROM users WHERE key=$1', [k])).rows[0] || null) : fallback.get(k),
     getByToken: async t => (await backend()) === 'pg' ? (t ? ((await pool.query('SELECT * FROM users WHERE token=$1', [t])).rows[0] || null) : null) : fallback.getByToken(t),
-    create: async u => { if ((await backend()) === 'pg') await pool.query('INSERT INTO users(key,name,salt,hash,token) VALUES($1,$2,$3,$4,$5)', [u.key, u.name, u.salt, u.hash, u.token || null]); else await fallback.create(u); },
-    save: async (k, d) => { if ((await backend()) === 'pg') await pool.query('UPDATE users SET coins=$2, rod=$3, inv=$4, dex=$5, eq=$6, updated=now() WHERE key=$1', [k, d.coins, d.rod, JSON.stringify(d.inv), JSON.stringify(d.dex), JSON.stringify(d.eq)]); else await fallback.save(k, d); },
+    create: async u => {
+      if ((await backend()) === 'pg') {
+        await pool.query('INSERT INTO users(key,name,salt,hash,token,look,maps) VALUES($1,$2,$3,$4,$5,$6,$7)',
+          [u.key, u.name, u.salt, u.hash, u.token || null, JSON.stringify({ hair: 0, outfit: 0, hat: 0, own: [] }), JSON.stringify(['field'])]);
+      } else await fallback.create(u);
+    },
+    save: async (k, d) => {
+      if ((await backend()) === 'pg') {
+        const p = pack(d);
+        await pool.query('UPDATE users SET coins=$2, rod=$3, inv=$4, dex=$5, eq=$6, look=$7, maps=$8, mission=$9, updated=now() WHERE key=$1',
+          [k, p.coins, p.rod, JSON.stringify(p.inv), JSON.stringify(p.dex), JSON.stringify(p.eq), JSON.stringify(p.look), JSON.stringify(p.maps), p.mission ? JSON.stringify(p.mission) : null]);
+      } else await fallback.save(k, d);
+    },
     setToken: async (k, token) => { if ((await backend()) === 'pg') await pool.query('UPDATE users SET token=$2 WHERE key=$1', [k, token]); else await fallback.setToken(k, token); },
     close: async () => { await fallback.close(); if (use === 'pg') await pool.end().catch(() => {}); },
   };
@@ -67,7 +92,7 @@ module.exports = {
   get: k => track(impl.get(k)),
   getByToken: t => track(impl.getByToken(t)),
   create: u => track(impl.create(u)),
-  save: (k, d) => track(impl.save(k, { coins: d.coins, rod: d.rod, inv: { ...d.inv }, dex: { ...d.dex }, eq: JSON.parse(JSON.stringify(d.eq || {})) })),
+  save: (k, d) => track(impl.save(k, d)),
   setToken: (k, token) => track(impl.setToken(k, token)),
   close: async () => { await Promise.allSettled([...pending]); await impl.close(); },
 };
