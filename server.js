@@ -651,9 +651,18 @@ const sendMe = p => {
     t: 'me', coins: p.coins, rod: p.rod, inv: p.inv, dex: p.dex, eq: p.eq, look: p.look, maps: p.maps, mission: p.mission, shop: p.shop,
     dancing: Date.now() < (p.danceUntil || 0), danceLeft: Math.max(0, (p.danceUntil || 0) - Date.now()),
     catAff: p.shop.catAff | 0, catFollow: !!p.shop.catFollow,
-    stealAt: p.shop.stealAt | 0, stealCd: Math.max(0, STEAL_CD_MS - (Date.now() - (p.shop.stealAt | 0))),
+    stealAt: p.shop.stealAt | 0, stealCd: stealCdLeft(p),
   });
 };
+function stealCdLeft(p, now = Date.now()) {
+  p.shop = normShop(p.shop);
+  return Math.max(0, STEAL_CD_MS - (now - (p.shop.stealAt | 0)));
+}
+function stealCdLabel(ms) {
+  const m = Math.floor(ms / 60000), s = Math.ceil((ms % 60000) / 1000);
+  if (m <= 0) return `${s}초 후`;
+  return s ? `${m}분 ${s}초 후` : `${m}분 후`;
+}
 function stealFrom(p, targetId) {
   const room = p.ws && p.ws.room;
   if (!room) return;
@@ -661,26 +670,27 @@ function stealFrom(p, targetId) {
   const victim = room.players.get(tid);
   if (!victim || victim.id === p.id) return toast(p, '대상이 없어요', 1);
   if (Math.hypot(p.x - victim.x, p.y - victim.y) > STEAL_RANGE) return toast(p, '더 가까이 가야 해요', 1);
-  p.shop = normShop(p.shop);
   const now = Date.now();
-  const left = STEAL_CD_MS - (now - (p.shop.stealAt | 0));
-  if (left > 0) {
-    const m = Math.ceil(left / 60000);
-    return toast(p, `아직 못 해요 · ${m}분 후`, 1);
-  }
+  const left = stealCdLeft(p, now);
+  if (left > 0) return toast(p, `아직 못 해요 · ${stealCdLabel(left)}`, 1);
   const vCoins = normCoins(victim.coins);
   if (vCoins <= 0) return toast(p, `${victim.nick}님은 돈이 없어요`, 1);
-  // 랜덤 8~30% (최소 1, 최대 80)
-  const pct = 0.08 + Math.random() * 0.22;
-  const amount = Math.max(1, Math.min(80, Math.min(vCoins, Math.floor(vCoins * pct) || 1)));
+  // 랜덤 금액: 상대 보유금의 5%~35% 사이 임의값 (최소 1)
+  const lo = Math.max(1, Math.floor(vCoins * 0.05) || 1);
+  const hi = Math.max(lo, Math.min(vCoins, Math.floor(vCoins * 0.35) || 1));
+  const amount = lo + Math.floor(Math.random() * (hi - lo + 1));
   victim.coins = vCoins - amount;
   p.coins = normCoins(p.coins) + amount;
   p.shop.stealAt = now;
   victim.shop = normShop(victim.shop);
-  toast(p, `💰 ${victim.nick}에게서 ${amount}🪙 뺏음!`);
+  p.dirty = 1;
+  victim.dirty = 1;
+  toast(p, `💰 ${victim.nick}에게서 ${amount}🪙 뺏음! (10분 쿨타임)`);
   toast(victim, `😱 ${p.nick}이(가) ${amount}🪙 뺏어갔어요!`, 1);
   sendMe(p);
   sendMe(victim);
+  if (p.ws) { p.ws.data = packData(p); persist(p.ws); }
+  if (victim.ws) { victim.ws.data = packData(victim); persist(victim.ws); }
 }
 const blocked = (room, x, y) => {
   const c = room.map[Math.floor(y / T)]?.[Math.floor(x / T)];
@@ -1173,7 +1183,7 @@ function join(ws, room, color) {
     me: {
       coins: p.coins, rod: p.rod, inv: p.inv, dex: p.dex, eq: p.eq, look: p.look, maps: p.maps, mission: p.mission, shop: p.shop,
       catAff: p.shop.catAff | 0, catFollow: !!p.shop.catFollow,
-      stealAt: p.shop.stealAt | 0, stealCd: Math.max(0, STEAL_CD_MS - (Date.now() - (p.shop.stealAt | 0))),
+      stealAt: p.shop.stealAt | 0, stealCd: stealCdLeft(p),
     },
     players: [...room.players.values()].map(q => ({
       id: q.id, nick: q.nick, color: q.color, x: q.x, y: q.y, look: q.look, eq: { on: q.eq.on }, catFollow: !!(q.shop && q.shop.catFollow),

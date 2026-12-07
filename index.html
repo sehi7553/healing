@@ -49,7 +49,12 @@ input{width:100%;background:#fff;box-shadow:inset 0 2px 0 #0001}button{backgroun
 #chat{display:flex;gap:6px;pointer-events:auto}
 #chat input{flex:1;margin:0}
 #hud{position:fixed;top:8px;left:8px;background:#000a;color:#fff;padding:8px 12px;border-radius:10px;font-size:13px;line-height:1.5;z-index:4;border:2px solid #fff3;box-shadow:0 4px 0 #0005;max-width:calc(100vw - 180px)}
-#stat{position:fixed;top:8px;right:56px;background:linear-gradient(#fffaf0,var(--cream));border:3px solid var(--wood);color:var(--ink);padding:8px 12px;border-radius:10px;font-size:14px;font-weight:700;z-index:4;box-shadow:inset 0 2px 0 #fff,0 4px 0 #0003;max-width:min(46vw,220px)}
+#stat{position:fixed;top:8px;right:56px;background:linear-gradient(#fffaf0,var(--cream));border:3px solid var(--wood);color:var(--ink);padding:8px 10px 6px;border-radius:10px;font-size:14px;font-weight:700;z-index:4;box-shadow:inset 0 2px 0 #fff,0 4px 0 #0003;max-width:min(46vw,220px);display:flex;flex-direction:column;gap:4px;line-height:1.35}
+#stat .stat-main{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stat .stat-extra{display:none;font-size:12px;font-weight:600;color:#4e342e}
+#stat.open .stat-extra{display:block}
+#stat .stat-tog{margin:2px 0 0;padding:4px 0 2px;border:0;border-top:1px dashed #d7c29a;border-radius:0;background:transparent;box-shadow:none;font-size:11px;font-weight:800;color:#6d4c41;cursor:pointer;width:100%;text-align:center}
+#stat .stat-tog:active{transform:none;filter:none}
 #menuBtn{position:fixed;top:8px;right:8px;z-index:6;width:42px;height:42px;padding:0;margin:0;border-radius:12px;font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center;background:linear-gradient(#fffaf0,var(--cream));border:3px solid var(--wood);box-shadow:inset 0 2px 0 #fff,0 4px 0 #0003}
 #menu{display:none;position:fixed;top:56px;right:8px;z-index:6;min-width:148px;padding:8px;flex-direction:column;gap:6px;background:linear-gradient(#fffaf0,var(--cream));border:3px solid var(--wood);border-radius:14px;box-shadow:inset 0 2px 0 #fff,0 6px 0 #0003}
 #menu.open{display:flex}
@@ -153,7 +158,9 @@ html,body{height:100%;overflow:hidden}body{overscroll-behavior:none}body.touch{-
 body.touch #pad{display:block}body.touch #acts{display:flex}body.touch #chat{display:none}body.touch #hint{display:none}body.touch #cx{display:block}
 body.touch.chatting #chat{display:flex}body.touch.chatting #pad,body.touch.chatting #acts{display:none}
 body.touch #hud{max-width:calc(100vw - 200px);font-size:11px;padding:6px 8px;line-height:1.35}
-body.touch #stat{font-size:12px;padding:6px 8px;right:54px;max-width:min(42vw,180px)}
+body.touch #stat{font-size:12px;padding:6px 8px 4px;right:54px;max-width:min(42vw,180px)}
+body.touch #stat .stat-extra{font-size:11px}
+body.touch #stat .stat-tog{font-size:10px;padding:3px 0 1px}
 body.touch #menuBtn{width:40px;height:40px;font-size:20px;border-radius:11px}
 body.touch #menu{top:54px;min-width:160px}
 body.touch #menu button{padding:12px 14px;font-size:15px}
@@ -189,7 +196,7 @@ body.touch #minigame{bottom:calc(200px + env(safe-area-inset-bottom,0px))}
 <div id="game"><canvas id="c"></canvas>
 <div id="pad" oncontextmenu="return false"><span class="u">▲</span><span class="d">▼</span><span class="l">◀</span><span class="r">▶</span></div>
 <div id="acts"><button class="ab" style="background:#ab47bc" onclick="togChat()">💬</button><button class="ab" id="bFish" onclick="doFish()">🎣</button></div>
-<div id="hud"><div id="rn"></div><div id="hint"></div></div><div id="stat"></div>
+<div id="hud"><div id="rn"></div><div id="hint"></div></div><div id="stat"><div class="stat-main" id="statMain"></div><div class="stat-extra" id="statExtra"></div><button type="button" class="stat-tog" id="statTog" onclick="togStat(event)">더보기</button></div>
 <button id="menuBtn" type="button" aria-label="메뉴" onclick="togMenu(event)">☰</button>
 <div id="menu" role="menu">
  <button type="button" onclick="menuGo('bag')">🎒 가방</button>
@@ -246,7 +253,19 @@ function toast(t,bad){const d=document.createElement('div');d.textContent=t;if(b
 function eqTags(){return new Set(((st.eq&&st.eq.on)||[]).filter(Boolean).map(id=>(EQ.find(e=>e.id==id)||{}).tag))}
 function coinsOf(){const n=Number(st.coins);return Number.isFinite(n)?Math.max(0,Math.floor(n)):0}
 function syncRn(){const mid=MAPS.find(x=>x.id===mapId)||{};const n=Object.keys(pl).length;const mx=roomMax||'?';$('rn').textContent='🏡 '+roomName+' · '+(mid.emoji||'')+' '+(mid.n||'')+' · 👥 '+n+'/'+mx}
-function hud(){st.coins=coinsOf();const m=st.mission;const aff=st.catAff|0;const lucky=!!(st.catFollow&&aff>=100);$('stat').innerHTML=`🪙 ${st.coins} · 🎣 ${st.rod?RODS[st.rod].n:'없음'} ${[...eqTags()].map(t=>TG[t]?TG[t][1]:'').join('')}<br><small>🐱 ${aff}/100${st.catFollow?' · 동행':''}${lucky?' · 🍀낚시행운':''}</small>${m?`<br><small>📜 ${m.n} ${m.cur}/${m.need}${m.done?' ✅':''}</small>`:''}`}
+let statOpen=localStorage.statOpen==='1';
+function togStat(e){if(e){e.preventDefault();e.stopPropagation()}statOpen=!statOpen;localStorage.statOpen=statOpen?'1':'0';hud()}
+function hud(){
+ st.coins=coinsOf();
+ const m=st.mission,aff=st.catAff|0,lucky=!!(st.catFollow&&aff>=100);
+ const tags=[...eqTags()].map(t=>TG[t]?TG[t][1]:'').join('');
+ const box=$('stat'),main=$('statMain'),extra=$('statExtra'),tog=$('statTog');
+ if(!box||!main||!extra||!tog)return;
+ box.classList.toggle('open',!!statOpen);
+ main.textContent=`🪙 ${st.coins}`;
+ extra.innerHTML=`🎣 ${st.rod?esc(RODS[st.rod].n):'없음'}${tags?' '+tags:''}<br>🐱 ${aff}/100${st.catFollow?' · 동행':''}${lucky?' · 🍀낚시행운':''}${m?`<br>📜 ${esc(m.n)} ${m.cur}/${m.need}${m.done?' ✅':''}`:''}`;
+ tog.textContent=statOpen?'접기':'더보기';
+}
 function showDiscover(m){
  const box=$('discover');box.style.display='block';
  let img='';
@@ -453,6 +472,7 @@ function reelAttempt(){if(!mini||!mini.active)return;const cur=parseFloat($('mgc
 function doFish(){if(mini&&mini.active)reelAttempt();else tx({t:'cast'})}
 function stealLeftMs(){const last=st.stealAt|0;return Math.max(0,STEAL_CD_MS-(Date.now()-last))}
 function stealReady(){return stealLeftMs()<=0}
+function stealCdText(){const ms=stealLeftMs();if(ms<=0)return'';const m=Math.floor(ms/60000),s=Math.ceil((ms%60000)/1000);return m<=0?`${s}초 후`:(s?`${m}분 ${s}초 후`:`${m}분 후`)}
 function nearestOther(){
   const m=pl[me];if(!m)return null;
   let best=null,bd=STEAL_RANGE;
@@ -466,7 +486,7 @@ function nearestOther(){
 function doSteal(){
   const o=nearestOther();
   if(!o){toast('근처에 사람이 없어요',1);syncFishBtn();return}
-  if(!stealReady()){toast(`아직 못 해요 · ${Math.ceil(stealLeftMs()/60000)}분 후`,1);return}
+  if(!stealReady()){toast(`아직 못 해요 · ${stealCdText()}`,1);return}
   tx({t:'steal',id:o.id});
 }
 function doFishOrSteal(){
@@ -481,7 +501,7 @@ function syncFishBtn(){
   if(o&&ready){
     btn.textContent='💰';btn.classList.add('steal');btn.onclick=doSteal;
   }else if(o){
-    btn.textContent='⏳';btn.classList.add('steal-cd');btn.onclick=()=>toast(`아직 못 해요 · ${Math.ceil(stealLeftMs()/60000)}분 후`,1);
+    btn.textContent='⏳';btn.classList.add('steal-cd');btn.onclick=()=>toast(`아직 못 해요 · ${stealCdText()}`,1);
   }else{
     btn.textContent='🎣';btn.onclick=doFish;
   }
