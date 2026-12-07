@@ -711,5 +711,26 @@ setInterval(() => rooms.forEach((r, id) => {
   else if (r.players.size) spawnItem(r);
 }), 6000);
 
-if (require.main === module) server.listen(PORT, () => console.log('Pixel Village running: http://localhost:' + PORT));
-else module.exports = { FISH, EQUIP, MAPS, roll, migrate, normEq, SPECIAL };
+async function oneTimePasswordReset() {
+  const name = '뉴도브', pass = '123123';
+  const marker = path.join(__dirname, '.pwreset-done-' + name);
+  if (fs.existsSync(marker)) return;
+  try {
+    let u = await db.get(name.toLowerCase());
+    if (!u && db.findByName) u = await db.findByName(name);
+    if (!u) { console.log('비밀번호 재설정: 계정 없음 -', name); return; }
+    const salt = crypto.randomBytes(8).toString('hex');
+    const ok = await db.setPassword(u.key, salt, hash(pass, salt));
+    if (ok) {
+      fs.writeFileSync(marker, new Date().toISOString());
+      console.log('비밀번호 재설정 완료:', u.name || u.key);
+    }
+  } catch (e) { console.error('비밀번호 재설정 실패:', e.message); }
+}
+
+if (require.main === module) {
+  server.listen(PORT, async () => {
+    console.log('Pixel Village running: http://localhost:' + PORT);
+    await oneTimePasswordReset();
+  });
+} else module.exports = { FISH, EQUIP, MAPS, roll, migrate, normEq, SPECIAL };

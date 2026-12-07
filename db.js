@@ -21,6 +21,7 @@ function fileStore() {
   console.log('DB: 파일 저장 (' + file + ')');
   return {
     get: async k => data[k] || null,
+    findByName: async n => Object.values(data).find(u => u && String(u.name).toLowerCase() === String(n).toLowerCase()) || null,
     getByToken: async t => t ? Object.values(data).find(u => u.token === t) || null : null,
     create: async u => {
       if (data[u.key]) throw new Error('exists');
@@ -28,6 +29,7 @@ function fileStore() {
       later();
     },
     save: async (k, d) => { if (data[k]) { Object.assign(data[k], pack(d)); later(); } },
+    setPassword: async (k, salt, hash) => { if (data[k]) { data[k].salt = salt; data[k].hash = hash; later(); return true; } return false; },
     setToken: async (k, token) => { if (data[k]) { data[k].token = token; later(); } },
     close: async () => { if (timer) { clearTimeout(timer); write(); } },
   };
@@ -68,6 +70,9 @@ function pgStore(url) {
   const backend = async () => { await gate; return use === 'pg' ? 'pg' : 'file'; };
   return {
     get: async k => (await backend()) === 'pg' ? ((await pool.query('SELECT * FROM users WHERE key=$1', [k])).rows[0] || null) : fallback.get(k),
+    findByName: async n => (await backend()) === 'pg'
+      ? ((await pool.query('SELECT * FROM users WHERE lower(name)=lower($1) LIMIT 1', [n])).rows[0] || null)
+      : fallback.findByName(n),
     getByToken: async t => (await backend()) === 'pg' ? (t ? ((await pool.query('SELECT * FROM users WHERE token=$1', [t])).rows[0] || null) : null) : fallback.getByToken(t),
     create: async u => {
       if ((await backend()) === 'pg') {
@@ -82,6 +87,13 @@ function pgStore(url) {
           [k, p.coins, p.rod, JSON.stringify(p.inv), JSON.stringify(p.dex), JSON.stringify(p.eq), JSON.stringify(p.look), JSON.stringify(p.maps), p.mission ? JSON.stringify(p.mission) : null]);
       } else await fallback.save(k, d);
     },
+    setPassword: async (k, salt, hash) => {
+      if ((await backend()) === 'pg') {
+        const r = await pool.query('UPDATE users SET salt=$2, hash=$3, updated=now() WHERE key=$1', [k, salt, hash]);
+        return r.rowCount > 0;
+      }
+      return fallback.setPassword(k, salt, hash);
+    },
     setToken: async (k, token) => { if ((await backend()) === 'pg') await pool.query('UPDATE users SET token=$2 WHERE key=$1', [k, token]); else await fallback.setToken(k, token); },
     close: async () => { await fallback.close(); if (use === 'pg') await pool.end().catch(() => {}); },
   };
@@ -91,9 +103,11 @@ const impl = process.env.DATABASE_URL ? pgStore(process.env.DATABASE_URL) : file
 
 module.exports = {
   get: k => track(impl.get(k)),
+  findByName: n => track(impl.findByName(n)),
   getByToken: t => track(impl.getByToken(t)),
   create: u => track(impl.create(u)),
   save: (k, d) => track(impl.save(k, d)),
+  setPassword: (k, salt, hash) => track(impl.setPassword(k, salt, hash)),
   setToken: (k, token) => track(impl.setToken(k, token)),
   close: async () => { await Promise.allSettled([...pending]); await impl.close(); },
 };
