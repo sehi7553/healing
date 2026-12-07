@@ -50,8 +50,9 @@ input{width:100%;background:#fff;box-shadow:inset 0 2px 0 #0001}button{backgroun
 #menu{display:none;position:fixed;top:56px;right:8px;z-index:6;min-width:148px;padding:8px;flex-direction:column;gap:6px;background:linear-gradient(#fffaf0,var(--cream));border:3px solid var(--wood);border-radius:14px;box-shadow:inset 0 2px 0 #fff,0 6px 0 #0003}
 #menu.open{display:flex}
 #menu button{margin:0;padding:10px 12px;text-align:left;font-size:14px;border-radius:10px}
-#panel,#dex,#discover,#npcbox,#minigame{display:none;position:fixed;z-index:7}
-#panel,#dex,#discover,#npcbox{top:50%;left:50%;transform:translate(-50%,-50%);width:min(380px,92vw);max-height:84vh;overflow:hidden;display:none;flex-direction:column;background:linear-gradient(#fffaf0,var(--cream));border:4px solid var(--wood);border-radius:14px;padding:0;box-shadow:inset 0 3px 0 #fff,0 8px 0 #0005}
+#panel,#dex,#discover,#npcbox,#minigame{display:none;position:fixed}
+#panel,#dex,#discover,#npcbox{top:50%;left:50%;transform:translate(-50%,-50%);width:min(380px,92vw);max-height:84vh;overflow:hidden;display:none;flex-direction:column;background:linear-gradient(#fffaf0,var(--cream));border:4px solid var(--wood);border-radius:14px;padding:0;box-shadow:inset 0 3px 0 #fff,0 8px 0 #0005;z-index:40}
+#modalShade{display:none;position:fixed;inset:0;background:#0006;z-index:35;pointer-events:auto}
 #dex{width:min(560px,96vw)}
 .modal-head{position:relative;flex:0 0 auto;padding:14px 40px 10px 14px;border-bottom:2px solid #e0d2b0;background:linear-gradient(#fffaf0,#fff3d6)}
 .modal-head h2{margin:0;text-align:center;text-shadow:0 2px 0 #fff}
@@ -66,13 +67,13 @@ input{width:100%;background:#fff;box-shadow:inset 0 2px 0 #0001}button{backgroun
 .look-stage .meta{flex:1;font-size:13px;line-height:1.45}.look-stage b{font-size:15px}
 .look-row{cursor:pointer}.look-row:hover{background:#eefaf2}.look-row.on{background:#dff3e4}
 .look-thumb{width:40px;height:48px;image-rendering:pixelated;border-radius:6px;background:linear-gradient(#b2dfdb,#a5d6a7);border:1px solid #b7d7c6;flex:0 0 auto}
-#toast{position:fixed;top:64px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;z-index:8;width:min(92vw,420px)}
+#toast{position:fixed;top:64px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;z-index:12;width:min(92vw,420px)}
 #toast div{background:linear-gradient(#fffaf0,var(--cream));border:3px solid var(--wood);border-radius:20px;padding:8px 16px;font-weight:700;font-size:14px;line-height:1.35;text-align:center;color:var(--ink);box-shadow:inset 0 2px 0 #fff,0 4px 0 #0003;animation:f 3.2s forwards}#toast .bad{background:#ffe0e0;border-color:#c62828;color:#b71c1c}
 @keyframes f{0%{opacity:0;transform:translateY(-8px)}10%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
 .tabs{display:flex;gap:4px;margin:8px 0;flex-wrap:wrap}.tabs button{flex:1;padding:6px 2px;background:linear-gradient(#efe3c4,#e0d2b0);font-size:12px;margin:0;min-width:70px}.tabs button.on{background:linear-gradient(#a5d66a,var(--ok))}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}.card{background:#fff;border:3px solid #d7c29a;border-radius:12px;padding:8px;text-align:center;font-size:13px;box-shadow:inset 0 2px 0 #fff,0 3px 0 #0001}.card img{width:84px;height:52px;object-fit:contain;image-rendering:pixelated;image-rendering:crisp-edges;background:#0001;border-radius:6px}.card.no{background:#ece6d4;color:#8a7f66}
 .bar{height:10px;background:#e0d2b0;border-radius:5px;overflow:hidden;box-shadow:inset 0 2px 0 #0002}.bar i{display:block;height:100%;background:linear-gradient(#a5d66a,var(--ok))}
-#minigame{display:none;left:50%;bottom:120px;transform:translateX(-50%);width:min(360px,90vw);background:#000c;border:3px solid #fff;border-radius:14px;padding:12px;color:#fff;text-align:center;z-index:9;box-shadow:0 6px 0 #0005}
+#minigame{display:none;left:50%;bottom:120px;transform:translateX(-50%);width:min(360px,90vw);background:#000c;border:3px solid #fff;border-radius:14px;padding:12px;color:#fff;text-align:center;z-index:20;box-shadow:0 6px 0 #0005}
 #mgbar{position:relative;height:28px;background:#333;border-radius:8px;overflow:hidden;margin:10px 0;border:2px solid #666}
 #mgzone{position:absolute;top:0;bottom:0;background:linear-gradient(#8bc34a,#558b2f);opacity:.9}
 #mgcursor{position:absolute;top:-2px;bottom:-2px;width:4px;background:#fff;box-shadow:0 0 6px #fff;border-radius:2px}
@@ -101,7 +102,7 @@ body.touch #menu{top:54px;min-width:160px}
 body.touch #menu button{padding:12px 14px;font-size:15px}
 body.touch #toast{top:60px}
 body.touch #chatwrap{left:50%;right:auto;bottom:calc(210px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(72vw,260px);max-width:260px;z-index:3}
-body.touch.chatting #chatwrap{left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:none;width:auto;max-width:none;z-index:9}
+body.touch.chatting #chatwrap{left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:none;width:auto;max-width:none;z-index:15}
 body.touch #chatlog{max-height:78px;background:#0007;border-radius:10px;padding:5px 8px}
 body.touch #minigame{bottom:calc(200px + env(safe-area-inset-bottom,0px))}
 .mapchip{display:inline-block;padding:4px 8px;margin:2px;border-radius:8px;border:2px solid var(--wood);background:#fff;font-size:12px}.mapchip.lock{opacity:.45}.mapchip.on{background:var(--ok)}
@@ -140,6 +141,7 @@ body.touch #minigame{bottom:calc(200px + env(safe-area-inset-bottom,0px))}
  <button type="button" onclick="menuGo('leave')" style="background:linear-gradient(#ef9a9a,#e57373)">🚪 나가기</button>
 </div>
 <div id="toast"></div>
+<div id="modalShade" onclick="closeModals()"></div>
 <div id="panel"></div><div id="dex"></div>
 <div id="discover"></div><div id="npcbox"></div>
 <div id="minigame"><b>입질! 초록 구간에서 클릭!</b><div id="mgbar"><div id="mgzone"></div><div id="mgcursor"></div></div><small>F / 낚시 버튼 / 클릭</small></div>
@@ -174,6 +176,9 @@ function closeMenu(){const m=$('menu');if(m)m.classList.remove('open')}
 function togMenu(e){if(e)e.stopPropagation();$('menu').classList.toggle('open')}
 function menuGo(act){closeMenu();if(act==='bag')togBag();else if(act==='dex')togDex();else if(act==='maps')togMaps();else if(act==='leave')leave()}
 document.addEventListener('pointerdown',e=>{const m=$('menu'),b=$('menuBtn');if(!m||!m.classList.contains('open'))return;if(m.contains(e.target)||(b&&b.contains(e.target)))return;closeMenu()},{passive:true})
+function modalOpen(){return !!(panel||dexOpen||($('npcbox')&&$('npcbox').style.display==='block')||($('discover')&&$('discover').style.display==='block'))}
+function syncModalShade(){const s=$('modalShade');if(s)s.style.display=modalOpen()?'block':'none'}
+function closeModals(){panel=0;dexOpen=0;if($('discover'))$('discover').style.display='none';if($('npcbox'))$('npcbox').style.display='none';renderPanel();renderDex();syncModalShade()}
 function showChatLog(){const box=$('chatlog');if(!box||!chatLog.length)return;box.classList.remove('hide');clearTimeout(chatHideTimer);chatHideTimer=setTimeout(()=>{box.classList.add('hide')},6500)}
 function pushChat(nick,text,mine){chatLog.push({nick,text,mine:!!mine,t:Date.now()});if(chatLog.length>40)chatLog.shift();renderChatLog();showChatLog()}
 function renderChatLog(){const box=$('chatlog');if(!box)return;box.innerHTML=chatLog.map(c=>`<div class="cl${c.mine?' me':''}"><b>${esc(c.nick)}</b>${esc(c.text)}</div>`).join('');box.scrollTop=box.scrollHeight;if(!chatLog.length)box.classList.add('hide')}
@@ -186,7 +191,8 @@ function showDiscover(m){
  const box=$('discover');box.style.display='block';
  let img='';
  if(m.kind==='fish'){const f=fById(m.id)||{n:m.name,c:m.c,shape:m.shape,t:m.tier};img=`<img src="${icon(f)}" style="width:120px;height:72px">`}
- box.innerHTML=`<h2>${m.kind==='fish'?'📖 신규 도감!':m.kind==='look'?'👗 새 코스튬!':'🎁 새 아이템!'}</h2><div class="hero">${img}<div style="font-size:20px;font-weight:800;margin-top:8px">${esc(m.name||'')}</div>${m.tier?`<div style="color:${TC[m.tier]}">${TN[m.tier]}</div>`:''}</div><button style="width:100%" onclick="$('discover').style.display='none'">확인</button>`;
+ box.innerHTML=`<h2>${m.kind==='fish'?'📖 신규 도감!':m.kind==='look'?'👗 새 코스튬!':'🎁 새 아이템!'}</h2><div class="hero">${img}<div style="font-size:20px;font-weight:800;margin-top:8px">${esc(m.name||'')}</div>${m.tier?`<div style="color:${TC[m.tier]}">${TN[m.tier]}</div>`:''}</div><button style="width:100%" onclick="$('discover').style.display='none';syncModalShade()">확인</button>`;
+ syncModalShade();
 }
 function on(m){
  if(m.t=='rooms'){$('rooms').innerHTML=m.rooms.length?'':'<i>열린 서버가 없어요. 만들어 보세요!</i>';m.rooms.forEach(r=>{const wrap=document.createElement('div');const d=document.createElement('div');d.className='room';
@@ -210,7 +216,7 @@ function on(m){
  else if(m.t=='big')toast(`🎉 ${m.nick}님이 [${TN[m.tier]}] ${m.fish}을(를) 낚았어요!`);
  else if(m.t=='unlock'){unlocked=st.maps||unlocked;toast(m.name?`🗺️ ${m.name} 해금!`:'새 맵 해금!');renderMapPick()}
  else if(m.t=='discover')showDiscover(m);
- else if(m.t=='npc'){const b=$('npcbox');b.style.display='block';b.innerHTML=`<h2>🎀 세히</h2><div class="box">${esc(m.text||'')}</div>${m.mission?`<div class="bar"><i style="width:${(m.mission.cur/m.mission.need)*100}%"></i></div><small>${m.mission.cur}/${m.mission.need}</small>`:''}<div class="row" style="margin-top:8px"><button style="flex:1" onclick="$('npcbox').style.display='none'">닫기</button>${st.mission&&!st.mission.done?`<button style="flex:1;background:#ef9a9a" onclick="tx({t:'npc',act:'skip'});$('npcbox').style.display='none'">포기</button>`:''}</div>`}
+ else if(m.t=='npc'){const b=$('npcbox');b.style.display='block';b.innerHTML=`<h2>🎀 세히</h2><div class="box">${esc(m.text||'')}</div>${m.mission?`<div class="bar"><i style="width:${(m.mission.cur/m.mission.need)*100}%"></i></div><small>${m.mission.cur}/${m.mission.need}</small>`:''}<div class="row" style="margin-top:8px"><button style="flex:1" onclick="$('npcbox').style.display='none';syncModalShade()">닫기</button>${st.mission&&!st.mission.done?`<button style="flex:1;background:#ef9a9a" onclick="tx({t:'npc',act:'skip'});$('npcbox').style.display='none';syncModalShade()">포기</button>`:''}</div>`;syncModalShade()}
  else if(m.t=='fish'){const s=m.s;
   if(s=='cast'){stopMini();toast('찌를 던졌어요… 기다려 보세요 🌊')}
   else if(s=='bite')startMini(m);
@@ -304,10 +310,10 @@ function fishDraw(c,x,y,col,shape,sc,name){
 }
 const WN={p:'🪷 연못',r:'🏞️ 강',s:'🌊 바다',x:'⭐ 특별'};
 const dexList=w=>{const mid=mapId;return FISH.filter(f=>f.map===mid&&(w=='x'?f.sp:f.w==w&&!f.sp))};
-function togBag(){panel=!panel;if(panel)dexOpen=0;$('discover').style.display='none';renderPanel();renderDex()}
-function togDex(){dexOpen=!dexOpen;if(dexOpen)panel=0;renderPanel();renderDex()}
-function togMaps(){panel=1;bagTab=3;dexOpen=0;renderPanel();renderDex()}
-function renderDex(){const d=$('dex');if(!dexOpen){d.style.display='none';return}d.style.display='flex';
+function togBag(){panel=!panel;if(panel)dexOpen=0;$('discover').style.display='none';renderPanel();renderDex();syncModalShade()}
+function togDex(){dexOpen=!dexOpen;if(dexOpen)panel=0;renderPanel();renderDex();syncModalShade()}
+function togMaps(){panel=1;bagTab=3;dexOpen=0;renderPanel();renderDex();syncModalShade()}
+function renderDex(){const d=$('dex');if(!dexOpen){d.style.display='none';syncModalShade();return}d.style.display='flex';
  const dex=st.dex||{},pool=FISH.filter(f=>f.map===mapId),got=pool.filter(f=>dex[f.id]).length;
  let head=`<div class="modal-head"><button class="modal-x" onclick="togDex()" aria-label="닫기">✕</button><h2>📖 도감 · ${(MAPS.find(x=>x.id===mapId)||{}).n||''}</h2><div style="text-align:center;font-size:13px;margin-top:6px">발견 <b>${got}/${pool.length}</b></div><div class="bar" style="margin:6px 0"><i style="width:${pool.length?got/pool.length*100:0}%"></i></div><div class="tabs" style="margin:6px 0 0">`;
  for(const w of ['p','r','s','x']){const l=dexList(w);if(!l.length)continue;const n=l.filter(f=>dex[f.id]).length;head+=`<button class="${w==dexTab?'on':''}" onclick="dexTab='${w}';renderDex()">${WN[w]} ${n}/${l.length}</button>`}
@@ -315,9 +321,9 @@ function renderDex(){const d=$('dex');if(!dexOpen){d.style.display='none';return
  const body='<div class="modal-body"><div class="grid">'+dexList(dexTab).map(f=>{const c=dex[f.id];
   return c?`<div class="card" style="border-color:${f.sp?'#ffb300':TC[f.t]}"><img src="${icon(f)}"><br><b>${f.n}</b><br><span style="color:${TC[f.t]}">${TN[f.t]}</span> · ${f.pr}🪙</div>`
   :`<div class="card no"><img src="${icon(f,1)}"><br><b>???</b></div>`}).join('')+'</div></div>';
- d.innerHTML=head+body}
+ d.innerHTML=head+body;syncModalShade()}
 const SLOTN=['🪱 미끼','🎈 찌','🧢 장신구'];
-function renderPanel(){const p=$('panel');if(!panel){p.style.display='none';return}p.style.display='flex';
+function renderPanel(){const p=$('panel');if(!panel){p.style.display='none';syncModalShade();return}p.style.display='flex';
  const own=(st.eq&&st.eq.own)||[],on=(st.eq&&st.eq.on)||[],lk=st.look||{hair:0,outfit:0,hat:0,own:[]};
  let head=`<div class="modal-head"><button class="modal-x" onclick="panel=0;renderPanel()" aria-label="닫기">✕</button><h2>${near?'🏪 픽셀 상점':'🎒 가방'}</h2><div style="text-align:center;margin-top:6px">🪙 <b>${coinsOf()}</b> · 🎣 ${st.rod?RODS[st.rod].n:'없음'}</div>`;
  head+=`<div class="tabs" style="margin:8px 0 0"><button class="${bagTab==0?'on':''}" onclick="bagTab=0;renderPanel()">🐟 물고기</button><button class="${bagTab==1?'on':''}" onclick="bagTab=1;renderPanel()">🧰 장비</button><button class="${bagTab==2?'on':''}" onclick="bagTab=2;renderPanel()">👗 꾸미기</button><button class="${bagTab==3?'on':''}" onclick="bagTab=3;renderPanel()">🗺️ 맵</button></div></div>`;
@@ -350,7 +356,7 @@ function renderPanel(){const p=$('panel');if(!panel){p.style.display='none';retu
   (MAPS||[]).forEach(m=>{const ok=unlocked.includes(m.id),pool=FISH.filter(f=>f.map==m.id&&!f.sp),got=pool.filter(f=>st.dex[f.id]).length;
    body+=`<div class="fr">${m.emoji} ${m.n}${ok?'':' 🔒'}<small>${got}/${pool.length}</small>${ok?`<button onclick="tx({t:'warp',mapId:'${m.id}'});panel=0;renderPanel()">이동</button>`:''}</div>`});
  }
- body+='</div>';p.innerHTML=head+body}
+ body+='</div>';p.innerHTML=head+body;syncModalShade()}
 function startMini(m){mini={zone:m.zone||48,speed:m.speed||0.8,t0:performance.now(),active:1};$('minigame').style.display='block';const z=$('mgzone');z.style.width=mini.zone+'%';z.style.left=((100-mini.zone)/2)+'%'}
 function stopMini(){mini=null;$('minigame').style.display='none'}
 function reelAttempt(){if(!mini||!mini.active)return;const cur=parseFloat($('mgcursor').style.left)||0;const pad=4;const z0=(100-mini.zone)/2-pad,z1=(100-mini.zone)/2+mini.zone+pad;const hit=cur>=z0&&cur<=z1;mini.active=0;tx({t:'reel',hit:!!hit});stopMini()}
@@ -360,8 +366,8 @@ addEventListener('keydown',e=>{if(mode!='game')return;if(e.target==$('ct')){if(e
  const k=e.key.toLowerCase();if(k=='enter'){$('ct').focus();e.preventDefault();return}
  if(k=='f'||k==' '){doFish();e.preventDefault();return}
  if(k=='i'){togBag();return}if(k=='c'){togDex();return}if(k=='m'){togMaps();return}
- if(k=='e'){if(nearNpc)talkSehi();else if(near){panel=1;dexOpen=0;renderPanel();renderDex()}return}
- if(k=='escape'){closeMenu();panel=0;dexOpen=0;$('discover').style.display='none';$('npcbox').style.display='none';renderPanel();renderDex();return}
+ if(k=='e'){if(nearNpc)talkSehi();else if(near){panel=1;dexOpen=0;renderPanel();renderDex();syncModalShade()}return}
+ if(k=='escape'){closeMenu();closeModals();return}
  if('1234'.includes(k))tx({t:'emote',e:+k-1});keys[k]=1;sendIn()});
 addEventListener('keyup',e=>{delete keys[e.key.toLowerCase()];sendIn()});
 $('minigame').addEventListener('pointerdown',e=>{e.preventDefault();reelAttempt()});
@@ -370,7 +376,7 @@ if(matchMedia('(pointer:coarse)').matches||'ontouchstart' in window)document.bod
 function sendChat(){const v=$('ct').value.trim();if(v)tx({t:'chat',text:v});$('ct').value='';$('ct').blur();document.body.classList.remove('chatting')}
 function togChat(){const on=document.body.classList.toggle('chatting');if(on){$('ct').focus();if(chatLog.length)showChatLog()}else $('ct').blur()}
 $('ct').addEventListener('focus',()=>{if(chatLog.length)showChatLog()})
-function openShop(){if(!near)return;panel=1;dexOpen=0;renderPanel();renderDex()}
+function openShop(){if(!near)return;panel=1;dexOpen=0;renderPanel();renderDex();syncModalShade()}
 function rodIcon(idx){
   const i=Math.max(0,idx|0),key='rod:'+i+':v1';if(icons[key])return icons[key];
   const c=document.createElement('canvas');c.width=48;c.height=48;const g=c.getContext('2d');g.imageSmoothingEnabled=false;
@@ -558,7 +564,7 @@ function frame(t){requestAnimationFrame(frame);if(mode!='game'||!pl[me])return;
  const n=Math.hypot(m.x-20.5*T,m.y-13*T)<48;if(n!=near){near=n;if(panel)renderPanel()}
  const ns=Math.hypot(m.x-sehi.x,m.y-sehi.y)<48;if(ns!=nearNpc)nearNpc=ns;
  $('hint').textContent=document.body.classList.contains('touch')
-  ?((nearNpc?'세히 탭 · ':'')+(near?'상점 탭 · ':'')+'낚시/채팅 버튼')
+  ?((nearNpc||near)?'▼ 표시를 탭 · ':'')+'낚시/채팅 버튼'
   :((nearNpc?'E 세히 · ':'')+(near?'E 상점 · ':'')+'F 낚시 · I 가방 · C 도감 · M 맵');
  const ox=Math.round(W/2-cam.x*S),oy=Math.round(H/2-cam.y*S),gw=W/S,gh=H/S;
  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);g.imageSmoothingEnabled=false;g.setTransform(S,0,0,S,ox,oy);
@@ -569,8 +575,11 @@ function frame(t){requestAnimationFrame(frame);if(mode!='game'||!pl[me])return;
  g.setTransform(1,0,0,1,0,0);
  const hr=new Date().getHours();if(hr>=19||hr<5){g.fillStyle='rgba(20,20,80,.35)';g.fillRect(0,0,W,H)}else if(hr>=17){g.fillStyle='rgba(255,140,60,.15)';g.fillRect(0,0,W,H)}
  g.imageSmoothingEnabled=true;
- label(near?'상점 · 탭':'상점',ox+(19*T+24)*S,oy+(10*T+19)*S,{size:13,bold:1,fc:near?'#ffe082':'#fff8e1'});
- label(nearNpc?'세히 · 탭':'세히',ox+sehi.x*S,oy+(sehi.y+16)*S,{size:12,bold:1,fc:nearNpc?'#ff80ab':'#f8bbd0'});
+ label('상점',ox+(19*T+24)*S,oy+(10*T+19)*S,{size:13,bold:1,fc:'#fff8e1'});
+ label('세히',ox+sehi.x*S,oy+(sehi.y+16)*S,{size:12,bold:1,fc:'#f8bbd0'});
+ const bob=Math.sin(t/180)*3;
+ if(near)label('▼',ox+(19*T+24)*S,oy+(10*T-2)*S+bob,{size:20,bold:1,fc:'#ffe082',sc:'#000',lw:4});
+ if(nearNpc)label('▼',ox+sehi.x*S,oy+(sehi.y-24)*S+bob,{size:20,bold:1,fc:'#ff80ab',sc:'#000',lw:4});
  sorted.forEach(p=>{const sx=ox+p.x*S,sy=oy+p.y*S;label(p.nick,sx,sy+18,{size:13,bold:1});
   if(p.say&&Date.now()-p.say.t<5000){const txt=p.say.text.slice(0,20);g.font='13px '+FONT;const tw=Math.min(220,g.measureText(txt).width+16),bx=sx-tw/2,by=sy-42;g.fillStyle='#fff';g.strokeStyle='#8d6e47';g.lineWidth=2;g.beginPath();if(g.roundRect)g.roundRect(bx,by,tw,22,6);else g.rect(bx,by,tw,22);g.fill();g.stroke();label(txt,sx,sy-31,{size:13,fc:'#3b2f1e',stroke:false})}
   if(p.em&&Date.now()-p.em.t<2500)label(p.em.e,sx,sy-20,{size:22,stroke:false});
