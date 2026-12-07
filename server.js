@@ -215,14 +215,40 @@ const EQUIP = [
 const EQ_BY_ID = Object.fromEntries(EQUIP.map(e => [e.id, e]));
 
 const LOOK_HAIR = [
-  { n: '기본 머리', price: 0 }, { n: '단발', price: 40 }, { n: '포니테일', price: 60 }, { n: '곱슬', price: 80 }, { n: '모자머리', price: 100 },
+  { n: '기본 머리', price: 0, c: '#5d4037' },
+  { n: '단발', price: 60, c: '#3e2723' },
+  { n: '포니테일', price: 90, c: '#6d4c41' },
+  { n: '곱슬', price: 110, c: '#8d6e63' },
+  { n: '롱헤어', price: 140, c: '#4e342e' },
+  { n: '투블럭', price: 160, c: '#212121' },
+  { n: '땋은머리', price: 180, c: '#5d4037' },
+  { n: '히메컷', price: 200, c: '#ffcc80' },
+  { n: '숏컷', price: 120, c: '#90caf9' },
+  { n: '양갈래', price: 220, c: '#ef9a9a' },
 ];
 const LOOK_OUTFIT = [
-  { n: '기본 옷', price: 0, c: null }, { n: '줄무늬', price: 50, c: '#fff59d' }, { n: '후드', price: 70, c: '#81d4fa' },
-  { n: '멜빵', price: 90, c: '#a5d6a7' }, { n: '정장', price: 120, c: '#ce93d8' },
+  { n: '기본 옷', price: 0, c: null },
+  { n: '줄무늬', price: 80, c: '#fff59d' },
+  { n: '후드', price: 120, c: '#81d4fa' },
+  { n: '멜빵', price: 150, c: '#a5d6a7' },
+  { n: '정장', price: 220, c: '#7e57c2' },
+  { n: '체크셔츠', price: 180, c: '#ef9a9a' },
+  { n: '세일러복', price: 240, c: '#e3f2fd' },
+  { n: '카우보이', price: 260, c: '#8d6e63' },
+  { n: '한복', price: 320, c: '#e53935' },
+  { n: '우주복', price: 400, c: '#eceff1' },
 ];
 const LOOK_HAT = [
-  { n: '모자 없음', price: 0 }, { n: '베레모', price: 55 }, { n: '야구모자', price: 65 }, { n: '왕관', price: 200 }, { n: '프로펠러', price: 90 },
+  { n: '모자 없음', price: 0, c: null },
+  { n: '베레모', price: 80, c: '#8d6e47' },
+  { n: '야구모자', price: 100, c: '#1565c0' },
+  { n: '왕관', price: 350, c: '#ffd54f' },
+  { n: '프로펠러', price: 140, c: '#ef5350' },
+  { n: '삿갓', price: 160, c: '#c0a16b' },
+  { n: '리본', price: 180, c: '#f48fb1' },
+  { n: '헤드폰', price: 220, c: '#37474f' },
+  { n: '선글라스', price: 200, c: '#212121' },
+  { n: '꽃핀', price: 240, c: '#ff7043' },
 ];
 const LOOK = { hair: LOOK_HAIR, outfit: LOOK_OUTFIT, hat: LOOK_HAT };
 
