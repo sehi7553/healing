@@ -36,7 +36,14 @@ input{width:100%;background:#fff;box-shadow:inset 0 2px 0 #0001}button{backgroun
 .lobby-note{font-size:12px;text-align:center;color:#4d7164;margin:8px 0 0}
 #lobby.playing{justify-content:flex-start;padding-top:24px}
 #game{display:none;position:fixed;inset:0}canvas{width:100%;height:100%;display:block}
-#chat{position:fixed;left:8px;right:8px;bottom:8px;display:flex;gap:6px;max-width:500px;z-index:5}
+#chatwrap{position:fixed;left:8px;right:8px;bottom:8px;max-width:500px;z-index:5;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+#chatlog{max-height:140px;overflow:auto;display:flex;flex-direction:column;gap:3px;padding:6px 8px;background:#0008;border:2px solid #fff3;border-radius:12px;pointer-events:auto;-webkit-overflow-scrolling:touch}
+#chatlog:empty{display:none}
+#chatlog .cl{font-size:13px;line-height:1.35;color:#fff;text-shadow:0 1px 2px #000a;word-break:break-word}
+#chatlog .cl b{color:#ffe082;font-weight:700;margin-right:4px}
+#chatlog .cl.me b{color:#a5d6a7}
+#chat{display:flex;gap:6px;pointer-events:auto}
+#chat input{flex:1;margin:0}
 #hud{position:fixed;top:8px;left:8px;background:#000a;color:#fff;padding:8px 12px;border-radius:10px;font-size:13px;line-height:1.5;z-index:4;border:2px solid #fff3;box-shadow:0 4px 0 #0005}
 #stat{position:fixed;top:8px;right:8px;background:linear-gradient(#fffaf0,var(--cream));border:3px solid var(--wood);color:var(--ink);padding:8px 12px;border-radius:10px;font-size:14px;font-weight:700;z-index:4;box-shadow:inset 0 2px 0 #fff,0 4px 0 #0003}
 #panel,#dex,#discover,#npcbox,#minigame{display:none;position:fixed;z-index:7}
@@ -78,6 +85,7 @@ body{overscroll-behavior:none}body.touch{-webkit-user-select:none;user-select:no
 #cx{display:none}#bNpc{display:none}
 body.touch #pad{display:block}body.touch #acts{display:flex}body.touch #chat{display:none}body.touch #hint{display:none}body.touch #cx{display:block}
 body.touch.chatting #chat{display:flex}body.touch.chatting #pad,body.touch.chatting #acts{display:none}
+body.touch #chatlog{max-height:110px}
 .mapchip{display:inline-block;padding:4px 8px;margin:2px;border-radius:8px;border:2px solid var(--wood);background:#fff;font-size:12px}.mapchip.lock{opacity:.45}.mapchip.on{background:var(--ok)}
 </style></head><body>
 <div id="lobby">
@@ -111,7 +119,7 @@ body.touch.chatting #chat{display:flex}body.touch.chatting #pad,body.touch.chatt
 <div id="discover"></div><div id="npcbox"></div>
 <div id="minigame"><b>입질! 초록 구간에서 클릭!</b><div id="mgbar"><div id="mgzone"></div><div id="mgcursor"></div></div><small>F / 낚시 버튼 / 클릭</small></div>
 <div id="btns"><button onclick="togBag()">🎒 가방</button><button onclick="togDex()">📖 도감</button><button onclick="togMaps()">🗺️ 맵</button><button onclick="leave()">🚪 나가기</button></div>
-<div id="chat"><input id="ct" placeholder="Enter로 채팅 · 1~4 이모트" maxlength="80"><button onclick="sendChat()">전송</button><button id="cx" onclick="togChat()">✕</button></div></div>
+<div id="chatwrap"><div id="chatlog"></div><div id="chat"><input id="ct" placeholder="Enter로 채팅 · 1~4 이모트" maxlength="80"><button onclick="sendChat()">전송</button><button id="cx" onclick="togChat()">✕</button></div></div></div>
 <script>
 const COLORS=['#ef5350','#42a5f5','#66bb6a','#ffca28','#ab47bc','#ff7043'],T=16,EM=['❤️','😄','👋','💤'];
 const DV=[[0,1],[0,-1],[-1,0],[1,0]],TC=['','#9e9e9e','#43a047','#1e88e5','#8e24aa','#f9a825'],TN=['','흔함','보통','희귀','영웅','전설'];
@@ -119,7 +127,7 @@ const HAIR_C=['#5d4037','#3e2723','#6d4c41','#8d6e63','#4e342e','#212121','#5d40
 const OUT_C=[null,'#fff59d','#81d4fa','#a5d6a7','#7e57c2','#ef9a9a','#e3f2fd','#8d6e63','#e53935','#eceff1'];
 let ws,me,map,mapId='field',MAPS=[],pl={},sel=0,mode='lobby',keys={},cam={x:0,y:0},FISH=[],RODS=[],EQ=[],TG=[],LOOK={},items={},st={coins:0,rod:0,inv:{},dex:{},eq:{own:[],on:[null,null,null]},look:{hair:0,outfit:0,hat:0,own:[]},maps:['field'],mission:null};
 let panel=0,near=false,nearNpc=false,fx=null,icons={},sehi={x:18*T,y:14.5*T},unlocked=['field'],selMap='field';
-let mini=null,dexOpen=0,dexTab='p',bagTab=0,lookHover=null,lookThumbs={};
+let mini=null,dexOpen=0,dexTab='p',bagTab=0,lookHover=null,lookThumbs={},chatLog=[];
 const $=id=>document.getElementById(id),fById=id=>FISH.find(f=>f.id==id);
 COLORS.forEach((c,i)=>{const d=document.createElement('div');d.className='sw'+(i?'':' on');d.style.background=c;d.onclick=()=>{sel=i;[...$('sws').children].forEach((e,j)=>e.classList.toggle('on',i==j))};$('sws').append(d)});
 $('uid').value=localStorage.uid||'';
@@ -137,7 +145,9 @@ function renderMapPick(){const box=$('mapPick');if(!MAPS.length){box.innerHTML='
 function create(){tx({t:'create',name:$('rname').value,password:$('rpw').value,max:$('rmax').value,color:sel,mapId:selMap});$('rpw').value=''}
 function joinRoom(id,locked,owner){if(!locked||owner===myName){tx({t:'join',id,password:'',color:sel});return}const row=$('jp-'+id);if(row){row.style.display=row.style.display==='none'?'flex':'none';return}}
 function doJoin(id){const inp=$('jw-'+id);tx({t:'join',id,password:inp?inp.value:'',color:sel})}
-function leave(q){if(!q)tx({t:'leave'});mode='lobby';panel=0;dexOpen=0;stopMini();who();$('game').style.display='none';$('lobby').style.display='flex';$('lobby').classList.add('playing');pl={};$('err').textContent='';refresh()}
+function leave(q){if(!q)tx({t:'leave'});mode='lobby';panel=0;dexOpen=0;stopMini();who();$('game').style.display='none';$('lobby').style.display='flex';$('lobby').classList.add('playing');pl={};chatLog=[];renderChatLog();$('err').textContent='';refresh()}
+function pushChat(nick,text,mine){chatLog.push({nick,text,mine:!!mine,t:Date.now()});if(chatLog.length>40)chatLog.shift();renderChatLog()}
+function renderChatLog(){const box=$('chatlog');if(!box)return;box.innerHTML=chatLog.map(c=>`<div class="cl${c.mine?' me':''}"><b>${esc(c.nick)}</b>${esc(c.text)}</div>`).join('');box.scrollTop=box.scrollHeight}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function toast(t,bad){const d=document.createElement('div');d.textContent=t;if(bad)d.className='bad';$('toast').append(d);setTimeout(()=>d.remove(),3300)}
 function eqTags(){return new Set(((st.eq&&st.eq.on)||[]).filter(Boolean).map(id=>(EQ.find(e=>e.id==id)||{}).tag))}
@@ -163,7 +173,7 @@ function on(m){
  else if(m.t=='pj')add(m);else if(m.t=='pl')delete pl[m.id];
  else if(m.t=='look'&&pl[m.id]){pl[m.id].look=m.look;pl[m.id].eq=m.eq}
  else if(m.t=='s')m.p.forEach(([id,x,y,d,mv,f])=>{const p=pl[id];if(p){p.tx=x;p.ty=y;p.dir=d;p.mv=mv;p.f=f}});
- else if(m.t=='chat'&&pl[m.id])pl[m.id].say={text:m.text,t:Date.now()};
+ else if(m.t=='chat'&&pl[m.id]){pl[m.id].say={text:m.text,t:Date.now()};pushChat(pl[m.id].nick||'?',m.text,m.id===me)}
  else if(m.t=='emote'&&pl[m.id])pl[m.id].em={e:EM[m.e]||'❤️',t:Date.now()};
  else if(m.t=='me'){st={...st,...m};st.coins=coinsOf();if(m.maps)unlocked=m.maps;if(pl[me]){if(m.look)pl[me].look=m.look;if(m.eq)pl[me].eq=m.eq}hud();renderPanel();renderDex()}
  else if(m.t=='it+')items[m.it.id]=m.it;else if(m.t=='it-')delete items[m.id];
