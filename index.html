@@ -55,6 +55,12 @@ input{width:100%;background:#fff;box-shadow:inset 0 2px 0 #0001}button{backgroun
 #witchbox{width:min(420px,94vw)}
 .q0{color:#8d6e63}.q1{color:#546e7a}.q2{color:#2e7d32}.q3{color:#c62828;font-weight:800}
 .stars{letter-spacing:1px;color:#f9a825}
+.rev{display:flex;gap:10px;align-items:flex-start}
+.rev-pfp{width:40px;height:48px;flex:0 0 auto;image-rendering:pixelated;image-rendering:crisp-edges;border-radius:8px;background:linear-gradient(#b2dfdb,#a5d6a7);border:2px solid #d7c29a}
+.rev-body{flex:1;min-width:0}
+.rev-avg{text-align:center;padding:10px 8px}
+.rev-avg .big{font-size:28px;font-weight:800;color:#f9a825;letter-spacing:2px;line-height:1.1}
+.badge-reg{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:6px;background:linear-gradient(#ffe082,#ffb300);color:#5d4037;font-size:10px;font-weight:800;vertical-align:middle}
 .mkt-stage{background:#1b4332;border:3px solid #5d4037;border-radius:12px;padding:8px;margin-bottom:10px;overflow:hidden}
 .mkt-stage canvas{width:100%;height:210px;image-rendering:pixelated;image-rendering:crisp-edges;display:block;border-radius:8px;background:#87ceeb}
 .dance-on{background:linear-gradient(#f48fb1,#ec407a)!important;animation:pulse .7s ease-in-out infinite alternate}
@@ -534,8 +540,16 @@ function renderWitch(){
     if((shop.pot||[]).length) body+=(shop.pot||[]).map(it=>`<div class="fr"><b class="q${it.q}">${esc(it.n)}</b><small>${it.price}🪙</small><button onclick="tx({t:'stall',id:${it.id}})">내놓기</button></div>`).join('');
   }else{
     stopMarketTimer();
-    body+=(shop.reviews||[]).length?(shop.reviews||[]).map(r=>`<div class="box"><b>${esc(r.who)}</b> <span class="stars">${'★'.repeat(r.stars||1)}${'☆'.repeat(Math.max(0,5-(r.stars||1)))}</span><div style="margin:4px 0">${esc(r.text)}</div><small>${esc(r.item||'')}</small> ${r.liked?'<small>❤️</small>':`<button onclick="tx({t:'likeReview',id:${r.id}})">좋아요</button>`}</div>`).join(''):'<p style="text-align:center"><i>리뷰 없음</i></p>';
-    if((shop.regulars||[]).length) body+=`<div class="box"><b>단골</b><br>${shop.regulars.map(esc).join(', ')}</div>`;
+    const revs=shop.reviews||[], regs=shop.regulars||[];
+    const avg=starAvg(revs);
+    if(avg!=null){
+      body+=`<div class="box rev-avg"><div style="font-size:12px;margin-bottom:4px">내 별점</div><div class="big">${avg.toFixed(1)}</div><div class="stars" style="font-size:16px">${starBar(avg)}</div><small>리뷰 ${revs.length} · 단골 ${regs.length}</small></div>`;
+    }else body+='<p style="text-align:center"><i>리뷰 없음</i></p>';
+    body+=revs.map(r=>{
+      const isReg=regs.includes(r.who);
+      const stars=Math.max(1,Math.min(5,r.stars|0));
+      return`<div class="box rev"><img class="rev-pfp" src="${buyerAvatar(r.who)}" alt=""><div class="rev-body"><b>${esc(r.who)}</b>${isReg?'<span class="badge-reg">단골</span>':''} <span class="stars">${'★'.repeat(stars)}${'☆'.repeat(5-stars)}</span><div style="margin:4px 0">${esc(r.text)}</div><small>${esc(r.item||'')}</small> ${r.liked?'<small>❤️</small>':`<button onclick="tx({t:'likeReview',id:${r.id}})">좋아요</button>`}</div></div>`;
+    }).join('');
   }
   body+='</div>';b.innerHTML=head+body;syncModalShade();
   if(witchTab===2){startMarketTimer();requestAnimationFrame(()=>paintMarketScene())}
@@ -682,6 +696,10 @@ function myColor(){return(pl[me]&&pl[me].color!=null)?pl[me].color:sel}
 function ltCol(c,s){if(!c||c[0]!=='#')return'#eee';const n=parseInt(c.slice(1),16),r=Math.min(255,(n>>16)+s),gg=Math.min(255,((n>>8)&255)+s),bb=Math.min(255,(n&255)+s);return'#'+((r<<16)|(gg<<8)|bb).toString(16).padStart(6,'0')}
 function paintLookPrev(){const c=$('lookPrev');if(!c)return;const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);ctx.imageSmoothingEnabled=false;drawAvatar(ctx,32,48,{look:previewLook(),color:myColor(),dir:0,bounce:0,scale:1.7,eq:(st.eq&&st.eq.on)||[],walk:0})}
 function lookThumb(kind,idx){const key=kind+':'+idx+':'+myColor()+':v7';if(lookThumbs[key])return lookThumbs[key];const c=document.createElement('canvas');c.width=40;c.height=48;const ctx=c.getContext('2d');const lk={hair:(st.look&&st.look.hair)|0,outfit:(st.look&&st.look.outfit)|0,hat:(st.look&&st.look.hat)|0};lk[kind]=idx;ctx.imageSmoothingEnabled=false;drawAvatar(ctx,20,32,{look:lk,color:myColor(),dir:0,bounce:0,scale:1.15,eq:[],walk:0});return lookThumbs[key]=c.toDataURL()}
+function buyerFace(who){const s=String(who||'손님');let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return{hair:(h>>>0)%6,outfit:(h>>>3)%5,hat:0,color:(h>>>8)%6}}
+function buyerAvatar(who){const key='buy:'+who;if(lookThumbs[key])return lookThumbs[key];const f=buyerFace(who),c=document.createElement('canvas');c.width=40;c.height=48;const ctx=c.getContext('2d');ctx.imageSmoothingEnabled=false;drawAvatar(ctx,20,32,{look:{hair:f.hair,outfit:f.outfit,hat:0},color:f.color,dir:0,bounce:0,scale:1.15,eq:[],walk:0});return lookThumbs[key]=c.toDataURL()}
+function starAvg(reviews){if(!reviews||!reviews.length)return null;const sum=reviews.reduce((s,r)=>s+(r.stars|0),0);return sum/reviews.length}
+function starBar(n){const full=Math.max(0,Math.min(5,Math.round(n)));return'★'.repeat(full)+'☆'.repeat(5-full)}
 function drawAvatar(ctx,x,y,opt){
  const o=opt||{},lk=o.look||{hair:0,outfit:0,hat:0},sc=o.scale||1,b=(o.bounce||0)|0,f=o.dir|0,base=COLORS[(o.color|0)%6],walk=o.walk|0;
  const hi=lk.hair|0,oi=lk.outfit|0,hti=lk.hat|0,hair=hairColor(hi),body=outfitColor(oi,base),hc=hatColor(hti);
