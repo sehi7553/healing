@@ -37,8 +37,8 @@ input{width:100%;background:#fff;box-shadow:inset 0 2px 0 #0001}button{backgroun
 #lobby.playing{justify-content:flex-start;padding-top:24px}
 #game{display:none;position:fixed;inset:0}canvas{width:100%;height:100%;display:block}
 #chatwrap{position:fixed;left:8px;right:8px;bottom:8px;max-width:500px;z-index:5;display:flex;flex-direction:column;gap:6px;pointer-events:none}
-#chatlog{max-height:140px;overflow:auto;display:flex;flex-direction:column;gap:3px;padding:6px 8px;background:#0008;border:2px solid #fff3;border-radius:12px;pointer-events:auto;-webkit-overflow-scrolling:touch}
-#chatlog:empty{display:none}
+#chatlog{max-height:140px;overflow:auto;display:flex;flex-direction:column;gap:3px;padding:6px 8px;background:#0008;border:2px solid #fff3;border-radius:12px;pointer-events:auto;-webkit-overflow-scrolling:touch;opacity:1;transform:translateY(0);transition:opacity .35s ease,transform .35s ease,max-height .35s ease,padding .35s ease,border-width .35s ease,margin .35s ease}
+#chatlog:empty,#chatlog.hide{opacity:0;transform:translateY(8px);max-height:0;padding-top:0;padding-bottom:0;border-width:0;margin:0;pointer-events:none;overflow:hidden}
 #chatlog .cl{font-size:13px;line-height:1.35;color:#fff;text-shadow:0 1px 2px #000a;word-break:break-word}
 #chatlog .cl b{color:#ffe082;font-weight:700;margin-right:4px}
 #chatlog .cl.me b{color:#a5d6a7}
@@ -127,7 +127,7 @@ const HAIR_C=['#5d4037','#3e2723','#6d4c41','#8d6e63','#4e342e','#212121','#5d40
 const OUT_C=[null,'#fff59d','#81d4fa','#a5d6a7','#7e57c2','#ef9a9a','#e3f2fd','#8d6e63','#e53935','#eceff1'];
 let ws,me,map,mapId='field',MAPS=[],pl={},sel=0,mode='lobby',keys={},cam={x:0,y:0},FISH=[],RODS=[],EQ=[],TG=[],LOOK={},items={},st={coins:0,rod:0,inv:{},dex:{},eq:{own:[],on:[null,null,null]},look:{hair:0,outfit:0,hat:0,own:[]},maps:['field'],mission:null};
 let panel=0,near=false,nearNpc=false,fx=null,icons={},sehi={x:18*T,y:14.5*T},unlocked=['field'],selMap='field';
-let mini=null,dexOpen=0,dexTab='p',bagTab=0,lookHover=null,lookThumbs={},chatLog=[];
+let mini=null,dexOpen=0,dexTab='p',bagTab=0,lookHover=null,lookThumbs={},chatLog=[],chatHideTimer=null;
 const $=id=>document.getElementById(id),fById=id=>FISH.find(f=>f.id==id);
 COLORS.forEach((c,i)=>{const d=document.createElement('div');d.className='sw'+(i?'':' on');d.style.background=c;d.onclick=()=>{sel=i;[...$('sws').children].forEach((e,j)=>e.classList.toggle('on',i==j))};$('sws').append(d)});
 $('uid').value=localStorage.uid||'';
@@ -145,9 +145,10 @@ function renderMapPick(){const box=$('mapPick');if(!MAPS.length){box.innerHTML='
 function create(){tx({t:'create',name:$('rname').value,password:$('rpw').value,max:$('rmax').value,color:sel,mapId:selMap});$('rpw').value=''}
 function joinRoom(id,locked,owner){if(!locked||owner===myName){tx({t:'join',id,password:'',color:sel});return}const row=$('jp-'+id);if(row){row.style.display=row.style.display==='none'?'flex':'none';return}}
 function doJoin(id){const inp=$('jw-'+id);tx({t:'join',id,password:inp?inp.value:'',color:sel})}
-function leave(q){if(!q)tx({t:'leave'});mode='lobby';panel=0;dexOpen=0;stopMini();who();$('game').style.display='none';$('lobby').style.display='flex';$('lobby').classList.add('playing');pl={};chatLog=[];renderChatLog();$('err').textContent='';refresh()}
-function pushChat(nick,text,mine){chatLog.push({nick,text,mine:!!mine,t:Date.now()});if(chatLog.length>40)chatLog.shift();renderChatLog()}
-function renderChatLog(){const box=$('chatlog');if(!box)return;box.innerHTML=chatLog.map(c=>`<div class="cl${c.mine?' me':''}"><b>${esc(c.nick)}</b>${esc(c.text)}</div>`).join('');box.scrollTop=box.scrollHeight}
+function leave(q){if(!q)tx({t:'leave'});mode='lobby';panel=0;dexOpen=0;stopMini();who();$('game').style.display='none';$('lobby').style.display='flex';$('lobby').classList.add('playing');pl={};chatLog=[];clearTimeout(chatHideTimer);chatHideTimer=null;renderChatLog();$('err').textContent='';refresh()}
+function showChatLog(){const box=$('chatlog');if(!box||!chatLog.length)return;box.classList.remove('hide');clearTimeout(chatHideTimer);chatHideTimer=setTimeout(()=>{box.classList.add('hide')},6500)}
+function pushChat(nick,text,mine){chatLog.push({nick,text,mine:!!mine,t:Date.now()});if(chatLog.length>40)chatLog.shift();renderChatLog();showChatLog()}
+function renderChatLog(){const box=$('chatlog');if(!box)return;box.innerHTML=chatLog.map(c=>`<div class="cl${c.mine?' me':''}"><b>${esc(c.nick)}</b>${esc(c.text)}</div>`).join('');box.scrollTop=box.scrollHeight;if(!chatLog.length)box.classList.add('hide')}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function toast(t,bad){const d=document.createElement('div');d.textContent=t;if(bad)d.className='bad';$('toast').append(d);setTimeout(()=>d.remove(),3300)}
 function eqTags(){return new Set(((st.eq&&st.eq.on)||[]).filter(Boolean).map(id=>(EQ.find(e=>e.id==id)||{}).tag))}
@@ -335,7 +336,8 @@ $('minigame').addEventListener('pointerdown',e=>{e.preventDefault();reelAttempt(
 let last='';function sendIn(){const k=n=>keys[n]||0,dx=(k('d')||k('arrowright'))-(k('a')||k('arrowleft')),dy=(k('s')||k('arrowdown'))-(k('w')||k('arrowup')),s=dx+','+dy;if(s!=last){last=s;tx({t:'in',dx,dy})}}
 if(matchMedia('(pointer:coarse)').matches||'ontouchstart' in window)document.body.classList.add('touch');
 function sendChat(){const v=$('ct').value.trim();if(v)tx({t:'chat',text:v});$('ct').value='';$('ct').blur();document.body.classList.remove('chatting')}
-function togChat(){const on=document.body.classList.toggle('chatting');$('emo').style.display='none';if(on)$('ct').focus();else $('ct').blur()}
+function togChat(){const on=document.body.classList.toggle('chatting');$('emo').style.display='none';if(on){$('ct').focus();if(chatLog.length)showChatLog()}else $('ct').blur()}
+$('ct').addEventListener('focus',()=>{if(chatLog.length)showChatLog()})
 function togEmo(){$('emo').style.display=$('emo').style.display=='flex'?'none':'flex'}
 function emo(i){tx({t:'emote',e:i});$('emo').style.display='none'}
 function openShop(){if(near){panel=1;dexOpen=0;renderPanel();renderDex()}}
