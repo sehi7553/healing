@@ -195,28 +195,36 @@ const RODS = [
 const TAGS = [['달', '🌙'], ['빛', '✨'], ['불', '🔥'], ['얼음', '❄️'], ['꽃', '🌸'], ['파도', '🌊'], ['황금', '👑'], ['행운', '🍀']];
 // 찌 효과: window(+ms), zone(+폭), rare(+), coin(+%), double(%), special(+)
 const BOBBERS = [
-  { n: '초승달 찌', tag: 0, price: 100, fx: { window: 400 }, desc: '입질 시간 +0.4초' },
-  { n: '별빛 찌', tag: 1, price: 200, fx: { zone: 8 }, desc: '타이밍 존 +8' },
-  { n: '불꽃 찌', tag: 2, price: 300, fx: { rare: 0.15 }, desc: '레어 확률 UP' },
-  { n: '눈꽃 찌', tag: 3, price: 400, fx: { window: 300, zone: 5 }, desc: '시간·존 소폭 증가' },
-  { n: '벚꽃 찌', tag: 4, price: 280, fx: { coin: 15 }, desc: '판매가 +15%' },
-  { n: '파도 찌', tag: 5, price: 320, fx: { double: 12 }, desc: '12% 확률 두 마리' },
-  { n: '금빛 찌', tag: 6, price: 480, fx: { special: 0.12, rare: 0.1 }, desc: '특별어·레어 UP' },
-  { n: '행운 찌', tag: 7, price: 360, fx: { zone: 12, coin: 10 }, desc: '큰 존 + 판매가 +10%' },
-  { n: '번개 찌', tag: 1, price: 300, fx: { window: 600, zone: -4 }, desc: '긴 입질, 존은 좁음' },
-  { n: '무지개 찌', tag: 7, price: 560, fx: { special: 0.2, zone: 6 }, desc: '특별어 확률 대폭 UP' },
+  { n: '초승달 찌', tag: 0, price: 100, fx: { window: 400 }, desc: '입질 유지 +0.4초 (반응 여유)' },
+  { n: '별빛 찌', tag: 1, price: 200, fx: { zone: 8 }, desc: '미니게임 초록존 넓어짐' },
+  { n: '불꽃 찌', tag: 2, price: 300, fx: { rare: 0.15 }, desc: '희귀·고급 물고기 확률 UP' },
+  { n: '눈꽃 찌', tag: 3, price: 400, fx: { window: 300, zone: 5 }, desc: '입질 +0.3초 · 초록존 소폭↑' },
+  { n: '벚꽃 찌', tag: 4, price: 280, fx: { coin: 15 }, desc: '물고기 판매가 +15%' },
+  { n: '파도 찌', tag: 5, price: 320, fx: { double: 12 }, desc: '12% 확률로 한 마리 더' },
+  { n: '금빛 찌', tag: 6, price: 480, fx: { special: 0.12, rare: 0.1 }, desc: '특별어·레어 확률 UP' },
+  { n: '행운 찌', tag: 7, price: 360, fx: { zone: 12, coin: 10 }, desc: '초록존 크게↑ · 판매가 +10%' },
+  { n: '번개 찌', tag: 1, price: 300, fx: { window: 600, zone: -4 }, desc: '입질 +0.6초, 대신 존은 좁음' },
+  { n: '무지개 찌', tag: 7, price: 560, fx: { special: 0.2, zone: 6 }, desc: '특별어 확률 크게↑ · 존↑' },
 ];
 const BAITS = [
-  { n: '달빛 지렁이', tag: 0, price: 60 }, { n: '반딧불이 미끼', tag: 1, price: 120 },
-  { n: '매운 고추 미끼', tag: 2, price: 180 }, { n: '얼음 새우', tag: 3, price: 240 },
-  { n: '꽃잎 반죽', tag: 4, price: 200 }, { n: '갯지렁이', tag: 5, price: 220 },
-  { n: '황금 옥수수', tag: 6, price: 360 }, { n: '클로버 떡밥', tag: 7, price: 280 },
+  { n: '달빛 지렁이', tag: 0, price: 60, desc: '입질 대기 단축 · 달 속성' },
+  { n: '반딧불이 미끼', tag: 1, price: 120, desc: '입질 대기 단축 · 빛 속성' },
+  { n: '매운 고추 미끼', tag: 2, price: 180, desc: '입질 대기 단축 · 불 속성' },
+  { n: '얼음 새우', tag: 3, price: 240, desc: '입질 대기 단축 · 얼음 속성' },
+  { n: '꽃잎 반죽', tag: 4, price: 200, desc: '입질 대기 단축 · 꽃 속성' },
+  { n: '갯지렁이', tag: 5, price: 220, desc: '입질 대기 단축 · 파도 속성' },
+  { n: '황금 옥수수', tag: 6, price: 360, desc: '입질 대기 단축 · 황금 속성' },
+  { n: '클로버 떡밥', tag: 7, price: 280, desc: '입질 대기 단축 · 행운 속성' },
 ];
 const ACCS = [
-  { n: '달토끼 모자', tag: 0, price: 150 }, { n: '별 브로치', tag: 1, price: 300 },
-  { n: '불씨 목도리', tag: 2, price: 450 }, { n: '눈송이 귀걸이', tag: 3, price: 600 },
-  { n: '꽃 화관', tag: 4, price: 420 }, { n: '조개 목걸이', tag: 5, price: 380 },
-  { n: '작은 왕관', tag: 6, price: 520 }, { n: '클로버 핀', tag: 7, price: 400 },
+  { n: '달토끼 모자', tag: 0, price: 150, desc: '레어 확률 UP · 달 속성' },
+  { n: '별 브로치', tag: 1, price: 300, desc: '레어 확률 UP · 빛 속성' },
+  { n: '불씨 목도리', tag: 2, price: 450, desc: '레어 확률 UP · 불 속성' },
+  { n: '눈송이 귀걸이', tag: 3, price: 600, desc: '레어 확률 UP · 얼음 속성' },
+  { n: '꽃 화관', tag: 4, price: 420, desc: '레어 확률 UP · 꽃 속성' },
+  { n: '조개 목걸이', tag: 5, price: 380, desc: '레어 확률 UP · 파도 속성' },
+  { n: '작은 왕관', tag: 6, price: 520, desc: '레어 확률 UP · 황금 속성' },
+  { n: '클로버 핀', tag: 7, price: 400, desc: '레어 확률 UP · 행운 속성' },
 ];
 const EQUIP = [
   ...BAITS.map((e, i) => ({ id: 'e0' + i, slot: 0, ...e, fx: { bite: 600 } })),
@@ -318,6 +326,9 @@ const SHOP = [20.5 * T, 13 * T], SEHI = [18 * T, 14.5 * T];
 const WITCH = [14.5 * T, 12.5 * T], MARKET = [25.5 * T, 14 * T];
 const FIRE = [23.5 * T, 16 * T];
 const GRILL_MS = 10000;
+const GRILL_BATCH_MAX = 5;
+const STEAL_CD_MS = 10 * 60 * 1000; // 플레이어 돈 뺏기 쿨타임
+const STEAL_RANGE = 48;
 const CAT_AFF_DECAY_MS = 5 * 60 * 1000; // 호감도 1 감소 / 5분 (구운 생선 판매로 유지)
 const GRILL_Q = ['타버린', '구운', '바삭한', '황금'];
 /** 타버림 확률 포함 굽기 품질 가중치 (티어↑ → 타버림↓) */
@@ -346,20 +357,31 @@ const POT_QW = [
 const BUYER_NAMES = ['민수', '지우', '하린', '서준', '예린', '도윤', '수아', '준호', '채원', '현우', '나연', '지호', '소율', '건우', '예나'];
 const emptyShop = () => ({
   name: '내 가게', pot: [], stall: [], reviews: [], regulars: [], crowd: [], nid: 1,
-  grillBag: [], cooking: null, catAff: 0, catFollow: 0, catAffAt: 0,
+  grillBag: [], cooking: null, catAff: 0, catFollow: 0, catAffAt: 0, stealAt: 0,
 });
 const normShop = raw => {
   const s0 = raw && typeof raw === 'object' ? raw : {};
   const name = String(s0.name || '').replace(/[<>]/g, '').trim().slice(0, 12) || '내 가게';
   let cooking = null;
-  if (s0.cooking && s0.cooking.fishId) {
+  if (s0.cooking) {
     // Date.now()는 2^31 초과 → `| 0` 쓰면 타임스탬프가 깨짐
     const readyAt = Math.max(0, Math.floor(Number(s0.cooking.readyAt)) || 0);
     const startedAt = Math.max(0, Math.floor(Number(s0.cooking.startedAt)) || 0) || Math.max(0, readyAt - GRILL_MS);
-    cooking = {
-      fishId: s0.cooking.fishId, fishN: s0.cooking.fishN || '', fishT: s0.cooking.fishT | 0,
-      startedAt, readyAt, notified: s0.cooking.notified ? 1 : 0,
-    };
+    let batch = Array.isArray(s0.cooking.batch) ? s0.cooking.batch : [];
+    batch = batch.map(x => x && x.fishId ? {
+      fishId: String(x.fishId), fishN: x.fishN || '', fishT: x.fishT | 0,
+    } : null).filter(Boolean).slice(0, GRILL_BATCH_MAX);
+    if (!batch.length && s0.cooking.fishId) {
+      batch = [{ fishId: String(s0.cooking.fishId), fishN: s0.cooking.fishN || '', fishT: s0.cooking.fishT | 0 }];
+    }
+    if (batch.length) {
+      cooking = {
+        batch,
+        fishId: batch[0].fishId, fishN: batch.map(x => x.fishN).filter(Boolean).join('+') || batch[0].fishN,
+        fishT: Math.max(...batch.map(x => x.fishT | 0)),
+        startedAt, readyAt, notified: s0.cooking.notified ? 1 : 0,
+      };
+    }
   }
   return {
     name,
@@ -375,6 +397,7 @@ const normShop = raw => {
     catAff: Math.max(0, Math.min(100, s0.catAff | 0)),
     catFollow: s0.catFollow ? 1 : 0,
     catAffAt: Math.max(0, Math.floor(Number(s0.catAffAt)) || 0),
+    stealAt: Math.max(0, Math.floor(Number(s0.stealAt)) || 0),
     nid: Math.max(1, (s0.nid | 0) || 1),
   };
 };
@@ -628,8 +651,37 @@ const sendMe = p => {
     t: 'me', coins: p.coins, rod: p.rod, inv: p.inv, dex: p.dex, eq: p.eq, look: p.look, maps: p.maps, mission: p.mission, shop: p.shop,
     dancing: Date.now() < (p.danceUntil || 0), danceLeft: Math.max(0, (p.danceUntil || 0) - Date.now()),
     catAff: p.shop.catAff | 0, catFollow: !!p.shop.catFollow,
+    stealAt: p.shop.stealAt | 0, stealCd: Math.max(0, STEAL_CD_MS - (Date.now() - (p.shop.stealAt | 0))),
   });
 };
+function stealFrom(p, targetId) {
+  const room = p.ws && p.ws.room;
+  if (!room) return;
+  const tid = targetId | 0;
+  const victim = room.players.get(tid);
+  if (!victim || victim.id === p.id) return toast(p, '대상이 없어요', 1);
+  if (Math.hypot(p.x - victim.x, p.y - victim.y) > STEAL_RANGE) return toast(p, '더 가까이 가야 해요', 1);
+  p.shop = normShop(p.shop);
+  const now = Date.now();
+  const left = STEAL_CD_MS - (now - (p.shop.stealAt | 0));
+  if (left > 0) {
+    const m = Math.ceil(left / 60000);
+    return toast(p, `아직 못 해요 · ${m}분 후`, 1);
+  }
+  const vCoins = normCoins(victim.coins);
+  if (vCoins <= 0) return toast(p, `${victim.nick}님은 돈이 없어요`, 1);
+  // 랜덤 8~30% (최소 1, 최대 80)
+  const pct = 0.08 + Math.random() * 0.22;
+  const amount = Math.max(1, Math.min(80, Math.min(vCoins, Math.floor(vCoins * pct) || 1)));
+  victim.coins = vCoins - amount;
+  p.coins = normCoins(p.coins) + amount;
+  p.shop.stealAt = now;
+  victim.shop = normShop(victim.shop);
+  toast(p, `💰 ${victim.nick}에게서 ${amount}🪙 뺏음!`);
+  toast(victim, `😱 ${p.nick}이(가) ${amount}🪙 뺏어갔어요!`, 1);
+  sendMe(p);
+  sendMe(victim);
+}
 const blocked = (room, x, y) => {
   const c = room.map[Math.floor(y / T)]?.[Math.floor(x / T)];
   return !c || 'T~rsBhIL'.includes(c);
@@ -687,27 +739,46 @@ function syncCatFollow(p) {
   if (!p.ws.room) return;
   bcast(p.ws.room, { t: 'cat', id: p.id, follow: !!p.shop.catFollow });
 }
-function startGrill(p, fishId) {
+function startGrill(p, rawIds) {
+  const flat = Array.isArray(rawIds) ? rawIds : (rawIds != null ? [rawIds] : []);
+  const ids = flat.map(x => String(x == null ? '' : x).trim()).filter(Boolean).slice(0, GRILL_BATCH_MAX);
   const fail = (msg) => {
     toast(p, msg, 1);
-    send(p.ws, { t: 'grillFail', fishId: String(fishId == null ? '' : fishId) });
+    send(p.ws, { t: 'grillFail', fishIds: ids, fishId: ids[0] || '' });
   };
   // UI를 연 상태면 살짝 벗어나도 허용 (모달 중 이동/오차 대비)
   if (nearFire(p) || p.atFire) p.atFire = 1;
   if (!p.atFire) return fail('모닥불 앞에서 해주세요');
   p.shop = normShop(p.shop);
   if (p.shop.cooking) return fail('이미 굽고 있어요');
-  if ((p.shop.grillBag || []).length >= 12) return fail('구운 생선 보관이 가득 찼어요');
-  const fish = resolveFish(fishId);
-  if (!fish) return fail('그 물고기는 없어요');
-  if (!(p.inv[fish.id] > 0)) return fail('인벤에 없어요');
-  p.inv[fish.id]--; if (p.inv[fish.id] <= 0) delete p.inv[fish.id];
+  if (!ids.length) return fail('물고기를 하나 이상 넣으세요');
+  const roomLeft = 12 - ((p.shop.grillBag || []).length | 0);
+  if (roomLeft <= 0) return fail('구운 생선 보관이 가득 찼어요');
+  if (ids.length > roomLeft) return fail(`보관 공간이 ${roomLeft}마리분밖에 없어요`);
+  const batch = [];
+  const need = {};
+  for (const id of ids) {
+    const fish = resolveFish(id);
+    if (!fish) return fail('그 물고기는 없어요');
+    need[fish.id] = (need[fish.id] || 0) + 1;
+    batch.push({ fishId: fish.id, fishN: fish.n, fishT: fish.t | 0 });
+  }
+  for (const [id, cnt] of Object.entries(need)) {
+    if ((p.inv[id] | 0) < cnt) return fail('넣은 물고기가 부족해요');
+  }
+  for (const [id, cnt] of Object.entries(need)) {
+    p.inv[id] -= cnt;
+    if (p.inv[id] <= 0) delete p.inv[id];
+  }
   const now = Date.now();
   p.shop.cooking = {
-    fishId: fish.id, fishN: fish.n, fishT: fish.t,
+    batch,
+    fishId: batch[0].fishId,
+    fishN: batch.map(x => x.fishN).join('+'),
+    fishT: Math.max(...batch.map(x => x.fishT | 0)),
     startedAt: now, readyAt: now + GRILL_MS, notified: 0,
   };
-  toast(p, `🔥 ${fish.n} 굽는중~`);
+  toast(p, batch.length > 1 ? `🔥 ${batch.length}마리 굽는중~` : `🔥 ${batch[0].fishN} 굽는중~`);
   send(p.ws, { t: 'grillStart', cooking: p.shop.cooking });
   sendMe(p);
 }
@@ -718,17 +789,33 @@ function claimGrill(p) {
   const c = p.shop.cooking;
   if (!c) return toast(p, '굽는 중인 생선이 없어요', 1);
   if (Date.now() < (c.readyAt || 0)) return toast(p, '아직 덜 익었어요', 1);
-  const fish = FISH.find(f => f.id === c.fishId) || { n: c.fishN, t: c.fishT, pr: 8, id: c.fishId };
-  const q = rollGrillQ(Math.max(1, fish.t | c.fishT | 1));
-  const item = {
-    id: p.shop.nid++, kind: 'grill', q, n: grillName(fish.n || c.fishN, q),
-    price: grillPrice(fish, q), fishId: fish.id || c.fishId, fishN: fish.n || c.fishN, fishT: fish.t || c.fishT,
-    burnt: q === 0 ? 1 : 0, madeAt: Date.now(),
-  };
-  p.shop.grillBag.push(item);
+  const batch = (Array.isArray(c.batch) && c.batch.length)
+    ? c.batch
+    : [{ fishId: c.fishId, fishN: c.fishN, fishT: c.fishT }];
+  if ((p.shop.grillBag || []).length + batch.length > 12) {
+    return toast(p, '구운 생선 보관이 가득 찼어요', 1);
+  }
+  const items = [];
+  let burntN = 0;
+  for (const b of batch) {
+    const fish = FISH.find(f => f.id === b.fishId) || { n: b.fishN, t: b.fishT, pr: 8, id: b.fishId };
+    const q = rollGrillQ(Math.max(1, fish.t | b.fishT | 1));
+    const item = {
+      id: p.shop.nid++, kind: 'grill', q, n: grillName(fish.n || b.fishN, q),
+      price: grillPrice(fish, q), fishId: fish.id || b.fishId, fishN: fish.n || b.fishN, fishT: fish.t || b.fishT,
+      burnt: q === 0 ? 1 : 0, madeAt: Date.now(),
+    };
+    if (q === 0) burntN++;
+    p.shop.grillBag.push(item);
+    items.push(item);
+  }
   p.shop.cooking = null;
-  toast(p, q === 0 ? `💨 앗, 타버렸어요… ${item.n}` : `🔥 ${item.n}`, q === 0 ? 1 : 0);
-  send(p.ws, { t: 'grillok', item });
+  if (items.length === 1) {
+    toast(p, burntN ? `💨 앗, 타버렸어요… ${items[0].n}` : `🔥 ${items[0].n}`, burntN ? 1 : 0);
+  } else {
+    toast(p, burntN ? `🔥 ${items.length}마리 꺼냄 · 탄 것 ${burntN}` : `🔥 ${items.length}마리 다 구워졌어요!`, burntN ? 1 : 0);
+  }
+  send(p.ws, { t: 'grillok', items, item: items[0] });
   sendMe(p);
 }
 function listStallGrill(p, id) {
@@ -1070,7 +1157,7 @@ function join(ws, room, color) {
   if (applyCatAffDecay(p, Date.now())) p.dirty = 1;
   room.players.set(id, p); room.emptyAt = 0; ws.pid = id; ws.room = room;
   send(ws, {
-    t: 'joined', id, name: room.name, map: room.map, mapId: room.mapId, maps: MAPS,
+    t: 'joined', id, name: room.name, max: room.max, map: room.map, mapId: room.mapId, maps: MAPS,
     fish: FISH, rods: RODS, equip: EQUIP, tags: TAGS, look: LOOK, items: [...room.items.values()],
     unlocked: p.maps, sehi: { x: SEHI[0], y: SEHI[1] },
     witch: { x: WITCH[0], y: WITCH[1] }, market: { x: MARKET[0], y: MARKET[1] },
@@ -1078,6 +1165,7 @@ function join(ws, room, color) {
     me: {
       coins: p.coins, rod: p.rod, inv: p.inv, dex: p.dex, eq: p.eq, look: p.look, maps: p.maps, mission: p.mission, shop: p.shop,
       catAff: p.shop.catAff | 0, catFollow: !!p.shop.catFollow,
+      stealAt: p.shop.stealAt | 0, stealCd: Math.max(0, STEAL_CD_MS - (Date.now() - (p.shop.stealAt | 0))),
     },
     players: [...room.players.values()].map(q => ({
       id: q.id, nick: q.nick, color: q.color, x: q.x, y: q.y, look: q.look, eq: { on: q.eq.on }, catFollow: !!(q.shop && q.shop.catFollow),
@@ -1320,8 +1408,10 @@ wss.on('connection', ws => {
         if (!nearFire(p)) return toast(p, '모닥불에 더 가까이 가 보세요!', 1);
         p.atFire = 1;
         send(ws, { t: 'fire', shop: p.shop });
+      } else if (m.t === 'steal') {
+        stealFrom(p, m.id);
       } else if (m.t === 'grillStart') {
-        startGrill(p, m.fishId);
+        startGrill(p, m.fishIds || m.fishId);
       } else if (m.t === 'grillClaim') {
         claimGrill(p);
       } else if (m.t === 'devGive' && !process.env.RENDER) {
