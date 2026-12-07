@@ -210,7 +210,7 @@ const HAIR_C=['#5d4037','#3e2723','#6d4c41','#8d6e63','#4e342e','#212121','#5d40
 const OUT_C=[null,'#fff59d','#81d4fa','#a5d6a7','#7e57c2','#ef9a9a','#e3f2fd','#8d6e63','#e53935','#eceff1','#ffcc80','#ffab91','#f8bbd0','#90caf9','#fff59d','#546e7a','#ce93d8','#7e57c2','#fafafa','#a1887f','#43a047','#f48fb1','#26c6da','#1565c0','#90a4ae','#ffe0b2','#ffcc80','#37474f','#7e57c2','#66bb6a','#b3e5fc'];
 let ws,me,map,mapId='field',MAPS=[],pl={},sel=0,mode='lobby',keys={},cam={x:0,y:0},FISH=[],RODS=[],EQ=[],TG=[],LOOK={},items={},st={coins:0,rod:0,inv:{},dex:{},eq:{own:[],on:[null,null,null]},look:{hair:0,outfit:0,hat:0,own:[]},maps:['field'],mission:null,shop:{pot:[],stall:[],reviews:[],regulars:[],nid:1}};
 let panel=0,near=false,nearNpc=false,nearWitch=false,nearMarket=false,nearFire=false,nearPlayer=null,fx=null,icons={},sehi={x:18*T,y:14.5*T},witch={x:14.5*T,y:12.5*T},market={x:25.5*T,y:14*T},fire={x:23.5*T,y:16*T},unlocked=['field'],selMap='field',roomName='',roomMax=10;
-let mini=null,dexOpen=0,dexTab='p',bagTab=0,eqSubTab=0,panelScrollKeep={tab:-1,y:0},witchOpen=0,witchTab=0,shopMode='witch',lookHover=null,lookThumbs={},chatLog=[],chatHideTimer=null,marketTimer=null,dancing=0,brewPick=[],grillPick=[],fireTimer=null,grillAnimTimer=null,grillTossUntil=0,brewAnimTimer=null,brewTossUntil=0,brewTossId=null,brewStirUntil=0;
+let mini=null,dexOpen=0,dexTab='p',bagTab=0,eqSubTab=0,panelScrollKeep={tab:-1,y:0},shopScrollKeep={key:'',y:0},witchOpen=0,witchTab=0,shopMode='witch',lookHover=null,lookThumbs={},chatLog=[],chatHideTimer=null,marketTimer=null,dancing=0,brewPick=[],grillPick=[],fireTimer=null,grillAnimTimer=null,grillTossUntil=0,brewAnimTimer=null,brewTossUntil=0,brewTossId=null,brewStirUntil=0;
 const GRILL_BATCH_MAX=5,STEAL_CD_MS=10*60*1000,STEAL_RANGE=48;
 const BREW_MAX=3;
 const $=id=>document.getElementById(id),fById=id=>FISH.find(f=>f.id==id);
@@ -783,7 +783,7 @@ function startMarketTimer(){
     refreshStallCountdowns();
   },120);
 }
-function closeWitchUi(){witchOpen=0;stopMarketTimer();stopFireTimer();stopGrillAnim();stopBrewAnim();const b=$('witchbox');if(b)b.style.display='none';syncModalShade()}
+function closeWitchUi(){witchOpen=0;shopScrollKeep={key:'',y:0};stopMarketTimer();stopFireTimer();stopGrillAnim();stopBrewAnim();const b=$('witchbox');if(b)b.style.display='none';syncModalShade()}
 function shopSignName(){const n=(st.shop&&st.shop.name)||'내 가게';return String(n).slice(0,12)}
 function renameShop(){
   const cur=shopSignName();
@@ -930,6 +930,15 @@ function crowdX(cust,i,W,t){
 }
 function renderShopUi(){
   const b=$('witchbox');if(!witchOpen&&b.style.display!=='flex')return;witchOpen=1;b.style.display='flex';
+  const scrollKey=shopMode+':'+witchTab;
+  const prevSc=b.querySelector('.modal-scroll')||b.querySelector('.modal-body');
+  const keepY=(shopScrollKeep.key===scrollKey&&prevSc)?prevSc.scrollTop:0;
+  const keepShopScroll=()=>{
+    const s=b.querySelector('.modal-scroll')||b.querySelector('.modal-body');
+    if(s)s.scrollTop=keepY;
+    shopScrollKeep={key:scrollKey,y:keepY};
+    if(keepY)requestAnimationFrame(()=>{const n=b.querySelector('.modal-scroll')||b.querySelector('.modal-body');if(n)n.scrollTop=keepY});
+  };
   const shop=st.shop||{pot:[],stall:[],reviews:[],regulars:[],crowd:[],grillBag:[]};
   const fishList=FISH.filter(f=>st.inv[f.id]>0);
   const isMkt=shopMode==='market', isFire=shopMode==='fire';
@@ -989,7 +998,7 @@ function renderShopUi(){
       const can=brewCanAdd(f.id);
       return`<div class="fr"><img src="${icon(f)}"><span style="color:${TC[f.t]};font-size:12px">${TN[f.t]}</span> ${esc(f.n)} ×${left}<small>${f.pr}🪙</small><button onclick="addBrew('${f.id}')" ${can?'':'disabled'}>+넣기</button></div>`;
     }).join(''):'<p style="text-align:center"><i>물고기 없음</i></p>')+`</div>`;
-    b.innerHTML=head+pin+scroll;syncModalShade();
+    b.innerHTML=head+pin+scroll;keepShopScroll();syncModalShade();
     requestAnimationFrame(()=>paintBrewScene());
     return;
   }else if(!isMkt){
@@ -1015,7 +1024,7 @@ function renderShopUi(){
       return`<div class="box rev"><img class="rev-pfp" src="${buyerAvatar(r.who)}" alt=""><div class="rev-body"><b>${esc(r.who)}</b>${isReg?'<span class="badge-reg">단골</span>':''} <span class="stars">${'★'.repeat(stars)}${'☆'.repeat(5-stars)}</span><div style="margin:4px 0">${esc(r.text)}</div><small>${esc(r.item||'')}</small> ${r.liked?'<small>❤️</small>':`<button onclick="tx({t:'likeReview',id:${r.id}})">좋아요</button>`}</div></div>`;
     }).join('');
   }
-  body+='</div>';b.innerHTML=head+body;syncModalShade();
+  body+='</div>';b.innerHTML=head+body;keepShopScroll();syncModalShade();
   if(isMkt&&witchTab===0){_mktListSig=marketListSig();startMarketTimer();requestAnimationFrame(()=>{paintMarketScene();bindMktSign();bindMarketListClicks()})}
   if(isFire){
     _fireUiSig=fireUiSig();

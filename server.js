@@ -12,7 +12,7 @@ const db = require('./db');
 const PORT = process.env.PORT || 3000, W = 40, H = 30, T = 16, SPEED = 60, TICK = 50;
 const rooms = new Map(), online = new Map(); let nextId = 1;
 
-const TW = [0, 58, 26, 11, 4, 1], PB = [0, 10, 26, 65, 170, 450];
+const TW = [0, 70, 20, 7.5, 2, 0.45], PB = [0, 10, 26, 65, 170, 450];
 const MAP_PRICE = { field: 1, forest: 1.2, volcano: 1.4, ice: 1.65 };
 const MAPS = [
   { id: 'field', n: '들판', emoji: '🌿', next: 'forest' },
@@ -78,7 +78,7 @@ const SPECIAL = [
   ['volcano', 'p', [2, 6], 4, '흑요석 용어'], ['volcano', 's', [2, 5], 5, '불꽃 심해룡'],
   ['ice', 'r', [3, 0], 4, '오로라 송어'], ['ice', 's', [3, 5], 5, '극지 고래'],
 ];
-const SPCH = 0.22, LUCK = 0.4;
+const SPCH = 0.03, LUCK = 0.065;
 function shapeOf(n) {
   if (/고래상어|빙하상어|용암상어|상어/.test(n)) return 'shark';
   if (/고래|용왕|이무기|용$|수호룡|심해룡|정령어|요정어|정령$/.test(n)) return 'dragon';
@@ -197,14 +197,14 @@ const TAGS = [['달', '🌙'], ['빛', '✨'], ['불', '🔥'], ['얼음', '❄�
 const BOBBERS = [
   { n: '초승달 찌', tag: 0, price: 100, fx: { window: 400 }, desc: '입질 유지 +0.4초 (반응 여유)' },
   { n: '별빛 찌', tag: 1, price: 200, fx: { zone: 8 }, desc: '미니게임 초록존 넓어짐' },
-  { n: '불꽃 찌', tag: 2, price: 300, fx: { rare: 0.15 }, desc: '희귀·고급 물고기 확률 UP' },
+  { n: '불꽃 찌', tag: 2, price: 300, fx: { rare: 0.08 }, desc: '희귀·고급 물고기 확률 UP' },
   { n: '눈꽃 찌', tag: 3, price: 400, fx: { window: 300, zone: 5 }, desc: '입질 +0.3초 · 초록존 소폭↑' },
   { n: '벚꽃 찌', tag: 4, price: 280, fx: { coin: 15 }, desc: '물고기 판매가 +15%' },
   { n: '파도 찌', tag: 5, price: 320, fx: { double: 12 }, desc: '12% 확률로 한 마리 더' },
-  { n: '금빛 찌', tag: 6, price: 480, fx: { special: 0.12, rare: 0.1 }, desc: '특별어·레어 확률 UP' },
+  { n: '금빛 찌', tag: 6, price: 480, fx: { special: 0.045, rare: 0.05 }, desc: '특별어·레어 확률 UP' },
   { n: '행운 찌', tag: 7, price: 360, fx: { zone: 12, coin: 10 }, desc: '초록존 크게↑ · 판매가 +10%' },
   { n: '번개 찌', tag: 1, price: 300, fx: { window: 600, zone: -4 }, desc: '입질 +0.6초, 대신 존은 좁음' },
-  { n: '무지개 찌', tag: 7, price: 560, fx: { special: 0.2, zone: 6 }, desc: '특별어 확률 크게↑ · 존↑' },
+  { n: '무지개 찌', tag: 7, price: 560, fx: { special: 0.08, zone: 6 }, desc: '특별어 확률 크게↑ · 존↑' },
 ];
 const BAITS = [
   { n: '달빛 지렁이', tag: 0, price: 60, desc: '입질 대기 단축 · 달 속성' },
@@ -1054,11 +1054,11 @@ function roll(p) {
   const mid = p.ws.room.mapId || 'field';
   const fx = bobFx(p), tags = tagsOf(p);
   const cat = catLuckBonus(p);
-  const spChance = SPCH + (fx.special || 0) + (cat ? 0.1 : 0);
+  const spChance = Math.min(0.18, SPCH + (fx.special || 0) + (cat ? 0.025 : 0) + Math.max(0, (p.rod | 0) - 1) * 0.004);
   const sp = FISH.filter(f => f.sp && f.map === mid && f.w === p.w && f.req.every(t => tags.has(t)));
   if (sp.length && Math.random() < spChance) return sp[Math.random() * sp.length | 0];
   const l = FISH.filter(f => !f.sp && f.map === mid && f.w === p.w);
-  const k = 1 + LUCK * (p.rod - 1) + (p.eq.on[2] ? 0.2 : 0) + (fx.rare || 0) + (cat ? 0.45 : 0);
+  const k = 1 + LUCK * (p.rod - 1) + (p.eq.on[2] ? 0.08 : 0) + (fx.rare || 0) + (cat ? 0.08 : 0);
   const ws = l.map(f => f.w0 * Math.pow(k, f.t - 1));
   let r = Math.random() * ws.reduce((a, b) => a + b, 0);
   for (let i = 0; i < l.length; i++) if ((r -= ws[i]) < 0) return l[i];
@@ -1070,8 +1070,16 @@ function zoneFor(p, fish) {
   let z = 52 + p.rod * 5 + (fx.zone || 0) - (fish.t - 1) * 2.5 + (catLuckBonus(p) ? 6 : 0);
   return Math.max(28, Math.min(84, z));
 }
+function catchDropRate(p, tier, base, step) {
+  const rod = Math.max(0, (p.rod | 0) - 1);
+  const fx = bobFx(p);
+  let mult = 1 + rod * 0.07;
+  if (p.eq.on[2]) mult *= 1.2;
+  if ((fx.rare || 0) > 0) mult *= 1 + Math.min(0.35, fx.rare * 2);
+  return Math.min(0.08, (base + step * tier) * mult);
+}
 function dropEq(p, tier) {
-  if (Math.random() > 0.06 + 0.02 * tier) return null;
+  if (Math.random() > catchDropRate(p, tier, 0.006, 0.0025)) return null;
   const left = EQUIP.filter(e => !p.eq.own.includes(e.id));
   if (!left.length) return null;
   const e = left[Math.random() * left.length | 0];
@@ -1079,7 +1087,7 @@ function dropEq(p, tier) {
   return e.id;
 }
 function dropLook(p, tier) {
-  if (Math.random() > 0.05 + 0.02 * tier) return null;
+  if (Math.random() > catchDropRate(p, tier, 0.004, 0.002)) return null;
   // 낚시 전용 꾸미기 우선, 없으면 일반(상점) 아이템
   const owned = p.look.own || [];
   const pick = (flagOnly) => {
