@@ -323,13 +323,10 @@ const countByTier = fishes => {
   fishes.forEach(f => { const t = Math.max(1, Math.min(5, f.t | 0)); c[t]++; });
   return c;
 };
-const sameFish = fishes => fishes.length > 1 && fishes.every(f => f.id === fishes[0].id);
-/** 조합 레시피: 먼저 매칭된 것 우선. 결과는 가중치 확률 */
+/** 정해진 특수 조합만. 없으면 null → 랜덤 브루 */
 const matchBrewRecipe = fishes => {
   const n = fishes.length;
   const tc = countByTier(fishes);
-  const maxT = Math.max(...fishes.map(f => f.t | 0));
-  // 전설 3마리
   if (n === 3 && tc[5] === 3) {
     return rollWeighted([
       { w: 38, n: '불멸의 영약', kind: 'herb', q: 3, mul: 12 },
@@ -339,7 +336,6 @@ const matchBrewRecipe = fishes => {
       { w: 8, n: '맛있는 스프', kind: 'soup', q: 2, mul: 2.2 },
     ]);
   }
-  // 영웅 3마리 → 만병통치 한약 확률
   if (n === 3 && tc[4] === 3) {
     return rollWeighted([
       { w: 42, n: '만병통치 한약', kind: 'herb', q: 3, mul: 8 },
@@ -349,7 +345,6 @@ const matchBrewRecipe = fishes => {
       { w: 8, n: '평범한 스프', kind: 'soup', q: 1, mul: 1 },
     ]);
   }
-  // 전설+영웅 혼합 3
   if (n === 3 && tc[5] >= 1 && tc[4] + tc[5] === 3) {
     return rollWeighted([
       { w: 28, n: '신비한 영약', kind: 'herb', q: 3, mul: 10 },
@@ -359,7 +354,6 @@ const matchBrewRecipe = fishes => {
       { w: 12, n: '평범한 한약', kind: 'herb', q: 1, mul: 1.1 },
     ]);
   }
-  // 희귀 3
   if (n === 3 && tc[3] === 3) {
     return rollWeighted([
       { w: 18, n: '비상의 스프', kind: 'soup', q: 3, mul: 5.5 },
@@ -369,29 +363,22 @@ const matchBrewRecipe = fishes => {
       { w: 10, n: '개맛없는 스프', kind: 'soup', q: 0, mul: 0.5 },
     ]);
   }
-  // 동종 3마리 (같은 id)
-  if (n === 3 && sameFish(fishes)) {
-    const qHi = Math.min(3, Math.max(1, maxT - 1));
-    const qMid = Math.min(3, Math.max(0, maxT - 1));
-    const qLo = Math.max(0, maxT - 2);
-    return rollWeighted([
-      { w: 15 + maxT * 4, n: '농축 ' + potName('herb', qHi), kind: 'herb', q: qHi, mul: 2.8 },
-      { w: 25, n: potName('herb', qMid), kind: 'herb', q: qMid, mul: 1.8 },
-      { w: 35, n: potName('soup', qLo), kind: 'soup', q: qLo, mul: 1.2 },
-      { w: 20, n: '개맛없는 잡탕', kind: 'soup', q: 0, mul: 0.4 },
-    ]);
-  }
-  // 3마리 일반 조합: 최고 등급 기준 + 보너스 롤
-  if (n >= 2) {
-    let q = rollPotQ(maxT);
-    if (n === 3 && Math.random() < 0.18 + maxT * 0.04) q = Math.min(3, q + 1);
-    if (n === 3 && tc[4] + tc[5] >= 2 && Math.random() < 0.12) {
-      return { n: '행운의 한약', kind: 'herb', q: 3, mul: 6 };
-    }
-    const kind = Math.random() < 0.5 ? 'soup' : 'herb';
-    return { n: potName(kind, q), kind, q, mul: 1 + (n - 1) * 0.35 };
-  }
   return null;
+};
+/** 조합 실패 시: 넣은 물고기 레어도↑ → 좋은 품질 확률↑ */
+const randomBrew = fishes => {
+  const maxT = Math.max(...fishes.map(f => f.t | 0));
+  const avgT = fishes.reduce((s, f) => s + (f.t | 0), 0) / fishes.length;
+  // 최고·평균 레어를 섞고, 여러 마리일수록 살짝 보정
+  let tier = Math.round(maxT * 0.65 + avgT * 0.35 + (fishes.length - 1) * 0.2);
+  tier = Math.max(1, Math.min(5, tier));
+  let q = rollPotQ(tier);
+  // 레어 재료면 한 단계 더 오를 여지
+  if (Math.random() < (avgT - 1) * 0.04 + (maxT >= 4 ? 0.08 : 0) + (fishes.length === 3 ? 0.05 : 0)) {
+    q = Math.min(3, q + 1);
+  }
+  const kind = Math.random() < 0.5 ? 'soup' : 'herb';
+  return { n: potName(kind, q), kind, q, mul: 1 + (fishes.length - 1) * 0.3 };
 };
 const reviewText = (q, kind, who) => {
   const thing = kind === 'soup' ? '스프' : '한약';
@@ -545,24 +532,13 @@ function brewPotion(p, rawIds) {
     p.inv[id] -= cnt;
     if (p.inv[id] <= 0) delete p.inv[id];
   }
-  let item;
-  const recipe = matchBrewRecipe(fishes);
-  if (recipe) {
-    item = {
-      id: p.shop.nid++, kind: recipe.kind, q: recipe.q, n: recipe.n,
-      price: potPriceMulti(fishes, recipe.q, recipe.mul || 1),
-      fishId: fishes[0].id, fishN: fishes.map(f => f.n).join('+'), fishT: Math.max(...fishes.map(f => f.t)),
-      fishIds: ids.slice(), combo: ids.length > 1 ? 1 : 0, madeAt: Date.now(),
-    };
-  } else {
-    const fish = fishes[0];
-    const q = rollPotQ(fish.t);
-    const kind = Math.random() < 0.5 ? 'soup' : 'herb';
-    item = {
-      id: p.shop.nid++, kind, q, n: potName(kind, q), price: potPrice(fish, q),
-      fishId: fish.id, fishN: fish.n, fishT: fish.t, fishIds: [fish.id], madeAt: Date.now(),
-    };
-  }
+  const recipe = matchBrewRecipe(fishes) || randomBrew(fishes);
+  const item = {
+    id: p.shop.nid++, kind: recipe.kind, q: recipe.q, n: recipe.n,
+    price: potPriceMulti(fishes, recipe.q, recipe.mul || 1),
+    fishId: fishes[0].id, fishN: fishes.map(f => f.n).join('+'), fishT: Math.max(...fishes.map(f => f.t)),
+    fishIds: ids.slice(), combo: ids.length > 1 ? 1 : 0, madeAt: Date.now(),
+  };
   p.shop.pot.push(item);
   const emoji = item.kind === 'soup' ? '🥣' : '🧪';
   toast(p, `${emoji} ${item.n}`);
