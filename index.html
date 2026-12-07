@@ -418,6 +418,29 @@ function startMarketTimer(){
   },120);
 }
 function closeWitchUi(){witchOpen=0;stopMarketTimer();const b=$('witchbox');if(b)b.style.display='none';syncModalShade()}
+function shopSignName(){const n=(st.shop&&st.shop.name)||'내 가게';return String(n).slice(0,12)}
+function renameShop(){
+  const cur=shopSignName();
+  const n=prompt('가게 이름 (최대 12자)',cur);
+  if(n==null)return;
+  const name=String(n).trim().slice(0,12);
+  if(!name){toast('이름을 입력하세요',1);return}
+  tx({t:'shopName',name});
+}
+function bindMktSign(){
+  const c=$('mktCanvas');if(!c||c._signBound)return;
+  c._signBound=1;c.style.cursor='default';
+  c.addEventListener('click',e=>{
+    const r=c.getBoundingClientRect(),sx=c.width/r.width,sy=c.height/r.height;
+    const x=(e.clientX-r.left)*sx,y=(e.clientY-r.top)*sy;
+    if(y>=12&&y<=42&&x>=18&&x<=c.width-18)renameShop();
+  });
+  c.addEventListener('mousemove',e=>{
+    const r=c.getBoundingClientRect(),sx=c.width/r.width,sy=c.height/r.height;
+    const x=(e.clientX-r.left)*sx,y=(e.clientY-r.top)*sy;
+    c.style.cursor=(y>=12&&y<=42&&x>=18&&x<=c.width-18)?'pointer':'default';
+  });
+}
 function paintMarketScene(){
   const c=$('mktCanvas');if(!c)return;
   const ctx=c.getContext('2d'),W=c.width,H=c.height,t=performance.now();
@@ -426,9 +449,15 @@ function paintMarketScene(){
   ctx.fillStyle='#87ceeb';ctx.fillRect(0,0,W,H*0.42);
   ctx.fillStyle='#7cb342';ctx.fillRect(0,H*0.42,W,H);
   ctx.fillStyle='#8d6e47';ctx.fillRect(0,H*0.78,W,H*0.22);
-  // stall awning + shelf
-  ctx.fillStyle='#e53935';ctx.fillRect(18,18,W-36,16);
-  ctx.fillStyle='#ffe082';ctx.fillRect(22,22,W-44,8);
+  // stall awning + signboard
+  ctx.fillStyle='#e53935';ctx.fillRect(18,14,W-36,22);
+  ctx.fillStyle='#c62828';ctx.fillRect(18,14,W-36,4);
+  ctx.fillStyle='#ffe082';ctx.fillRect(28,18,W-56,14);
+  ctx.strokeStyle='#5d4037';ctx.lineWidth=2;ctx.strokeRect(28,18,W-56,14);
+  const sn=shopSignName();
+  ctx.font='bold 11px Pretendard,Apple SD Gothic Neo,Malgun Gothic,sans-serif';
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillStyle='#5d4037';ctx.fillText(sn,W/2,25);
   ctx.fillStyle='#6d4c41';ctx.fillRect(24,40,W-48,46);
   ctx.fillStyle='#a1887f';ctx.fillRect(24,82,W-48,6);
   ctx.fillStyle='#5d4037';ctx.fillRect(28,44,W-56,4);ctx.fillRect(28,62,W-56,4);
@@ -554,7 +583,7 @@ function renderShopUi(){
     }).join('');
   }
   body+='</div>';b.innerHTML=head+body;syncModalShade();
-  if(isMkt&&witchTab===0){startMarketTimer();requestAnimationFrame(()=>paintMarketScene())}
+  if(isMkt&&witchTab===0){startMarketTimer();requestAnimationFrame(()=>{paintMarketScene();bindMktSign()})}
 }
 addEventListener('keydown',e=>{if(mode!='game')return;if(e.target==$('ct')){if(e.key=='Enter')sendChat();return}
  const k=e.key.toLowerCase();if(k=='enter'){$('ct').focus();e.preventDefault();return}

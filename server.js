@@ -276,10 +276,12 @@ const POT_QW = [
   [3, 15, 32, 50],
 ];
 const BUYER_NAMES = ['민수', '지우', '하린', '서준', '예린', '도윤', '수아', '준호', '채원', '현우', '나연', '지호', '소율', '건우', '예나'];
-const emptyShop = () => ({ pot: [], stall: [], reviews: [], regulars: [], crowd: [], nid: 1 });
+const emptyShop = () => ({ name: '내 가게', pot: [], stall: [], reviews: [], regulars: [], crowd: [], nid: 1 });
 const normShop = raw => {
   const s0 = raw && typeof raw === 'object' ? raw : {};
+  const name = String(s0.name || '').replace(/[<>]/g, '').trim().slice(0, 12) || '내 가게';
   return {
+    name,
     pot: Array.isArray(s0.pot) ? s0.pot.slice(0, 20) : [],
     stall: Array.isArray(s0.stall) ? s0.stall.slice(0, 6) : [],
     reviews: Array.isArray(s0.reviews) ? s0.reviews.slice(0, 30) : [],
@@ -971,6 +973,14 @@ wss.on('connection', ws => {
         discardGoods(p, m.id | 0, m.where === 'stall' ? 'stall' : 'pot');
       } else if (m.t === 'likeReview') {
         likeReview(p, m.id | 0);
+      } else if (m.t === 'shopName') {
+        if (!nearMarket(p)) return toast(p, '시장 앞에서 해주세요', 1);
+        const name = clean(m.name, 12);
+        if (!name) return toast(p, '이름을 입력하세요', 1);
+        p.shop = normShop(p.shop);
+        p.shop.name = name;
+        toast(p, `간판: ${name}`);
+        sendMe(p);
       } else if (m.t === 'market') {
         if (!nearMarket(p)) return toast(p, '시장 근처에서 열어주세요', 1);
         send(ws, { t: 'market', shop: p.shop });
