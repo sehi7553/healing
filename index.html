@@ -18,9 +18,14 @@ input{width:100%;background:#fff;box-shadow:inset 0 2px 0 #0001}button{backgroun
 #hud{position:fixed;top:8px;left:8px;background:#000a;color:#fff;padding:8px 12px;border-radius:10px;font-size:13px;line-height:1.5;z-index:4;border:2px solid #fff3;box-shadow:0 4px 0 #0005}
 #stat{position:fixed;top:8px;right:8px;background:linear-gradient(#fffaf0,var(--cream));border:3px solid var(--wood);color:var(--ink);padding:8px 12px;border-radius:10px;font-size:14px;font-weight:700;z-index:4;box-shadow:inset 0 2px 0 #fff,0 4px 0 #0003}
 #panel,#dex,#discover,#npcbox,#minigame{display:none;position:fixed;z-index:7}
-#panel,#dex,#discover,#npcbox{top:50%;left:50%;transform:translate(-50%,-50%);width:min(380px,92vw);max-height:84vh;overflow:auto;background:linear-gradient(#fffaf0,var(--cream));border:4px solid var(--wood);border-radius:14px;padding:14px;box-shadow:inset 0 3px 0 #fff,0 8px 0 #0005}
+#panel,#dex,#discover,#npcbox{top:50%;left:50%;transform:translate(-50%,-50%);width:min(380px,92vw);max-height:84vh;overflow:hidden;display:none;flex-direction:column;background:linear-gradient(#fffaf0,var(--cream));border:4px solid var(--wood);border-radius:14px;padding:0;box-shadow:inset 0 3px 0 #fff,0 8px 0 #0005}
 #dex{width:min(560px,96vw)}
-#panel h2,#dex h2,#discover h2,#npcbox h2{margin:0 0 8px;text-align:center;text-shadow:0 2px 0 #fff}
+.modal-head{position:relative;flex:0 0 auto;padding:14px 40px 10px 14px;border-bottom:2px solid #e0d2b0;background:linear-gradient(#fffaf0,#fff3d6)}
+.modal-head h2{margin:0;text-align:center;text-shadow:0 2px 0 #fff}
+.modal-x{position:absolute;top:8px;right:8px;width:32px;height:32px;padding:0;margin:0;border-radius:8px;font-size:18px;line-height:1;background:linear-gradient(#ef9a9a,#e57373);display:flex;align-items:center;justify-content:center}
+.modal-body{flex:1 1 auto;overflow:auto;padding:12px 14px 14px;-webkit-overflow-scrolling:touch}
+#panel h2,#dex h2,#discover h2,#npcbox h2{margin:0;text-align:center;text-shadow:0 2px 0 #fff}
+#discover,#npcbox{padding:14px;overflow:auto}
 .box{background:#fff;border:2px dashed #d7c29a;border-radius:10px;padding:8px;margin:8px 0;box-shadow:inset 0 1px 0 #fff}
 .fr{display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px dotted #d7c29a}.fr small{margin-left:auto}.fr img{width:48px;height:30px;object-fit:contain;image-rendering:pixelated;image-rendering:crisp-edges}.fr button{padding:2px 8px;margin:0}
 #toast{position:fixed;top:108px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;z-index:8;width:min(92vw,420px)}
@@ -225,37 +230,39 @@ const dexList=w=>{const mid=mapId;return FISH.filter(f=>f.map===mid&&(w=='x'?f.s
 function togBag(){panel=!panel;if(panel)dexOpen=0;$('discover').style.display='none';renderPanel();renderDex()}
 function togDex(){dexOpen=!dexOpen;if(dexOpen)panel=0;renderPanel();renderDex()}
 function togMaps(){panel=1;bagTab=3;dexOpen=0;renderPanel();renderDex()}
-function renderDex(){const d=$('dex');if(!dexOpen){d.style.display='none';return}d.style.display='block';
+function renderDex(){const d=$('dex');if(!dexOpen){d.style.display='none';return}d.style.display='flex';
  const dex=st.dex||{},pool=FISH.filter(f=>f.map===mapId),got=pool.filter(f=>dex[f.id]).length;
- let h=`<h2>📖 도감 · ${(MAPS.find(x=>x.id===mapId)||{}).n||''}</h2><div style="text-align:center;font-size:13px">발견 <b>${got}/${pool.length}</b></div><div class="bar" style="margin:6px 0"><i style="width:${pool.length?got/pool.length*100:0}%"></i></div><div class="tabs">`;
- for(const w of ['p','r','s','x']){const l=dexList(w);if(!l.length)continue;const n=l.filter(f=>dex[f.id]).length;h+=`<button class="${w==dexTab?'on':''}" onclick="dexTab='${w}';renderDex()">${WN[w]} ${n}/${l.length}</button>`}
- h+='</div><div class="grid">'+dexList(dexTab).map(f=>{const c=dex[f.id];
+ let head=`<div class="modal-head"><button class="modal-x" onclick="togDex()" aria-label="닫기">✕</button><h2>📖 도감 · ${(MAPS.find(x=>x.id===mapId)||{}).n||''}</h2><div style="text-align:center;font-size:13px;margin-top:6px">발견 <b>${got}/${pool.length}</b></div><div class="bar" style="margin:6px 0"><i style="width:${pool.length?got/pool.length*100:0}%"></i></div><div class="tabs" style="margin:6px 0 0">`;
+ for(const w of ['p','r','s','x']){const l=dexList(w);if(!l.length)continue;const n=l.filter(f=>dex[f.id]).length;head+=`<button class="${w==dexTab?'on':''}" onclick="dexTab='${w}';renderDex()">${WN[w]} ${n}/${l.length}</button>`}
+ head+='</div></div>';
+ const body='<div class="modal-body"><div class="grid">'+dexList(dexTab).map(f=>{const c=dex[f.id];
   return c?`<div class="card" style="border-color:${f.sp?'#ffb300':TC[f.t]}"><img src="${icon(f)}"><br><b>${f.n}</b><br><span style="color:${TC[f.t]}">${TN[f.t]}</span> · ${f.pr}🪙</div>`
-  :`<div class="card no"><img src="${icon(f,1)}"><br><b>???</b></div>`}).join('')+'</div>';
- h+='<div style="text-align:center;margin-top:8px"><button onclick="togDex()">닫기</button></div>';d.innerHTML=h}
+  :`<div class="card no"><img src="${icon(f,1)}"><br><b>???</b></div>`}).join('')+'</div></div>';
+ d.innerHTML=head+body}
 const SLOTN=['🪱 미끼','🎈 찌','🧢 장신구'];
-function renderPanel(){const p=$('panel');if(!panel){p.style.display='none';return}p.style.display='block';
+function renderPanel(){const p=$('panel');if(!panel){p.style.display='none';return}p.style.display='flex';
  const own=(st.eq&&st.eq.own)||[],on=(st.eq&&st.eq.on)||[],lk=st.look||{hair:0,outfit:0,hat:0,own:[]};
- let h=`<h2>${near?'🏪 픽셀 상점':'🎒 가방'}</h2><div style="text-align:center">🪙 <b>${st.coins}</b> · 🎣 ${st.rod?RODS[st.rod].n:'없음'}</div>`;
- h+=`<div class="tabs"><button class="${bagTab==0?'on':''}" onclick="bagTab=0;renderPanel()">🐟 물고기</button><button class="${bagTab==1?'on':''}" onclick="bagTab=1;renderPanel()">🧰 장비</button><button class="${bagTab==2?'on':''}" onclick="bagTab=2;renderPanel()">👗 꾸미기</button><button class="${bagTab==3?'on':''}" onclick="bagTab=3;renderPanel()">🗺️ 맵</button></div>`;
+ let head=`<div class="modal-head"><button class="modal-x" onclick="panel=0;renderPanel()" aria-label="닫기">✕</button><h2>${near?'🏪 픽셀 상점':'🎒 가방'}</h2><div style="text-align:center;margin-top:6px">🪙 <b>${st.coins}</b> · 🎣 ${st.rod?RODS[st.rod].n:'없음'}</div>`;
+ head+=`<div class="tabs" style="margin:8px 0 0"><button class="${bagTab==0?'on':''}" onclick="bagTab=0;renderPanel()">🐟 물고기</button><button class="${bagTab==1?'on':''}" onclick="bagTab=1;renderPanel()">🧰 장비</button><button class="${bagTab==2?'on':''}" onclick="bagTab=2;renderPanel()">👗 꾸미기</button><button class="${bagTab==3?'on':''}" onclick="bagTab=3;renderPanel()">🗺️ 맵</button></div></div>`;
+ let body='<div class="modal-body">';
  if(bagTab==0){
   const nx=RODS[st.rod+1],list=FISH.filter(f=>st.inv[f.id]),tot=list.reduce((a,f)=>a+f.pr*st.inv[f.id],0);
-  if(near){h+=`<div class="box">${nx?`<b>${nx.n}</b> (${nx.cost}🪙)<br><button onclick="tx({t:'buy'})" style="width:100%">${st.rod?'업그레이드':'구매'}</button>`:'최고 낚시대 ✨'}</div>`;if(list.length)h+=`<button onclick="tx({t:'sell',id:'all'})" style="width:100%">전부 팔기 (+${tot}🪙)</button>`}
-  h+=list.length?list.map(f=>`<div class="fr"><img src="${icon(f)}"><span style="color:${TC[f.t]};font-size:12px">${TN[f.t]}</span> ${f.n} ×${st.inv[f.id]}<small>${f.pr}🪙</small>${near?`<button onclick="tx({t:'sell',id:'${f.id}'})">팔기</button>`:''}</div>`).join(''):'<p style="text-align:center"><i>잡은 물고기 없음</i></p>';
+  if(near){body+=`<div class="box">${nx?`<b>${nx.n}</b> (${nx.cost}🪙)<br><button onclick="tx({t:'buy'})" style="width:100%">${st.rod?'업그레이드':'구매'}</button>`:'최고 낚시대 ✨'}</div>`;if(list.length)body+=`<button onclick="tx({t:'sell',id:'all'})" style="width:100%">전부 팔기 (+${tot}🪙)</button>`}
+  body+=list.length?list.map(f=>`<div class="fr"><img src="${icon(f)}"><span style="color:${TC[f.t]};font-size:12px">${TN[f.t]}</span> ${f.n} ×${st.inv[f.id]}<small>${f.pr}🪙</small>${near?`<button onclick="tx({t:'sell',id:'${f.id}'})">팔기</button>`:''}</div>`).join(''):'<p style="text-align:center"><i>잡은 물고기 없음</i></p>';
  }else if(bagTab==1){
-  h+=`<div class="box"><small>찌 효과: 입질시간 / 타이밍 존 / 레어·특별 / 코인 / 더블캐치</small></div>`;
-  for(let sl=0;sl<3;sl++){h+=`<b>${SLOTN[sl]}</b>`+EQ.filter(e=>e.slot==sl).map(e=>{const has=own.includes(e.id),eqd=on[sl]==e.id;
+  body+=`<div class="box"><small>찌 효과: 입질시간 / 타이밍 존 / 레어·특별 / 코인 / 더블캐치</small></div>`;
+  for(let sl=0;sl<3;sl++){body+=`<b>${SLOTN[sl]}</b>`+EQ.filter(e=>e.slot==sl).map(e=>{const has=own.includes(e.id),eqd=on[sl]==e.id;
    return `<div class="fr" style="${has?'':'opacity:.55'}"><span>${TG[e.tag]?TG[e.tag][1]:''}</span> ${has?'':'🔒 '}${e.n}${eqd?' <span style="color:#2e7d32;font-size:12px">장착</span>':''}<small>${e.desc||''}${has?'':(e.price?' · '+e.price+'🪙':' · 드롭')}</small>${has?`<button onclick="tx({t:'equip',id:'${e.id}'})">${eqd?'해제':'장착'}</button>`:(near&&e.price?`<button onclick="tx({t:'buyeq',id:'${e.id}'})">구매</button>`:'')}</div>`}).join('')}
  }else if(bagTab==2){
   [['hair','헤어',LOOK.hair],['outfit','옷',LOOK.outfit],['hat','모자',LOOK.hat]].forEach(([k,title,list])=>{
-   if(!list)return;h+=`<b>${title}</b>`;list.forEach((it,i)=>{const key=k+':'+i,has=i==0||(lk.own||[]).includes(key),on=lk[k]==i;
-    h+=`<div class="fr" style="${has?'':'opacity:.6'}">${esc(it.n)}${on?' <span style="color:#2e7d32;font-size:12px">착용</span>':''}<small>${has?'보유':it.price+'🪙'}</small>${has?`<button onclick="tx({t:'setlook',kind:'${k}',idx:${i}})">${on?'착용중':'착용'}</button>`:(near?`<button onclick="tx({t:'buylook',kind:'${k}',idx:${i}})">구매</button>`:'')}</div>`})});
+   if(!list)return;body+=`<b>${title}</b>`;list.forEach((it,i)=>{const key=k+':'+i,has=i==0||(lk.own||[]).includes(key),on=lk[k]==i;
+    body+=`<div class="fr" style="${has?'':'opacity:.6'}">${esc(it.n)}${on?' <span style="color:#2e7d32;font-size:12px">착용</span>':''}<small>${has?'보유':it.price+'🪙'}</small>${has?`<button onclick="tx({t:'setlook',kind:'${k}',idx:${i}})">${on?'착용중':'착용'}</button>`:(near?`<button onclick="tx({t:'buylook',kind:'${k}',idx:${i}})">구매</button>`:'')}</div>`})});
  }else{
-  h+='<div class="box">일반 도감을 다 채우면 다음 맵이 열려요. 특별 물고기는 해금 조건에서 제외됩니다.</div>';
+  body+='<div class="box">일반 도감을 다 채우면 다음 맵이 열려요. 특별 물고기는 해금 조건에서 제외됩니다.</div>';
   (MAPS||[]).forEach(m=>{const ok=unlocked.includes(m.id),pool=FISH.filter(f=>f.map==m.id&&!f.sp),got=pool.filter(f=>st.dex[f.id]).length;
-   h+=`<div class="fr">${m.emoji} ${m.n}${ok?'':' 🔒'}<small>${got}/${pool.length}</small>${ok?`<button onclick="tx({t:'warp',mapId:'${m.id}'});panel=0;renderPanel()">이동</button>`:''}</div>`});
+   body+=`<div class="fr">${m.emoji} ${m.n}${ok?'':' 🔒'}<small>${got}/${pool.length}</small>${ok?`<button onclick="tx({t:'warp',mapId:'${m.id}'});panel=0;renderPanel()">이동</button>`:''}</div>`});
  }
- h+='<div style="text-align:center;margin-top:8px"><button onclick="panel=0;renderPanel()">닫기</button></div>';p.innerHTML=h}
+ body+='</div>';p.innerHTML=head+body}
 function startMini(m){mini={zone:m.zone||30,speed:m.speed||1.4,t0:performance.now(),active:1};$('minigame').style.display='block';const z=$('mgzone');z.style.width=mini.zone+'%';z.style.left=((100-mini.zone)/2)+'%'}
 function stopMini(){mini=null;$('minigame').style.display='none'}
 function reelAttempt(){if(!mini||!mini.active)return;const cur=parseFloat($('mgcursor').style.left)||0;const z0=(100-mini.zone)/2,z1=z0+mini.zone;const hit=cur>=z0&&cur<=z1;mini.active=0;tx({t:'reel',hit:!!hit});stopMini()}
