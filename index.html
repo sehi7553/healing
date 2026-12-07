@@ -65,6 +65,8 @@ input{width:100%;background:#fff;box-shadow:inset 0 2px 0 #0001}button{backgroun
 .mkt-stage canvas{width:100%;height:210px;image-rendering:pixelated;image-rendering:crisp-edges;display:block;border-radius:8px;background:#87ceeb}
 .dance-on{background:linear-gradient(#f48fb1,#ec407a)!important;animation:pulse .7s ease-in-out infinite alternate}
 @keyframes pulse{from{filter:brightness(1)}to{filter:brightness(1.12)}}
+.brew-stage{background:#2a1840;border:3px solid #5d4037;border-radius:12px;padding:8px;margin-bottom:10px;overflow:hidden}
+.brew-stage canvas{width:100%;height:150px;image-rendering:pixelated;image-rendering:crisp-edges;display:block;border-radius:8px;background:#1a1028}
 .brew-pot{display:flex;gap:8px;justify-content:center;align-items:stretch;margin:8px 0}
 .brew-slot{flex:1;min-height:72px;background:#efebe9;border:3px dashed #8d6e63;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px;cursor:pointer}
 .brew-slot.on{border-style:solid;background:#fff8e1;border-color:#ef6c00}
@@ -179,7 +181,7 @@ const HAIR_C=['#5d4037','#3e2723','#6d4c41','#8d6e63','#4e342e','#212121','#5d40
 const OUT_C=[null,'#fff59d','#81d4fa','#a5d6a7','#7e57c2','#ef9a9a','#e3f2fd','#8d6e63','#e53935','#eceff1','#ffcc80','#ffab91'];
 let ws,me,map,mapId='field',MAPS=[],pl={},sel=0,mode='lobby',keys={},cam={x:0,y:0},FISH=[],RODS=[],EQ=[],TG=[],LOOK={},items={},st={coins:0,rod:0,inv:{},dex:{},eq:{own:[],on:[null,null,null]},look:{hair:0,outfit:0,hat:0,own:[]},maps:['field'],mission:null,shop:{pot:[],stall:[],reviews:[],regulars:[],nid:1}};
 let panel=0,near=false,nearNpc=false,nearWitch=false,nearMarket=false,nearFire=false,fx=null,icons={},sehi={x:18*T,y:14.5*T},witch={x:14.5*T,y:12.5*T},market={x:25.5*T,y:14*T},fire={x:23.5*T,y:16*T},unlocked=['field'],selMap='field';
-let mini=null,dexOpen=0,dexTab='p',bagTab=0,witchOpen=0,witchTab=0,shopMode='witch',lookHover=null,lookThumbs={},chatLog=[],chatHideTimer=null,marketTimer=null,dancing=0,brewPick=[],fireTimer=null,grillAnimTimer=null,grillTossUntil=0;
+let mini=null,dexOpen=0,dexTab='p',bagTab=0,witchOpen=0,witchTab=0,shopMode='witch',lookHover=null,lookThumbs={},chatLog=[],chatHideTimer=null,marketTimer=null,dancing=0,brewPick=[],fireTimer=null,grillAnimTimer=null,grillTossUntil=0,brewAnimTimer=null,brewTossUntil=0,brewTossId=null,brewStirUntil=0;
 const BREW_MAX=3;
 const $=id=>document.getElementById(id),fById=id=>FISH.find(f=>f.id==id);
 COLORS.forEach((c,i)=>{const d=document.createElement('div');d.className='sw'+(i?'':' on');d.style.background=c;d.onclick=()=>{sel=i;[...$('sws').children].forEach((e,j)=>e.classList.toggle('on',i==j))};$('sws').append(d)});
@@ -205,7 +207,7 @@ function menuGo(act){closeMenu();if(act==='bag')togBag();else if(act==='dex')tog
 document.addEventListener('pointerdown',e=>{const m=$('menu'),b=$('menuBtn');if(!m||!m.classList.contains('open'))return;if(m.contains(e.target)||(b&&b.contains(e.target)))return;closeMenu()},{passive:true})
 function modalOpen(){return !!(panel||dexOpen||witchOpen||($('npcbox')&&$('npcbox').style.display==='block')||($('discover')&&$('discover').style.display==='block')||($('witchbox')&&$('witchbox').style.display==='flex'))}
 function syncModalShade(){const s=$('modalShade');if(s)s.style.display=modalOpen()?'block':'none'}
-function closeModals(){panel=0;dexOpen=0;witchOpen=0;stopMarketTimer();stopFireTimer();stopGrillAnim();if($('discover'))$('discover').style.display='none';if($('npcbox'))$('npcbox').style.display='none';if($('witchbox'))$('witchbox').style.display='none';renderPanel();renderDex();syncModalShade()}
+function closeModals(){panel=0;dexOpen=0;witchOpen=0;stopMarketTimer();stopFireTimer();stopGrillAnim();stopBrewAnim();if($('discover'))$('discover').style.display='none';if($('npcbox'))$('npcbox').style.display='none';if($('witchbox'))$('witchbox').style.display='none';renderPanel();renderDex();syncModalShade()}
 function showChatLog(){const box=$('chatlog');if(!box||!chatLog.length)return;box.classList.remove('hide');clearTimeout(chatHideTimer);chatHideTimer=setTimeout(()=>{box.classList.add('hide')},6500)}
 function pushChat(nick,text,mine){chatLog.push({nick,text,mine:!!mine,t:Date.now()});if(chatLog.length>40)chatLog.shift();renderChatLog();showChatLog()}
 function renderChatLog(){const box=$('chatlog');if(!box)return;box.innerHTML=chatLog.map(c=>`<div class="cl${c.mine?' me':''}"><b>${esc(c.nick)}</b>${esc(c.text)}</div>`).join('');box.scrollTop=box.scrollHeight;if(!chatLog.length)box.classList.add('hide')}
@@ -242,7 +244,7 @@ function on(m){
  else if(m.t=='witch'){st.shop=m.shop||st.shop;witchOpen=1;shopMode='witch';witchTab=0;openShopUi()}
  else if(m.t=='market'){st.shop=m.shop||st.shop;witchOpen=1;shopMode='market';witchTab=0;openShopUi()}
  else if(m.t=='fire'){st.shop=m.shop||st.shop;witchOpen=1;shopMode='fire';witchTab=0;openShopUi()}
- else if(m.t=='brewok'){st.shop=st.shop||{pot:[]};brewPick=[];if(witchOpen)renderShopUi()}
+ else if(m.t=='brewok'){st.shop=st.shop||{pot:[]};brewPick=[];brewTossId=null;brewTossUntil=0;brewStirUntil=0;if(witchOpen)renderShopUi()}
  else if(m.t=='grillStart'){st.shop=st.shop||{};if(m.cooking)st.shop.cooking=m.cooking;grillTossUntil=performance.now()+900;if(witchOpen&&shopMode==='fire')renderShopUi()}
  else if(m.t=='grillFail'){
   if(st.shop&&st.shop.cooking&&(!m.fishId||st.shop.cooking.fishId===m.fishId))st.shop.cooking=null;
@@ -524,17 +526,82 @@ function doDance(){
 }
 function brewUsed(id){return brewPick.filter(x=>x===id).length}
 function brewCanAdd(id){return brewPick.length<BREW_MAX&&(st.inv[id]|0)>brewUsed(id)}
+function stopBrewAnim(){if(brewAnimTimer){cancelAnimationFrame(brewAnimTimer);brewAnimTimer=null}}
 function addBrew(id){
   if(!brewCanAdd(id)){toast(brewPick.length>=BREW_MAX?'항아리는 3칸까지예요':'더 넣을 마리가 없어요');return}
-  brewPick.push(id);if(witchOpen&&shopMode==='witch'&&witchTab===0)renderShopUi();
+  brewPick.push(id);
+  brewTossId=id;
+  brewTossUntil=performance.now()+780;
+  if(witchOpen&&shopMode==='witch'&&witchTab===0)renderShopUi();
+  else paintBrewScene();
 }
 function rmBrew(i){if(i<0||i>=brewPick.length)return;brewPick.splice(i,1);if(witchOpen&&shopMode==='witch'&&witchTab===0)renderShopUi()}
-function clearBrew(){brewPick=[];if(witchOpen&&shopMode==='witch'&&witchTab===0)renderShopUi()}
+function clearBrew(){brewPick=[];brewTossId=null;brewTossUntil=0;if(witchOpen&&shopMode==='witch'&&witchTab===0)renderShopUi()}
 function doBrew(){
   if(!brewPick.length){toast('물고기를 넣어주세요');return}
   const ids=brewPick.map(String).filter(Boolean).slice(0,BREW_MAX);
   if(!ids.length){toast('물고기를 넣어주세요');return}
+  brewStirUntil=performance.now()+900;
+  paintBrewScene();
   tx({t:'brew',fishIds:ids,fishId:ids[0]});
+}
+function paintBrewScene(){
+  const c=$('brewCanvas');if(!c)return;
+  const ctx=c.getContext('2d'),W=c.width,H=c.height,t=performance.now();
+  ctx.imageSmoothingEnabled=false;
+  // 배경
+  ctx.fillStyle='#1a1028';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#2e1a47';ctx.fillRect(0,H*0.55,W,H*0.45);
+  // 항아리 몸통
+  const cx=W/2, cy=H*0.62;
+  ctx.fillStyle='#4e342e';ctx.fillRect(cx-52,cy-8,104,48);
+  ctx.fillStyle='#3e2723';ctx.fillRect(cx-46,cy+8,92,40);
+  ctx.fillStyle='#5d4037';ctx.fillRect(cx-58,cy-16,116,14);
+  ctx.fillStyle='#6d4c41';ctx.fillRect(cx-50,cy-20,100,8);
+  // 액체
+  const stir=t<brewStirUntil;
+  const wave=Math.sin(t/140)*(stir?4:2);
+  ctx.fillStyle=stir?'#81c784':'#66bb6a';
+  ctx.fillRect(cx-42,cy-6+wave,84,28);
+  ctx.fillStyle=stir?'#aed581':'#7cb342';
+  ctx.fillRect(cx-34,cy+2+wave*0.6,68,16);
+  // 거품
+  const bub=Math.floor(t/160)%5;
+  ctx.fillStyle='#c8e6c9';
+  for(let i=0;i<4;i++){
+    const bx=cx-24+i*16+((bub+i)%3)*2, by=cy-10-wave-((bub+i*2)%4)*3;
+    ctx.fillRect(bx,by,4,4);
+  }
+  if(stir){
+    ctx.save();ctx.globalAlpha=0.45;ctx.fillStyle='#fff59d';
+    ctx.fillRect(cx-8,cy-28,16,10);ctx.fillRect(cx-20,cy-18,8,6);ctx.fillRect(cx+12,cy-20,8,6);
+    ctx.restore();
+  }
+  const tossing=t<brewTossUntil&&brewTossId;
+  // 항아리 안 물고기 (토스 중인 마지막 마리는 제외)
+  const inPot=brewPick.filter((id,i)=>!(tossing&&i===brewPick.length-1&&id===brewTossId));
+  inPot.forEach((id,i)=>{
+    const f=fById(id);if(!f)return;
+    const bob=Math.sin(t/160+i*1.3)*3;
+    const px=cx-22+i*22, py=cy+2+bob+(i%2);
+    fishDraw(ctx,px,py,f.c||'#90caf9',f.shape||'fish',0.95,f.n||'');
+  });
+  // 넣는 중 포물선
+  if(tossing){
+    const f=fById(brewTossId);
+    const p=1-Math.max(0,(brewTossUntil-t)/780);
+    const fx=W*0.12+p*(cx-W*0.12);
+    const fy=H*0.12+Math.sin(p*Math.PI)*(-48)+p*p*(cy-H*0.12-6);
+    ctx.save();ctx.translate(fx,fy);ctx.rotate(p*5.2);
+    fishDraw(ctx,0,0,(f&&f.c)||'#90caf9',(f&&f.shape)||'fish',1.35,f&&f.n||'');
+    ctx.restore();
+    // 착수 스플래시
+    if(p>0.82){
+      ctx.fillStyle='#c8e6c9';
+      ctx.fillRect(cx-6,cy-18,3,3);ctx.fillRect(cx+4,cy-22,3,3);ctx.fillRect(cx-12,cy-14,2,2);
+    }
+  }
+  brewAnimTimer=requestAnimationFrame(paintBrewScene);
 }
 function openShopUi(){
   const b=$('witchbox');b.style.display='flex';
@@ -550,7 +617,7 @@ function startMarketTimer(){
     refreshStallCountdowns();
   },120);
 }
-function closeWitchUi(){witchOpen=0;stopMarketTimer();stopFireTimer();stopGrillAnim();const b=$('witchbox');if(b)b.style.display='none';syncModalShade()}
+function closeWitchUi(){witchOpen=0;stopMarketTimer();stopFireTimer();stopGrillAnim();stopBrewAnim();const b=$('witchbox');if(b)b.style.display='none';syncModalShade()}
 function shopSignName(){const n=(st.shop&&st.shop.name)||'내 가게';return String(n).slice(0,12)}
 function renameShop(){
   const cur=shopSignName();
@@ -728,8 +795,9 @@ function renderShopUi(){
       return`<div class="fr"><span class="q${it.q}">${burnt?'🖤':'🐟'}</span> <b class="q${it.q}${burnt?' burnt':''}">${esc(it.n)}</b><small>${it.price}🪙</small><button style="background:#ef9a9a" onclick="tx({t:'discard',id:${it.id},where:'grill'})">폐기</button></div>`;
     }).join('');
   }else if(!isMkt&&witchTab==0){
-    stopMarketTimer();
+    stopMarketTimer();stopGrillAnim();stopBrewAnim();
     const used={};brewPick=brewPick.filter(id=>{used[id]=(used[id]|0)+1;return(st.inv[id]|0)>=used[id]});
+    body+=`<div class="brew-stage"><canvas id="brewCanvas" width="360" height="150"></canvas></div>`;
     body+=`<div class="brew-pot">`+[0,1,2].map(i=>{
       const id=brewPick[i],f=id&&fById(id);
       if(!f)return`<div class="brew-slot"><small>빈 칸</small></div>`;
@@ -765,6 +833,7 @@ function renderShopUi(){
   }
   body+='</div>';b.innerHTML=head+body;syncModalShade();
   if(isMkt&&witchTab===0){_mktListSig=marketListSig();startMarketTimer();requestAnimationFrame(()=>{paintMarketScene();bindMktSign();bindMarketListClicks()})}
+  if(!isMkt&&!isFire&&witchTab===0){requestAnimationFrame(()=>paintBrewScene())}
   if(isFire){
     requestAnimationFrame(()=>paintFireScene());
     if(shop.cooking){
