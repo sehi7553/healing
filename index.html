@@ -403,7 +403,9 @@ function rmBrew(i){if(i<0||i>=brewPick.length)return;brewPick.splice(i,1);if(wit
 function clearBrew(){brewPick=[];if(witchOpen&&shopMode==='witch'&&witchTab===0)renderShopUi()}
 function doBrew(){
   if(!brewPick.length){toast('물고기를 넣어주세요');return}
-  tx({t:'brew',fishIds:brewPick.slice()});
+  const ids=brewPick.map(String).filter(Boolean).slice(0,BREW_MAX);
+  if(!ids.length){toast('물고기를 넣어주세요');return}
+  tx({t:'brew',fishIds:ids,fishId:ids[0]});
 }
 function openShopUi(){
   const b=$('witchbox');b.style.display='flex';

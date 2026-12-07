@@ -439,11 +439,20 @@ const LEGACY = { p1: '붕어', p2: '올챙이', p3: '잉어', p4: '금붕어', p
 const BYNAME = Object.fromEntries(FISH.filter(f => f.map === 'field').map(f => [f.n, f.id]));
 const migrate = o => {
   const r = {};
+  const known = new Set(FISH.map(f => f.id));
   for (const [k, v] of Object.entries(o || {})) {
-    const id = /^[prs]\d$/.test(k) ? BYNAME[LEGACY[k]] : k;
-    if (id) r[id] = (r[id] || 0) + v;
+    let id = /^[prs]\d$/.test(k) ? BYNAME[LEGACY[k]] : k;
+    if (!id) continue;
+    if (!known.has(id) && BYNAME[id]) id = BYNAME[id]; // name key fallback
+    if (!known.has(id)) continue; // drop unknown orphan ids
+    r[id] = (r[id] || 0) + (v | 0);
   }
   return r;
+};
+const resolveFish = id => {
+  const sid = String(id == null ? '' : id).trim();
+  if (!sid) return null;
+  return FISH.find(f => f.id === sid) || FISH.find(f => f.n === sid) || null;
 };
 const normEq = e => {
   const own = (e && Array.isArray(e.own) ? e.own : []).filter(id => EQ_BY_ID[id]);
@@ -573,10 +582,10 @@ function startGrill(p, fishId) {
   p.shop = normShop(p.shop);
   if (p.shop.cooking) return toast(p, '이미 굽고 있어요', 1);
   if ((p.shop.grillBag || []).length >= 12) return toast(p, '구운 생선 보관이 가득 찼어요', 1);
-  const fish = FISH.find(f => f.id === fishId);
+  const fish = resolveFish(fishId);
   if (!fish) return toast(p, '그 물고기는 없어요', 1);
-  if (!(p.inv[fishId] > 0)) return toast(p, '인벤에 없어요', 1);
-  p.inv[fishId]--; if (p.inv[fishId] <= 0) delete p.inv[fishId];
+  if (!(p.inv[fish.id] > 0)) return toast(p, '인벤에 없어요', 1);
+  p.inv[fish.id]--; if (p.inv[fish.id] <= 0) delete p.inv[fish.id];
   const now = Date.now();
   p.shop.cooking = { fishId: fish.id, fishN: fish.n, fishT: fish.t, readyAt: now + GRILL_MS, notified: 0 };
   toast(p, `🔥 ${fish.n} 굽는 중…`);
@@ -647,20 +656,20 @@ function sellGrillToCat(p, it, who, now) {
 }
 
 function brewPotion(p, rawIds) {
-  const ids = (Array.isArray(rawIds) ? rawIds : [rawIds]).filter(Boolean).slice(0, BREW_MAX);
+  const flat = Array.isArray(rawIds) ? rawIds : (rawIds != null ? [rawIds] : []);
+  const ids = flat.map(x => String(x == null ? '' : x).trim()).filter(Boolean).slice(0, BREW_MAX);
   if (!ids.length) return toast(p, '물고기를 하나 이상 넣으세요', 1);
-  if (ids.length > BREW_MAX) return toast(p, `항아리는 ${BREW_MAX}마리까지예요`, 1);
   if ((p.shop.pot || []).length >= 12) return toast(p, '항아리 보관함이 가득 찼어요', 1);
-  const need = {};
-  for (const id of ids) need[id] = (need[id] || 0) + 1;
-  for (const [id, cnt] of Object.entries(need)) {
-    if ((p.inv[id] | 0) < cnt) return toast(p, '넣은 물고기가 부족해요', 1);
-  }
   const fishes = [];
   for (const id of ids) {
-    const fish = FISH.find(f => f.id === id);
+    const fish = resolveFish(id);
     if (!fish) return toast(p, '그 물고기는 없어요', 1);
     fishes.push(fish);
+  }
+  const need = {};
+  for (const f of fishes) need[f.id] = (need[f.id] || 0) + 1;
+  for (const [id, cnt] of Object.entries(need)) {
+    if ((p.inv[id] | 0) < cnt) return toast(p, '넣은 물고기가 부족해요', 1);
   }
   for (const [id, cnt] of Object.entries(need)) {
     p.inv[id] -= cnt;
@@ -1118,7 +1127,8 @@ wss.on('connection', ws => {
         send(ws, { t: 'witch', shop: p.shop });
       } else if (m.t === 'brew') {
         if (!nearWitch(p)) return toast(p, 'K-마녀 앞에서 해주세요!', 1);
-        brewPotion(p, m.fishIds || m.fishId);
+        const raw = Array.isArray(m.fishIds) ? m.fishIds : (m.fishId != null ? [m.fishId] : []);
+        brewPotion(p, raw);
       } else if (m.t === 'stall') {
         if (m.where === 'grill') listStallGrill(p, m.id | 0);
         else listStall(p, m.id | 0);
