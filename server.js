@@ -273,6 +273,7 @@ const SHOP = [20.5 * T, 13 * T], SEHI = [18 * T, 14.5 * T];
 const WITCH = [14.5 * T, 12.5 * T], MARKET = [25.5 * T, 14 * T];
 const FIRE = [23.5 * T, 16 * T];
 const GRILL_MS = 30000;
+const CAT_AFF_DECAY_MS = 45000; // 호감도 1 감소 주기 (구운 생선 판매로 유지)
 const GRILL_Q = ['타버린', '구운', '바삭한', '황금'];
 /** 타버림 확률 포함 굽기 품질 가중치 (티어↑ → 타버림↓) */
 const GRILL_QW = [
@@ -300,7 +301,7 @@ const POT_QW = [
 const BUYER_NAMES = ['민수', '지우', '하린', '서준', '예린', '도윤', '수아', '준호', '채원', '현우', '나연', '지호', '소율', '건우', '예나'];
 const emptyShop = () => ({
   name: '내 가게', pot: [], stall: [], reviews: [], regulars: [], crowd: [], nid: 1,
-  grillBag: [], cooking: null, catAff: 0, catFollow: 0,
+  grillBag: [], cooking: null, catAff: 0, catFollow: 0, catAffAt: 0,
 });
 const normShop = raw => {
   const s0 = raw && typeof raw === 'object' ? raw : {};
@@ -319,16 +320,49 @@ const normShop = raw => {
     name,
     pot: Array.isArray(s0.pot) ? s0.pot.slice(0, 20) : [],
     stall: Array.isArray(s0.stall) ? s0.stall.slice(0, 5) : [],
-    reviews: Array.isArray(s0.reviews) ? s0.reviews.slice(0, 30) : [],
+    reviews: Array.isArray(s0.reviews)
+      ? s0.reviews.filter(r => r && !r.cat && !/🐱/.test(String(r.who || ''))).slice(0, 30)
+      : [],
     regulars: Array.isArray(s0.regulars) ? s0.regulars.slice(0, 40) : [],
     crowd: Array.isArray(s0.crowd) ? s0.crowd.slice(0, 8) : [],
     grillBag: Array.isArray(s0.grillBag) ? s0.grillBag.slice(0, 20) : [],
     cooking,
     catAff: Math.max(0, Math.min(100, s0.catAff | 0)),
     catFollow: s0.catFollow ? 1 : 0,
+    catAffAt: Math.max(0, Math.floor(Number(s0.catAffAt)) || 0),
     nid: Math.max(1, (s0.nid | 0) || 1),
   };
 };
+function applyCatAffDecay(p, now) {
+  if (!p.shop) p.shop = emptyShop();
+  let aff = p.shop.catAff | 0;
+  if (aff <= 0) {
+    if (!p.shop.catAffAt) p.shop.catAffAt = now;
+    if (p.shop.catFollow) {
+      p.shop.catFollow = 0;
+      syncCatFollow(p);
+      return 1;
+    }
+    return 0;
+  }
+  let at = Math.floor(Number(p.shop.catAffAt)) || 0;
+  if (!at || at > now) {
+    p.shop.catAffAt = now;
+    return 0;
+  }
+  const steps = Math.floor((now - at) / CAT_AFF_DECAY_MS);
+  if (steps <= 0) return 0;
+  const next = Math.max(0, aff - steps);
+  p.shop.catAff = next;
+  p.shop.catAffAt = at + steps * CAT_AFF_DECAY_MS;
+  let changed = 1;
+  if (p.shop.catFollow && next < 100) {
+    p.shop.catFollow = 0;
+    toast(p, '🐱 호감도가 떨어져 고양이가 떠났어요…', 1);
+    syncCatFollow(p);
+  }
+  return changed;
+}
 const CROWD_SAY = {
   look: ['오?', '저건…', '냄새?', '한약인가', '스프네'],
   think: ['살까…', '비싸나?', '고민중…', '음…', '가성비?', '다음에?'],
@@ -669,21 +703,17 @@ function sellGrillToCat(p, it, who, now) {
   p.shop.stall = p.shop.stall.filter(x => x.id !== it.id);
   const coins = Math.max(1, Math.round([1, 5, 11, 22][it.q] + (it.fishT || 1) * (it.q ? 1.2 : 0.3)));
   p.coins += coins;
+  applyCatAffDecay(p, now);
   p.shop.catAff = Math.min(100, (p.shop.catAff | 0) + [1, 7, 11, 16][it.q]);
+  p.shop.catAffAt = now; // 판매하면 감소 타이머 리셋
   const giftChance = 0.1 + it.q * 0.09 + (p.shop.catAff | 0) * 0.0015;
   let gift = null;
   if (Math.random() < giftChance) gift = grantCatGift(p);
   if ((p.shop.catAff | 0) >= 100 && !p.shop.catFollow) {
     p.shop.catFollow = 1;
-    toast(p, '🐱 호감도 100! 고양이가 따라다녀요');
+    toast(p, '🐱 호감도 100! 고양이가 따라다녀요 · 낚시 행운 UP');
     syncCatFollow(p);
   }
-  const stars = Math.max(1, Math.min(5, it.q + 1 + (Math.random() < 0.35 ? 1 : 0)));
-  p.shop.reviews.unshift({
-    id: p.shop.nid++, who: who + '🐱', text: ['냐암 맛있다!', '생선 최고냥', '또 사러 올게냥', '바삭해냥'][Math.random() * 4 | 0],
-    stars, q: it.q, liked: 0, at: now, item: it.n, cat: 1,
-  });
-  if (p.shop.reviews.length > 25) p.shop.reviews.length = 25;
   toast(p, gift
     ? `🐱 ${who} +${coins}🪙 · ${gift.n}!`
     : `🐱 ${who}님이 ${it.n} 구매! +${coins}🪙`);
@@ -867,14 +897,16 @@ function tickShop(p, now) {
   if (changed) sendMe(p);
 }
 
+const catLuckBonus = p => (p.shop && p.shop.catFollow && (p.shop.catAff | 0) >= 100) ? 1 : 0;
 function roll(p) {
   const mid = p.ws.room.mapId || 'field';
   const fx = bobFx(p), tags = tagsOf(p);
-  const spChance = SPCH + (fx.special || 0);
+  const cat = catLuckBonus(p);
+  const spChance = SPCH + (fx.special || 0) + (cat ? 0.1 : 0);
   const sp = FISH.filter(f => f.sp && f.map === mid && f.w === p.w && f.req.every(t => tags.has(t)));
   if (sp.length && Math.random() < spChance) return sp[Math.random() * sp.length | 0];
   const l = FISH.filter(f => !f.sp && f.map === mid && f.w === p.w);
-  const k = 1 + LUCK * (p.rod - 1) + (p.eq.on[2] ? 0.2 : 0) + (fx.rare || 0);
+  const k = 1 + LUCK * (p.rod - 1) + (p.eq.on[2] ? 0.2 : 0) + (fx.rare || 0) + (cat ? 0.45 : 0);
   const ws = l.map(f => f.w0 * Math.pow(k, f.t - 1));
   let r = Math.random() * ws.reduce((a, b) => a + b, 0);
   for (let i = 0; i < l.length; i++) if ((r -= ws[i]) < 0) return l[i];
@@ -882,8 +914,8 @@ function roll(p) {
 }
 function zoneFor(p, fish) {
   const fx = bobFx(p);
-  // 초반 여유 + 고급 낚시대 보너스, 레어는 조금씩만 좁아짐
-  let z = 52 + p.rod * 5 + (fx.zone || 0) - (fish.t - 1) * 2.5;
+  // 초반 여유 + 고급 낚시대 보너스, 레어는 조금씩만 좁아짐 / 고양이 동행 시 존 소폭 확대
+  let z = 52 + p.rod * 5 + (fx.zone || 0) - (fish.t - 1) * 2.5 + (catLuckBonus(p) ? 6 : 0);
   return Math.max(28, Math.min(84, z));
 }
 function dropEq(p, tier) {
@@ -944,6 +976,7 @@ function join(ws, room, color) {
     maps: [...d.maps], mission: d.mission ? JSON.parse(JSON.stringify(d.mission)) : null,
     shop: normShop(d.shop), fs: 0,
   };
+  if (applyCatAffDecay(p, Date.now())) p.dirty = 1;
   room.players.set(id, p); room.emptyAt = 0; ws.pid = id; ws.room = room;
   send(ws, {
     t: 'joined', id, name: room.name, map: room.map, mapId: room.mapId, maps: MAPS,
@@ -1252,10 +1285,12 @@ setInterval(() => {
       if (vy && !hits(room, p.x, p.y + vy)) p.y += vy;
       if (p.dx || p.dy) p.dir = Math.abs(p.dx) > Math.abs(p.dy) ? (p.dx > 0 ? 3 : 2) : (p.dy > 0 ? 0 : 1);
       // 굽는 중이면 모닥불 세션 유지, 아니면 멀어지면 해제
-      if (p.atFire && !nearFire(p) && !(p.shop && p.shop.cooking)) p.atFire = 0;
+      if (p.shop && p.shop.cooking) p.atFire = 1;
+      else if (p.atFire && !nearFire(p)) p.atFire = 0;
       if (p.atMarket && !nearMarket(p)) p.atMarket = 0;
       tickShop(p, now);
       tickGrill(p, now);
+      if (applyCatAffDecay(p, now)) sendMe(p);
       if (p.fs === 1 && now >= p.biteAt) {
         const f = roll(p); p.pendingFish = f;
         const fx = bobFx(p);
