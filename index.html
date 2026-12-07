@@ -463,19 +463,19 @@ function paintMarketScene(){
   ctx.fillStyle='#5d4037';ctx.fillRect(28,44,W-56,4);ctx.fillRect(28,62,W-56,4);
   // items on shelf
   const stall=(st.shop&&st.shop.stall)||[];
-  const slots=3;
+  const slots=5;
   for(let i=0;i<slots;i++){
-    const sx=48+i*((W-96)/2), sy=48;
-    ctx.fillStyle='#efebe9';ctx.fillRect(sx-14,sy,28,28);
-    ctx.strokeStyle='#5d4037';ctx.lineWidth=2;ctx.strokeRect(sx-14,sy,28,28);
+    const sx=40+i*((W-80)/(slots-1)), sy=48;
+    ctx.fillStyle='#efebe9';ctx.fillRect(sx-12,sy,24,24);
+    ctx.strokeStyle='#5d4037';ctx.lineWidth=2;ctx.strokeRect(sx-12,sy,24,24);
     const it=stall[i];
     if(it){
-      ctx.font='16px sans-serif';ctx.textAlign='center';
-      ctx.fillText(it.kind==='soup'?'🥣':'🧪',sx,sy+18);
-      ctx.font='bold 9px sans-serif';ctx.fillStyle=['#8d6e63','#546e7a','#2e7d32','#c62828'][it.q]||'#333';
-      ctx.fillText((it.n||'').slice(0,6),sx,sy+38);
+      ctx.font='14px sans-serif';ctx.textAlign='center';
+      ctx.fillText(it.kind==='soup'?'🥣':'🧪',sx,sy+16);
+      ctx.font='bold 8px sans-serif';ctx.fillStyle=['#8d6e63','#546e7a','#2e7d32','#c62828'][it.q]||'#333';
+      ctx.fillText((it.n||'').slice(0,5),sx,sy+36);
     }else{
-      ctx.fillStyle='#0002';ctx.fillRect(sx-10,sy+8,20,12);
+      ctx.fillStyle='#0002';ctx.fillRect(sx-8,sy+6,16,10);
     }
   }
   // ambient passers always crossing the storefront

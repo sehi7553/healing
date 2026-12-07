@@ -283,7 +283,7 @@ const normShop = raw => {
   return {
     name,
     pot: Array.isArray(s0.pot) ? s0.pot.slice(0, 20) : [],
-    stall: Array.isArray(s0.stall) ? s0.stall.slice(0, 6) : [],
+    stall: Array.isArray(s0.stall) ? s0.stall.slice(0, 5) : [],
     reviews: Array.isArray(s0.reviews) ? s0.reviews.slice(0, 30) : [],
     regulars: Array.isArray(s0.regulars) ? s0.regulars.slice(0, 40) : [],
     crowd: Array.isArray(s0.crowd) ? s0.crowd.slice(0, 6) : [],
@@ -549,7 +549,7 @@ function brewPotion(p, rawIds) {
 }
 function listStall(p, id) {
   if (!nearMarket(p)) return toast(p, '시장 앞에서 내놓으세요', 1);
-  if ((p.shop.stall || []).length >= 3) return toast(p, '좌석은 3개까지예요', 1);
+  if ((p.shop.stall || []).length >= 5) return toast(p, '진열대는 5개까지예요', 1);
   const i = p.shop.pot.findIndex(x => x.id === id);
   if (i < 0) return toast(p, '보관함에 없어요', 1);
   const [it] = p.shop.pot.splice(i, 1);
