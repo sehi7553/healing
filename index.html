@@ -132,8 +132,6 @@ html,body{height:100%;overflow:hidden}body{overscroll-behavior:none}body.touch{-
 #acts{right:12px;flex-direction:column;align-items:flex-end;gap:8px}
 .ab{width:56px;height:56px;border-radius:50%;border:3px solid #fff;background:linear-gradient(#a5d66a,var(--ok));font-size:24px;display:flex;align-items:center;justify-content:center;margin:0;padding:0;box-shadow:0 4px 0 #0005}.ab:active{transform:translateY(3px);box-shadow:0 1px 0 #0005}
 #bFish{width:78px;height:78px;font-size:36px;background:linear-gradient(#64b5f6,#1e88e5)}
-#bFish.steal{background:linear-gradient(#ef9a9a,#e53935)}
-#bFish.steal-cd{background:linear-gradient(#bdbdbd,#757575);font-size:28px}
 #cx{display:none}
 .fr.rod-up{align-items:center;gap:10px;background:#fff;border:3px solid #d7c29a;border-radius:12px;padding:8px 10px;margin:0 0 10px;box-shadow:inset 0 2px 0 #fff}
 .fr.rod-up img{width:56px;height:56px;object-fit:contain;image-rendering:pixelated;image-rendering:crisp-edges;background:linear-gradient(#e8f5e9,#c8e6c9);border-radius:10px;border:2px solid #b7d7c6;flex:0 0 auto}
@@ -178,17 +176,17 @@ body.touch #minigame{bottom:calc(200px + env(safe-area-inset-bottom,0px))}
   <p class="lobby-tag">같이 낚시하고, 도감 채우고, 꾸며보세요</p>
  </div>
  <div class="lobby-panel">
-  <div id="auth"><input id="uid" placeholder="아이디 (2~12자)" maxlength="12"><input id="upw" type="password" placeholder="비밀번호 (4자 이상)" onkeydown="if(event.key=='Enter')auth('login')">
+<div id="auth"><input id="uid" placeholder="아이디 (2~12자)" maxlength="12"><input id="upw" type="password" placeholder="비밀번호 (4자 이상)" onkeydown="if(event.key=='Enter')auth('login')">
   <div class="row"><button style="flex:1" onclick="auth('login')">로그인</button><button class="btn-alt" style="flex:1" onclick="auth('register')">회원가입</button></div>
   <p class="lobby-note">처음이면 회원가입 · 도감을 채우면 새 맵이 열려요</p></div>
-  <div id="main" style="display:none"><div id="who" style="text-align:center;font-weight:bold"></div>
+<div id="main" style="display:none"><div id="who" style="text-align:center;font-weight:bold"></div>
   <div class="row" id="sws" style="margin:8px 0;justify-content:center"></div>
   <div id="mapPick" style="margin:8px 0"></div>
-  <b>서버 목록</b> <button onclick="refresh()" style="padding:2px 8px">새로고침</button>
+<b>서버 목록</b> <button onclick="refresh()" style="padding:2px 8px">새로고침</button>
   <div id="rooms"></div><hr style="border:none;border-top:1px dashed #b7d7c6;margin:12px 0">
-  <b>새 서버 만들기</b>
-  <input id="rname" placeholder="서버 이름" maxlength="20">
-  <div class="row"><input id="rpw" type="password" placeholder="비밀번호 (비우면 공개)"><select id="rmax"><option>5</option><option selected>10</option><option>20</option><option>30</option></select></div>
+<b>새 서버 만들기</b>
+<input id="rname" placeholder="서버 이름" maxlength="20">
+<div class="row"><input id="rpw" type="password" placeholder="비밀번호 (비우면 공개)"><select id="rmax"><option>5</option><option selected>10</option><option>20</option><option>30</option></select></div>
   <button style="width:100%" onclick="create()">서버 만들기</button></div>
   <div id="err"></div>
  </div>
@@ -216,9 +214,9 @@ const DV=[[0,1],[0,-1],[-1,0],[1,0]],TC=['','#9e9e9e','#43a047','#1e88e5','#8e24
 const HAIR_C=['#5d4037','#3e2723','#6d4c41','#8d6e63','#4e342e','#212121','#5d4037','#ffcc80','#90caf9','#ef9a9a','#795548','#4e342e','#6d4c41','#ec407a','#6d4c41','#212121','#cfd8dc','#8d6e63'];
 const OUT_C=[null,'#fff59d','#81d4fa','#a5d6a7','#7e57c2','#ef9a9a','#e3f2fd','#8d6e63','#e53935','#eceff1','#ffcc80','#ffab91','#f8bbd0','#90caf9','#fff59d','#546e7a','#ce93d8','#7e57c2','#fafafa','#a1887f','#43a047','#f48fb1','#26c6da','#1565c0','#90a4ae','#ffe0b2','#ffcc80','#37474f','#7e57c2','#66bb6a','#b3e5fc'];
 let ws,me,map,mapId='field',MAPS=[],pl={},sel=0,mode='lobby',keys={},cam={x:0,y:0},FISH=[],RODS=[],EQ=[],TG=[],LOOK={},items={},st={coins:0,rod:0,inv:{},dex:{},eq:{own:[],on:[null,null,null]},look:{hair:0,outfit:0,hat:0,own:[]},maps:['field'],mission:null,shop:{pot:[],stall:[],reviews:[],regulars:[],nid:1}};
-let panel=0,near=false,nearNpc=false,nearWitch=false,nearMarket=false,nearFire=false,nearPlayer=null,fx=null,icons={},sehi={x:18*T,y:14.5*T},witch={x:14.5*T,y:12.5*T},market={x:25.5*T,y:14*T},fire={x:23.5*T,y:16*T},unlocked=['field'],selMap='field',roomName='',roomMax=10;
+let panel=0,near=false,nearNpc=false,nearWitch=false,nearMarket=false,nearFire=false,fx=null,icons={},sehi={x:18*T,y:14.5*T},witch={x:14.5*T,y:12.5*T},market={x:25.5*T,y:14*T},fire={x:23.5*T,y:16*T},unlocked=['field'],selMap='field',roomName='',roomMax=10;
 let mini=null,dexOpen=0,dexTab='p',bagTab=0,eqSubTab=0,panelScrollKeep={tab:-1,y:0},shopScrollKeep={key:'',y:0},witchOpen=0,witchTab=0,shopMode='witch',lookHover=null,lookThumbs={},chatLog=[],chatHideTimer=null,marketTimer=null,dancing=0,brewPick=[],grillPick=[],fireTimer=null,grillAnimTimer=null,grillTossUntil=0,brewAnimTimer=null,brewTossUntil=0,brewTossId=null,brewStirUntil=0;
-const GRILL_BATCH_MAX=5,STEAL_CD_MS=10*60*1000,STEAL_RANGE=48;
+const GRILL_BATCH_MAX=5;
 const BREW_MAX=3;
 const $=id=>document.getElementById(id),fById=id=>FISH.find(f=>f.id==id);
 COLORS.forEach((c,i)=>{const d=document.createElement('div');d.className='sw'+(i?'':' on');d.style.background=c;d.onclick=()=>{sel=i;[...$('sws').children].forEach((e,j)=>e.classList.toggle('on',i==j))};$('sws').append(d)});
@@ -290,7 +288,7 @@ function on(m){
  else if(m.t=='s')m.p.forEach(([id,x,y,d,mv,f])=>{const p=pl[id];if(p){p.tx=x;p.ty=y;p.dir=d;p.mv=mv;p.f=f}});
  else if(m.t=='chat'&&pl[m.id]){pl[m.id].say={text:m.text,t:Date.now()};pushChat(pl[m.id].nick||'?',m.text,m.id===me)}
  else if(m.t=='emote'&&pl[m.id])pl[m.id].em={e:EM[m.e]||'❤️',t:Date.now()};
- else if(m.t=='me'){st={...st,...m};st.coins=coinsOf();if(m.shop)st.shop=m.shop;if(m.stealAt!=null)st.stealAt=m.stealAt|0;else if(m.shop&&m.shop.stealAt!=null)st.stealAt=m.shop.stealAt|0;if(m.dancing!=null)dancing=!!m.dancing;if(m.catAff!=null)st.catAff=m.catAff|0;if(m.catFollow!=null){st.catFollow=!!m.catFollow;if(pl[me])pl[me].catFollow=st.catFollow}if(m.maps)unlocked=m.maps;if(pl[me]){if(m.look)pl[me].look=m.look;if(m.eq)pl[me].eq=m.eq}hud();syncFishBtn();renderPanel();renderDex();if(witchOpen){if(shopMode==='market'&&witchTab===0&&$('mktCanvas')){const btn=$('witchbox')&&$('witchbox').querySelector('button.dance-on,button[onclick*=doDance]');if(btn){btn.className=dancing?'dance-on':'';btn.textContent=dancing?'💃 춤 그만':'💃 춤이나 추자'}paintMarketScene();refreshMarketLists(true)}else if(shopMode==='fire'){if(!softRefreshFireUi())renderShopUi()}else renderShopUi()}}
+ else if(m.t=='me'){st={...st,...m};st.coins=coinsOf();if(m.shop)st.shop=m.shop;if(m.dancing!=null)dancing=!!m.dancing;if(m.catAff!=null)st.catAff=m.catAff|0;if(m.catFollow!=null){st.catFollow=!!m.catFollow;if(pl[me])pl[me].catFollow=st.catFollow}if(m.maps)unlocked=m.maps;if(pl[me]){if(m.look)pl[me].look=m.look;if(m.eq)pl[me].eq=m.eq}hud();syncFishBtn();renderPanel();renderDex();if(witchOpen){if(shopMode==='market'&&witchTab===0&&$('mktCanvas')){const btn=$('witchbox')&&$('witchbox').querySelector('button.dance-on,button[onclick*=doDance]');if(btn){btn.className=dancing?'dance-on':'';btn.textContent=dancing?'💃 춤 그만':'💃 춤이나 추자'}paintMarketScene();refreshMarketLists(true)}else if(shopMode==='fire'){if(!softRefreshFireUi())renderShopUi()}else renderShopUi()}}
  else if(m.t=='witch'){st.shop=m.shop||st.shop;witchOpen=1;shopMode='witch';witchTab=0;openShopUi()}
  else if(m.t=='market'){st.shop=m.shop||st.shop;witchOpen=1;shopMode='market';witchTab=0;openShopUi()}
  else if(m.t=='fire'){st.shop=m.shop||st.shop;witchOpen=1;shopMode='fire';witchTab=0;openShopUi()}
@@ -470,41 +468,9 @@ function startMini(m){mini={zone:m.zone||48,speed:m.speed||0.8,t0:performance.no
 function stopMini(){mini=null;$('minigame').style.display='none'}
 function reelAttempt(){if(!mini||!mini.active)return;const cur=parseFloat($('mgcursor').style.left)||0;const pad=4;const z0=(100-mini.zone)/2-pad,z1=(100-mini.zone)/2+mini.zone+pad;const hit=cur>=z0&&cur<=z1;mini.active=0;tx({t:'reel',hit:!!hit});stopMini()}
 function doFish(){if(mini&&mini.active)reelAttempt();else tx({t:'cast'})}
-function stealLeftMs(){const last=st.stealAt|0;return Math.max(0,STEAL_CD_MS-(Date.now()-last))}
-function stealReady(){return stealLeftMs()<=0}
-function stealCdText(){const ms=stealLeftMs();if(ms<=0)return'';const m=Math.floor(ms/60000),s=Math.ceil((ms%60000)/1000);return m<=0?`${s}초 후`:(s?`${m}분 ${s}초 후`:`${m}분 후`)}
-function nearestOther(){
-  const m=pl[me];if(!m)return null;
-  let best=null,bd=STEAL_RANGE;
-  Object.values(pl).forEach(p=>{
-    if(p.id===me)return;
-    const d=Math.hypot(m.x-p.x,m.y-p.y);
-    if(d<bd){bd=d;best=p}
-  });
-  return best;
-}
-function doSteal(){
-  const o=nearestOther();
-  if(!o){toast('근처에 사람이 없어요',1);syncFishBtn();return}
-  if(!stealReady()){toast(`아직 못 해요 · ${stealCdText()}`,1);return}
-  tx({t:'steal',id:o.id});
-}
-function doFishOrSteal(){
-  if(nearestOther())doSteal();
-  else doFish();
-}
 function syncFishBtn(){
   const btn=$('bFish');if(!btn)return;
-  const o=nearestOther(),ready=stealReady();
-  nearPlayer=o?{id:o.id,nick:o.nick,_ready:ready}:null;
-  btn.classList.remove('steal','steal-cd');
-  if(o&&ready){
-    btn.textContent='💰';btn.classList.add('steal');btn.onclick=doSteal;
-  }else if(o){
-    btn.textContent='⏳';btn.classList.add('steal-cd');btn.onclick=()=>toast(`아직 못 해요 · ${stealCdText()}`,1);
-  }else{
-    btn.textContent='🎣';btn.onclick=doFish;
-  }
+  btn.textContent='🎣';btn.onclick=doFish;
 }
 function talkSehi(){tx({t:'npc',act:'talk'})}
 function talkWitch(){tx({t:'witch'})}
@@ -1063,7 +1029,7 @@ function renderShopUi(){
 }
 addEventListener('keydown',e=>{if(mode!='game')return;if(e.target==$('ct')){if(e.key=='Enter')sendChat();return}
  const k=e.key.toLowerCase();if(k=='enter'){$('ct').focus();e.preventDefault();return}
- if(k=='f'||k==' '){doFishOrSteal();e.preventDefault();return}
+ if(k=='f'||k==' '){doFish();e.preventDefault();return}
  if(k=='i'){togBag();return}if(k=='c'){togDex();return}if(k=='m'){togMaps();return}
  if(k=='e'){if(nearFire)openFire();else if(nearWitch)talkWitch();else if(nearMarket)openMarket();else if(nearNpc)talkSehi();else if(near){panel=1;dexOpen=0;renderPanel();renderDex();syncModalShade()}return}
  if(k=='escape'){closeMenu();closeModals();return}
@@ -1519,12 +1485,9 @@ function frame(t){requestAnimationFrame(frame);if(mode!='game'||!pl[me])return;
  const nw=Math.hypot(m.x-witch.x,m.y-witch.y)<48;if(nw!=nearWitch)nearWitch=nw;
  const nm=Math.hypot(m.x-market.x,m.y-market.y)<48;if(nm!=nearMarket)nearMarket=nm;
  const nf=Math.hypot(m.x-fire.x,m.y-fire.y)<56;if(nf!=nearFire)nearFire=nf;
- const np=nearestOther();
- const npId=np?np.id:null,prevId=nearPlayer?nearPlayer.id:null,ready=stealReady();
- if(npId!==prevId||(!!np&&((nearPlayer&&nearPlayer._ready)!==ready))){nearPlayer=np?{id:np.id,nick:np.nick,_ready:ready}:null;syncFishBtn()}
  const hintEl=$('hint');if(hintEl)hintEl.textContent=document.body.classList.contains('touch')
-  ?((nearNpc||near||nearWitch||nearMarket||nearFire||np)?'▼ 표시를 탭 · ':'')+(np?(ready?'돈뺏기/채팅':'쿨타임/채팅'):'낚시/채팅 버튼')
-  :((nearFire?'E 모닥불 · ':'')+(nearWitch?'E 마녀 · ':'')+(nearMarket?'E 시장 · ':'')+(nearNpc?'E 세히 · ':'')+(near?'E 상점 · ':'')+(np?(ready?'F 돈뺏기 · ':'F 쿨타임 · '):'F 낚시 · ')+'I 가방 · C 도감 · M 맵');
+  ?((nearNpc||near||nearWitch||nearMarket||nearFire)?'▼ 표시를 탭 · ':'')+'낚시/채팅 버튼'
+  :((nearFire?'E 모닥불 · ':'')+(nearWitch?'E 마녀 · ':'')+(nearMarket?'E 시장 · ':'')+(nearNpc?'E 세히 · ':'')+(near?'E 상점 · ':'')+'F 낚시 · I 가방 · C 도감 · M 맵');
  const ox=Math.round(W/2-cam.x*S),oy=Math.round(H/2-cam.y*S),gw=W/S,gh=H/S;
  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);
  g.imageSmoothingEnabled=false;g.webkitImageSmoothingEnabled=false;g.mozImageSmoothingEnabled=false;

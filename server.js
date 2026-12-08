@@ -327,8 +327,6 @@ const WITCH = [14.5 * T, 12.5 * T], MARKET = [25.5 * T, 14 * T];
 const FIRE = [23.5 * T, 16 * T];
 const GRILL_MS = 10000;
 const GRILL_BATCH_MAX = 5;
-const STEAL_CD_MS = 10 * 60 * 1000; // 플레이어 돈 뺏기 쿨타임
-const STEAL_RANGE = 48;
 const CAT_AFF_DECAY_MS = 5 * 60 * 1000; // 호감도 1 감소 / 5분 (구운 생선 판매로 유지)
 const GRILL_Q = ['타버린', '구운', '바삭한', '황금'];
 /** 타버림 확률 포함 굽기 품질 가중치 (티어↑ → 타버림↓) */
@@ -357,7 +355,7 @@ const POT_QW = [
 const BUYER_NAMES = ['민수', '지우', '하린', '서준', '예린', '도윤', '수아', '준호', '채원', '현우', '나연', '지호', '소율', '건우', '예나'];
 const emptyShop = () => ({
   name: '내 가게', pot: [], stall: [], reviews: [], regulars: [], crowd: [], nid: 1,
-  grillBag: [], cooking: null, catAff: 0, catFollow: 0, catAffAt: 0, stealAt: 0,
+  grillBag: [], cooking: null, catAff: 0, catFollow: 0, catAffAt: 0,
 });
 const normShop = raw => {
   const s0 = raw && typeof raw === 'object' ? raw : {};
@@ -397,7 +395,6 @@ const normShop = raw => {
     catAff: Math.max(0, Math.min(100, s0.catAff | 0)),
     catFollow: s0.catFollow ? 1 : 0,
     catAffAt: Math.max(0, Math.floor(Number(s0.catAffAt)) || 0),
-    stealAt: Math.max(0, Math.floor(Number(s0.stealAt)) || 0),
     nid: Math.max(1, (s0.nid | 0) || 1),
   };
 };
@@ -651,47 +648,8 @@ const sendMe = p => {
     t: 'me', coins: p.coins, rod: p.rod, inv: p.inv, dex: p.dex, eq: p.eq, look: p.look, maps: p.maps, mission: p.mission, shop: p.shop,
     dancing: Date.now() < (p.danceUntil || 0), danceLeft: Math.max(0, (p.danceUntil || 0) - Date.now()),
     catAff: p.shop.catAff | 0, catFollow: !!p.shop.catFollow,
-    stealAt: p.shop.stealAt | 0, stealCd: stealCdLeft(p),
   });
 };
-function stealCdLeft(p, now = Date.now()) {
-  p.shop = normShop(p.shop);
-  return Math.max(0, STEAL_CD_MS - (now - (p.shop.stealAt | 0)));
-}
-function stealCdLabel(ms) {
-  const m = Math.floor(ms / 60000), s = Math.ceil((ms % 60000) / 1000);
-  if (m <= 0) return `${s}초 후`;
-  return s ? `${m}분 ${s}초 후` : `${m}분 후`;
-}
-function stealFrom(p, targetId) {
-  const room = p.ws && p.ws.room;
-  if (!room) return;
-  const tid = targetId | 0;
-  const victim = room.players.get(tid);
-  if (!victim || victim.id === p.id) return toast(p, '대상이 없어요', 1);
-  if (Math.hypot(p.x - victim.x, p.y - victim.y) > STEAL_RANGE) return toast(p, '더 가까이 가야 해요', 1);
-  const now = Date.now();
-  const left = stealCdLeft(p, now);
-  if (left > 0) return toast(p, `아직 못 해요 · ${stealCdLabel(left)}`, 1);
-  const vCoins = normCoins(victim.coins);
-  if (vCoins <= 0) return toast(p, `${victim.nick}님은 돈이 없어요`, 1);
-  // 랜덤 금액: 상대 보유금의 5%~35% 사이 임의값 (최소 1)
-  const lo = Math.max(1, Math.floor(vCoins * 0.05) || 1);
-  const hi = Math.max(lo, Math.min(vCoins, Math.floor(vCoins * 0.35) || 1));
-  const amount = lo + Math.floor(Math.random() * (hi - lo + 1));
-  victim.coins = vCoins - amount;
-  p.coins = normCoins(p.coins) + amount;
-  p.shop.stealAt = now;
-  victim.shop = normShop(victim.shop);
-  p.dirty = 1;
-  victim.dirty = 1;
-  toast(p, `💰 ${victim.nick}에게서 ${amount}🪙 뺏음! (10분 쿨타임)`);
-  toast(victim, `😱 ${p.nick}이(가) ${amount}🪙 뺏어갔어요!`, 1);
-  sendMe(p);
-  sendMe(victim);
-  if (p.ws) { p.ws.data = packData(p); persist(p.ws); }
-  if (victim.ws) { victim.ws.data = packData(victim); persist(victim.ws); }
-}
 const blocked = (room, x, y) => {
   const c = room.map[Math.floor(y / T)]?.[Math.floor(x / T)];
   return !c || 'T~rsBhIL'.includes(c);
@@ -1183,7 +1141,6 @@ function join(ws, room, color) {
     me: {
       coins: p.coins, rod: p.rod, inv: p.inv, dex: p.dex, eq: p.eq, look: p.look, maps: p.maps, mission: p.mission, shop: p.shop,
       catAff: p.shop.catAff | 0, catFollow: !!p.shop.catFollow,
-      stealAt: p.shop.stealAt | 0, stealCd: stealCdLeft(p),
     },
     players: [...room.players.values()].map(q => ({
       id: q.id, nick: q.nick, color: q.color, x: q.x, y: q.y, look: q.look, eq: { on: q.eq.on }, catFollow: !!(q.shop && q.shop.catFollow),
@@ -1426,8 +1383,6 @@ wss.on('connection', ws => {
         if (!nearFire(p)) return toast(p, '모닥불에 더 가까이 가 보세요!', 1);
         p.atFire = 1;
         send(ws, { t: 'fire', shop: p.shop });
-      } else if (m.t === 'steal') {
-        stealFrom(p, m.id);
       } else if (m.t === 'grillStart') {
         startGrill(p, m.fishIds || m.fishId);
       } else if (m.t === 'grillClaim') {
