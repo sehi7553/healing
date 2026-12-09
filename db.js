@@ -26,7 +26,11 @@ function fileStore() {
     getByToken: async t => t ? Object.values(data).find(u => u.token === t) || null : null,
     create: async u => {
       if (data[u.key]) throw new Error('exists');
-      data[u.key] = { ...u, coins: 0, rod: 0, inv: {}, dex: {}, eq: {}, look: { hair: 0, outfit: 0, hat: 0, own: [] }, maps: ['field'], mission: null, shop: { pot: [], stall: [], reviews: [], regulars: [], nid: 1 }, token: u.token || null };
+      data[u.key] = {
+        ...u, coins: 0, rod: 0, inv: {}, dex: {}, eq: {}, look: { hair: 0, outfit: 0, hat: 0, own: [] }, maps: ['field'], mission: null,
+        shop: u.shop || { pot: [], stall: [], reviews: [], regulars: [], nid: 1, baitInv: { b0: 30 }, baitId: 'b0', themes: ['default'], appraised: {} },
+        token: u.token || null,
+      };
       later();
     },
     save: async (k, d) => { if (data[k]) { Object.assign(data[k], pack(d)); later(); } },

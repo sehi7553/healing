@@ -191,7 +191,23 @@ const RODS = [
   ['황금 낚시대', 30000],
   ['다이아 낚시대', 60000],
   ['전설 낚시대', 120000],
-].map(([n, cost]) => ({ n, cost }));
+  ['신화 낚시대', 220000],
+  ['용왕 낚시대', 400000],
+  ['우주 낚시대', 750000],
+  ['영원 낚시대', 1400000],
+  ['절대 낚시대', 2800000],
+].map(([n, cost]) => ({ n, cost, desc: '히팅존(초록바) 확대 · 잡기 편의' }));
+/** 현재 rod → 다음 단계 강화 비용·실패율 (실패 시 rod=0) */
+function rodEnhanceInfo(rod) {
+  const cur = Math.max(0, rod | 0);
+  const nx = RODS[cur + 1];
+  if (!nx || !nx.cost) return null;
+  // 레벨 높을수록 비용↑·실패율↑ (검 키우기식)
+  const cost = Math.max(40, Math.round(nx.cost * (0.28 + cur * 0.02)));
+  const fail = Math.min(0.78, 0.06 + Math.max(0, cur - 1) * 0.055 + (cur >= 10 ? (cur - 9) * 0.03 : 0));
+  const ok = Math.max(0.05, 1 - fail);
+  return { cost, fail, ok, next: cur + 1, name: nx.n };
+}
 const TAGS = [['달', '🌙'], ['빛', '✨'], ['불', '🔥'], ['얼음', '❄️'], ['꽃', '🌸'], ['파도', '🌊'], ['황금', '👑'], ['행운', '🍀']];
 // 찌 효과: window(+ms), zone(+폭), rare(+), coin(+%), double(%), special(+)
 const BOBBERS = [
@@ -206,16 +222,29 @@ const BOBBERS = [
   { n: '번개 찌', tag: 1, price: 300, fx: { window: 600, zone: -4 }, desc: '입질 +0.6초, 대신 존은 좁음' },
   { n: '무지개 찌', tag: 7, price: 560, fx: { special: 0.08, zone: 6 }, desc: '특별어 확률 크게↑ · 존↑' },
 ];
+// 소모 미끼 (캐스트마다 1개 소모). price=개당, pack=상점 묶음 개수
 const BAITS = [
-  { n: '달빛 지렁이', tag: 0, price: 60, desc: '입질 대기 단축 · 달 속성' },
-  { n: '반딧불이 미끼', tag: 1, price: 120, desc: '입질 대기 단축 · 빛 속성' },
-  { n: '매운 고추 미끼', tag: 2, price: 180, desc: '입질 대기 단축 · 불 속성' },
-  { n: '얼음 새우', tag: 3, price: 240, desc: '입질 대기 단축 · 얼음 속성' },
-  { n: '꽃잎 반죽', tag: 4, price: 200, desc: '입질 대기 단축 · 꽃 속성' },
-  { n: '갯지렁이', tag: 5, price: 220, desc: '입질 대기 단축 · 파도 속성' },
-  { n: '황금 옥수수', tag: 6, price: 360, desc: '입질 대기 단축 · 황금 속성' },
-  { n: '클로버 떡밥', tag: 7, price: 280, desc: '입질 대기 단축 · 행운 속성' },
+  { id: 'b0', n: '지렁이', tag: 0, price: 4, pack: 20, tier: 1, fx: { bite: 0, rare: 0, special: 0 }, desc: '기본 미끼 · 달 속성' },
+  { id: 'b1', n: '반딧불이 미끼', tag: 1, price: 10, pack: 15, tier: 2, fx: { bite: 250, rare: 0.04, special: 0.005 }, desc: '레어 소폭↑ · 빛 속성' },
+  { id: 'b2', n: '매운 고추 미끼', tag: 2, price: 14, pack: 12, tier: 2, fx: { bite: 300, rare: 0.05, special: 0.008 }, desc: '레어↑ · 불 속성' },
+  { id: 'b3', n: '얼음 새우', tag: 3, price: 16, pack: 12, tier: 2, fx: { bite: 280, rare: 0.055, special: 0.01 }, desc: '레어↑ · 얼음 속성' },
+  { id: 'b4', n: '꽃잎 반죽', tag: 4, price: 15, pack: 12, tier: 2, fx: { bite: 260, rare: 0.05, special: 0.008 }, desc: '레어↑ · 꽃 속성' },
+  { id: 'b5', n: '갯지렁이', tag: 5, price: 18, pack: 10, tier: 2, fx: { bite: 320, rare: 0.06, special: 0.01 }, desc: '레어↑ · 파도 속성' },
+  { id: 'b6', n: '황금 옥수수', tag: 6, price: 40, pack: 8, tier: 3, fx: { bite: 400, rare: 0.12, special: 0.03 }, desc: '레어·특별어↑ · 황금 속성' },
+  { id: 'b7', n: '클로버 떡밥', tag: 7, price: 36, pack: 8, tier: 3, fx: { bite: 350, rare: 0.11, special: 0.025 }, desc: '레어·특별어↑ · 행운 속성' },
+  { id: 'b8', n: '전설의 미끼', tag: 6, price: 110, pack: 3, tier: 4, fx: { bite: 500, rare: 0.22, special: 0.06 }, desc: '레어·특별어 크게↑ · 황금 속성' },
 ];
+const BAIT_BY = Object.fromEntries(BAITS.map(b => [b.id, b]));
+const BAIT_BOX = { price: 180, n: 6, label: '미끼 랜덤 박스' };
+const APPRAISE_COST = 25;
+const ROOM_THEMES = [
+  { id: 'default', n: '기본', price: 0, tint: null },
+  { id: 'sunset', n: '노을', price: 800, tint: 'rgba(255,120,40,.22)' },
+  { id: 'night', n: '밤하늘', price: 1200, tint: 'rgba(20,24,80,.42)' },
+  { id: 'sakura', n: '벚꽃', price: 1500, tint: 'rgba(255,160,200,.2)' },
+  { id: 'gold', n: '황금빛', price: 2500, tint: 'rgba(255,200,60,.18)' },
+];
+const THEME_BY = Object.fromEntries(ROOM_THEMES.map(t => [t.id, t]));
 const ACCS = [
   { n: '달토끼 모자', tag: 0, price: 150, desc: '레어 확률 UP · 달 속성' },
   { n: '별 브로치', tag: 1, price: 300, desc: '레어 확률 UP · 빛 속성' },
@@ -227,7 +256,6 @@ const ACCS = [
   { n: '클로버 핀', tag: 7, price: 400, desc: '레어 확률 UP · 행운 속성' },
 ];
 const EQUIP = [
-  ...BAITS.map((e, i) => ({ id: 'e0' + i, slot: 0, ...e, fx: { bite: 600 } })),
   ...BOBBERS.map((e, i) => ({ id: 'e1' + i, slot: 1, ...e })),
   ...ACCS.map((e, i) => ({ id: 'e2' + i, slot: 2, ...e, fx: { rare: 0.2 } })),
 ];
@@ -352,11 +380,69 @@ const POT_QW = [
   [8, 25, 37, 30],
   [3, 15, 32, 50],
 ];
-const BUYER_NAMES = ['민수', '지우', '하린', '서준', '예린', '도윤', '수아', '준호', '채원', '현우', '나연', '지호', '소율', '건우', '예나'];
+const BUYER_NAMES = [
+  '민수', '지우', '하린', '서준', '예린', '도윤', '수아', '준호', '채원', '현우', '나연', '지호', '소율', '건우', '예나',
+  '다온', '시윤', '은채', '태민', '가은', '윤서', '주원', '하율', '서아', '도하', '이준', '채아', '민재', '소희', '재윤',
+  '별이', '하늘', '달빛', '바다', '초록', '노을', '이슬', '구름',
+];
+// weight↓ = 희귀. luck = 동행 시 레어 보정 가산
+const CAT_PATTERNS = [
+  { id: 'orange', n: '치즈', color: '#ffb74d', marks: 'none', weight: 36, luck: 0 },
+  { id: 'white', n: '흰냥', color: '#efebe9', marks: 'none', weight: 22, luck: 0 },
+  { id: 'tabby', n: '고등어', color: '#8d6e63', marks: 'stripes', weight: 18, luck: 0.02 },
+  { id: 'gray', n: '회냥', color: '#90a4ae', marks: 'spots', weight: 12, luck: 0.02 },
+  { id: 'black', n: '까만냥', color: '#455a64', marks: 'none', weight: 10, luck: 0.03 },
+  { id: 'calico', n: '삼색', color: '#ffcc80', marks: 'calico', weight: 7, luck: 0.05 },
+  { id: 'siamese', n: '샴', color: '#fff8e1', marks: 'siamese', weight: 4, luck: 0.08 },
+  { id: 'galaxy', n: '은하수', color: '#5c6bc0', marks: 'galaxy', weight: 0.9, luck: 0.22, rare: 1 },
+  { id: 'golden', n: '황금냥', color: '#ffd54f', marks: 'sparkle', weight: 0.7, luck: 0.28, rare: 1 },
+  { id: 'rainbow', n: '무지개', color: '#f48fb1', marks: 'rainbow', weight: 0.4, luck: 0.38, rare: 1 },
+];
+const CAT_PATTERN_BY = Object.fromEntries(CAT_PATTERNS.map(p => [p.id, p]));
+function rollCatPattern() {
+  const total = CAT_PATTERNS.reduce((s, p) => s + p.weight, 0);
+  let r = Math.random() * total;
+  for (const p of CAT_PATTERNS) {
+    r -= p.weight;
+    if (r <= 0) return p;
+  }
+  return CAT_PATTERNS[0];
+}
+function shopStarAvg(p) {
+  const revs = ((p.shop && p.shop.reviews) || []).filter(r => r && !r.cat);
+  if (!revs.length) return 0;
+  return revs.reduce((s, r) => s + (r.stars | 0), 0) / revs.length;
+}
+function recordSale(p, coins) {
+  p.shop = normShop(p.shop);
+  p.shop.soldCount = (p.shop.soldCount | 0) + 1;
+  p.shop.soldCoins = (p.shop.soldCoins | 0) + Math.max(0, coins | 0);
+  // 고별점 리뷰는 단골 확률↑
+}
+function maybeAddRegular(p, who, stars) {
+  if (!who || p.shop.regulars.includes(who)) return false;
+  const chance = 0.08 + Math.max(0, (stars | 0) - 2) * 0.14 + (stars >= 5 ? 0.2 : 0);
+  if (Math.random() >= chance) return false;
+  p.shop.regulars.push(who);
+  if (p.shop.regulars.length > 80) p.shop.regulars = p.shop.regulars.slice(-80);
+  return true;
+}
 const emptyShop = () => ({
   name: '내 가게', pot: [], stall: [], reviews: [], regulars: [], crowd: [], nid: 1,
-  grillBag: [], cooking: null, catAff: 0, catFollow: 0, catAffAt: 0,
+  grillBag: [], cooking: null, catAff: 0, catFollow: 0, catAffAt: 0, catPattern: null,
+  baitInv: {}, baitId: null, themes: ['default'], appraised: {}, preferredTheme: 'default',
+  soldCount: 0, soldCoins: 0,
 });
+const normBaitInv = raw => {
+  const out = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [k, v] of Object.entries(raw)) {
+    if (!BAIT_BY[k]) continue;
+    const n = Math.max(0, Math.floor(Number(v)) || 0);
+    if (n > 0) out[k] = Math.min(9999, n);
+  }
+  return out;
+};
 const normShop = raw => {
   const s0 = raw && typeof raw === 'object' ? raw : {};
   const name = String(s0.name || '').replace(/[<>]/g, '').trim().slice(0, 12) || '내 가게';
@@ -381,6 +467,21 @@ const normShop = raw => {
       };
     }
   }
+  const baitInv = normBaitInv(s0.baitInv);
+  let baitId = s0.baitId && BAIT_BY[s0.baitId] && (baitInv[s0.baitId] | 0) > 0 ? s0.baitId : null;
+  if (!baitId) {
+    const first = Object.keys(baitInv)[0];
+    if (first) baitId = first;
+  }
+  const themes = Array.isArray(s0.themes)
+    ? [...new Set(['default', ...s0.themes.filter(id => THEME_BY[id])])]
+    : ['default'];
+  const appraised = {};
+  if (s0.appraised && typeof s0.appraised === 'object') {
+    for (const [k, v] of Object.entries(s0.appraised)) {
+      if (v) appraised[String(k)] = 1;
+    }
+  }
   return {
     name,
     pot: Array.isArray(s0.pot) ? s0.pot.slice(0, 20) : [],
@@ -388,14 +489,19 @@ const normShop = raw => {
     reviews: Array.isArray(s0.reviews)
       ? s0.reviews.filter(r => r && !r.cat && !/🐱/.test(String(r.who || ''))).slice(0, 30)
       : [],
-    regulars: Array.isArray(s0.regulars) ? s0.regulars.slice(0, 40) : [],
-    crowd: Array.isArray(s0.crowd) ? s0.crowd.slice(0, 8) : [],
+    regulars: Array.isArray(s0.regulars) ? s0.regulars.slice(0, 80) : [],
+    crowd: Array.isArray(s0.crowd) ? s0.crowd.slice(0, 12) : [],
     grillBag: Array.isArray(s0.grillBag) ? s0.grillBag.slice(0, 20) : [],
     cooking,
     catAff: Math.max(0, Math.min(100, s0.catAff | 0)),
     catFollow: s0.catFollow ? 1 : 0,
     catAffAt: Math.max(0, Math.floor(Number(s0.catAffAt)) || 0),
+    catPattern: CAT_PATTERN_BY[s0.catPattern] ? s0.catPattern : null,
     nid: Math.max(1, (s0.nid | 0) || 1),
+    baitInv, baitId, themes, appraised,
+    preferredTheme: THEME_BY[s0.preferredTheme] ? s0.preferredTheme : 'default',
+    soldCount: Math.max(0, Math.floor(Number(s0.soldCount)) || 0),
+    soldCoins: Math.max(0, Math.floor(Number(s0.soldCoins)) || 0),
   };
 };
 function applyCatAffDecay(p, now) {
@@ -423,6 +529,7 @@ function applyCatAffDecay(p, now) {
   let changed = 1;
   if (p.shop.catFollow && next < 100) {
     p.shop.catFollow = 0;
+    p.shop.catPattern = null;
     toast(p, '🐱 호감도가 떨어져 고양이가 떠났어요…', 1);
     syncCatFollow(p);
   }
@@ -535,14 +642,32 @@ const MISSIONS = [
   { k: 'catch', n: '물고기 N마리 잡기', min: 3, max: 5, reward: 45, diff: 1 },
   { k: 'catch', n: '물고기 N마리 잡기', min: 7, max: 12, reward: 110, diff: 2 },
   { k: 'catch', n: '물고기 N마리 잡기', min: 14, max: 20, reward: 220, diff: 3 },
+  { k: 'catch', n: '물고기 N마리 잡기', min: 22, max: 30, reward: 380, diff: 4 },
   { k: 'tier', n: '보통 이상 N마리 잡기', min: 2, max: 4, reward: 80, tier: 2, diff: 2 },
   { k: 'tier', n: '희귀 이상 N마리 잡기', min: 1, max: 3, reward: 150, tier: 3, diff: 3 },
   { k: 'tier', n: '영웅 이상 N마리 잡기', min: 1, max: 2, reward: 320, tier: 4, diff: 4 },
+  { k: 'tier', n: '전설급 N마리 잡기', min: 1, max: 1, reward: 520, tier: 5, diff: 5 },
+  { k: 'special', n: '특별어 N마리 잡기', min: 1, max: 1, reward: 450, diff: 5 },
+  { k: 'special', n: '특별어 N마리 잡기', min: 2, max: 3, reward: 900, diff: 6 },
+  { k: 'water', n: '연못에서 N마리 잡기', min: 4, max: 8, reward: 70, water: 'p', diff: 2 },
+  { k: 'water', n: '강에서 N마리 잡기', min: 4, max: 8, reward: 75, water: 'r', diff: 2 },
+  { k: 'water', n: '바다에서 N마리 잡기', min: 4, max: 8, reward: 80, water: 's', diff: 2 },
+  { k: 'water', n: '바다에서 희귀↑ N마리', min: 2, max: 4, reward: 200, water: 's', tier: 3, diff: 4 },
   { k: 'pick', n: '나뭇가지·도토리 N개 줍기', min: 4, max: 8, reward: 40, diff: 1 },
   { k: 'pick', n: '나뭇가지·도토리 N개 줍기', min: 10, max: 16, reward: 95, diff: 2 },
+  { k: 'pick', n: '나뭇가지·도토리 N개 줍기', min: 18, max: 28, reward: 180, diff: 3 },
   { k: 'sell', n: '판매로 N코인 벌기', min: 40, max: 90, reward: 55, diff: 1 },
   { k: 'sell', n: '판매로 N코인 벌기', min: 150, max: 300, reward: 160, diff: 3 },
   { k: 'sell', n: '판매로 N코인 벌기', min: 400, max: 800, reward: 340, diff: 4 },
+  { k: 'sell', n: '판매로 N코인 벌기', min: 1000, max: 2000, reward: 700, diff: 5 },
+  { k: 'brew', n: '항아리 조합 N회', min: 1, max: 2, reward: 120, diff: 2 },
+  { k: 'brew', n: '항아리 조합 N회', min: 3, max: 5, reward: 280, diff: 3 },
+  { k: 'grill', n: '모닥불 굽기 N회', min: 1, max: 3, reward: 100, diff: 2 },
+  { k: 'grill', n: '모닥불 굽기 N회', min: 4, max: 6, reward: 240, diff: 3 },
+  { k: 'bait', n: '미끼로 낚시 N회', min: 5, max: 10, reward: 90, diff: 2 },
+  { k: 'bait', n: '미끼로 낚시 N회', min: 12, max: 20, reward: 200, diff: 3 },
+  { k: 'enhance', n: '낚시대 강화 성공 N회', min: 1, max: 2, reward: 150, diff: 3 },
+  { k: 'enhance', n: '낚시대 강화 시도 N회', min: 3, max: 5, reward: 220, diff: 3, any: 1 },
 ];
 
 const LEGACY = { p1: '붕어', p2: '올챙이', p3: '잉어', p4: '금붕어', p5: '비단잉어', p6: '연못 요정어', r1: '피라미', r2: '송사리', r3: '메기', r4: '쏘가리', r5: '산천어', r6: '황금 연어', r7: '강의 용', s1: '멸치', s2: '고등어', s3: '오징어', s4: '복어', s5: '참치', s6: '고래상어' };
@@ -565,9 +690,65 @@ const resolveFish = id => {
   return FISH.find(f => f.id === sid) || FISH.find(f => f.n === sid) || null;
 };
 const normEq = e => {
-  const own = (e && Array.isArray(e.own) ? e.own : []).filter(id => EQ_BY_ID[id]);
-  return { own, on: [0, 1, 2].map(i => { const id = e && e.on && e.on[i]; return own.includes(id) && EQ_BY_ID[id].slot === i ? id : null; }) };
+  const rawOwn = e && Array.isArray(e.own) ? e.own : [];
+  const own = rawOwn.filter(id => EQ_BY_ID[id]);
+  return {
+    own,
+    on: [
+      null,
+      (() => { const id = e && e.on && e.on[1]; return own.includes(id) && EQ_BY_ID[id] && EQ_BY_ID[id].slot === 1 ? id : null; })(),
+      (() => { const id = e && e.on && e.on[2]; return own.includes(id) && EQ_BY_ID[id] && EQ_BY_ID[id].slot === 2 ? id : null; })(),
+    ],
+  };
 };
+/** 구버전 장비 미끼(e0*) → 소모 미끼 변환 + 스타터 미끼 */
+function migrateLegacyBaits(eq, shop) {
+  const s = normShop(shop);
+  const rawOwn = eq && Array.isArray(eq.own) ? eq.own : [];
+  const left = [];
+  for (const id of rawOwn) {
+    const m = /^e0(\d+)$/.exec(String(id));
+    if (m) {
+      const bid = 'b' + m[1];
+      if (BAIT_BY[bid]) s.baitInv[bid] = Math.min(9999, (s.baitInv[bid] | 0) + 10);
+      continue;
+    }
+    left.push(id);
+  }
+  if (!Object.keys(s.baitInv).length) s.baitInv.b0 = 30;
+  if (!s.baitId || !(s.baitInv[s.baitId] | 0)) s.baitId = Object.keys(s.baitInv)[0] || null;
+  return { eq: normEq({ ...(eq || {}), own: left, on: eq && eq.on }), shop: s };
+}
+function addBait(p, id, n) {
+  p.shop = normShop(p.shop);
+  if (!BAIT_BY[id] || n <= 0) return;
+  p.shop.baitInv[id] = Math.min(9999, (p.shop.baitInv[id] | 0) + n);
+  if (!p.shop.baitId) p.shop.baitId = id;
+}
+function selectedBait(p) {
+  p.shop = normShop(p.shop);
+  const id = p.shop.baitId;
+  if (!id || !BAIT_BY[id] || !(p.shop.baitInv[id] | 0)) return null;
+  return BAIT_BY[id];
+}
+function consumeBait(p) {
+  const b = selectedBait(p);
+  if (!b) return null;
+  p.shop.baitInv[b.id] = (p.shop.baitInv[b.id] | 0) - 1;
+  if (p.shop.baitInv[b.id] <= 0) {
+    delete p.shop.baitInv[b.id];
+    p.shop.baitId = Object.keys(p.shop.baitInv)[0] || null;
+  }
+  return b;
+}
+function activeBait(p) {
+  if (p.castBait && BAIT_BY[p.castBait.id]) return BAIT_BY[p.castBait.id];
+  return selectedBait(p);
+}
+function baitFx(p) {
+  const b = activeBait(p);
+  return (b && b.fx) || {};
+}
 const normLook = l => {
   const own = Array.isArray(l && l.own) ? l.own.filter(x => typeof x === 'string') : [];
   const hair = Math.max(0, Math.min(LOOK_HAIR.length - 1, (l && l.hair) | 0));
@@ -579,7 +760,12 @@ const normMaps = m => {
   const arr = Array.isArray(m) ? m.filter(id => MAP_BY[id]) : [];
   return arr.includes('field') ? [...new Set(arr)] : ['field', ...arr];
 };
-const tagsOf = p => new Set(p.eq.on.filter(Boolean).map(id => EQ_BY_ID[id].tag));
+const tagsOf = p => {
+  const s = new Set();
+  (p.eq.on || []).filter(Boolean).forEach(id => { const e = EQ_BY_ID[id]; if (e && e.tag != null) s.add(e.tag); });
+  const b = activeBait(p); if (b && b.tag != null) s.add(b.tag);
+  return s;
+};
 const bobFx = p => { const e = p.eq.on[1] && EQ_BY_ID[p.eq.on[1]]; return (e && e.fx) || {}; };
 const normCoins = v => { const n = Number(v); return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0; };
 const normRod = v => { const n = Number(v); return Number.isFinite(n) ? Math.max(0, Math.min(RODS.length - 1, Math.floor(n))) : 0; };
@@ -647,7 +833,7 @@ const sendMe = p => {
   send(p.ws, {
     t: 'me', coins: p.coins, rod: p.rod, inv: p.inv, dex: p.dex, eq: p.eq, look: p.look, maps: p.maps, mission: p.mission, shop: p.shop,
     dancing: Date.now() < (p.danceUntil || 0), danceLeft: Math.max(0, (p.danceUntil || 0) - Date.now()),
-    catAff: p.shop.catAff | 0, catFollow: !!p.shop.catFollow,
+    catAff: p.shop.catAff | 0, catFollow: !!p.shop.catFollow, catPattern: p.shop.catPattern || null,
   });
 };
 const blocked = (room, x, y) => {
@@ -703,9 +889,23 @@ function grantBrewGift(p, q) {
   if (Math.random() > ((q | 0) >= 3 ? 0.32 : 0.12)) return null;
   return grantLookGift(p, listBrewGifts());
 }
+function assignCatPattern(p, announce) {
+  p.shop = normShop(p.shop);
+  const pat = rollCatPattern();
+  p.shop.catPattern = pat.id;
+  if (announce) {
+    if (pat.rare) toast(p, `✨ 희귀 무늬! 🐱 ${pat.n} · 낚시 행운 대폭 UP!`);
+    else toast(p, `🐱 무늬: ${pat.n}`);
+  }
+  return pat;
+}
 function syncCatFollow(p) {
-  if (!p.ws.room) return;
-  bcast(p.ws.room, { t: 'cat', id: p.id, follow: !!p.shop.catFollow });
+  if (!p.ws || !p.ws.room) return;
+  p.shop = normShop(p.shop);
+  bcast(p.ws.room, {
+    t: 'cat', id: p.id, follow: !!p.shop.catFollow,
+    pattern: p.shop.catPattern || null,
+  });
 }
 function startGrill(p, rawIds) {
   const flat = Array.isArray(rawIds) ? rawIds : (rawIds != null ? [rawIds] : []);
@@ -784,6 +984,7 @@ function claimGrill(p) {
     toast(p, burntN ? `🔥 ${items.length}마리 꺼냄 · 탄 것 ${burntN}` : `🔥 ${items.length}마리 다 구워졌어요!`, burntN ? 1 : 0);
   }
   send(p.ws, { t: 'grillok', items, item: items[0] });
+  progressMission(p, 'grill', 1);
   sendMe(p);
 }
 function listStallGrill(p, id) {
@@ -794,7 +995,8 @@ function listStallGrill(p, id) {
   if (i < 0) return toast(p, '구운 생선이 없어요', 1);
   const [it] = p.shop.grillBag.splice(i, 1);
   it.listedAt = Date.now();
-  it.expireAt = Date.now() + 120000;
+  // 별점 높을수록 진열 유지 시간↑ (팔릴 시간 여유)
+  it.expireAt = Date.now() + Math.round(120000 * (1 + shopStarAvg(p) * 0.12));
   p.shop.stall.push(it);
   toast(p, `${it.n} 진열`);
   sendMe(p);
@@ -822,13 +1024,16 @@ function sellGrillToCat(p, it, who, now) {
   if (Math.random() < giftChance) gift = grantCatGift(p);
   if (p.shop.catFollow && (p.shop.catAff | 0) < 100) {
     p.shop.catFollow = 0;
+    p.shop.catPattern = null;
     toast(p, '🐱 호감도가 떨어져 고양이가 떠났어요…', 1);
     syncCatFollow(p);
   } else if ((p.shop.catAff | 0) >= 100 && !p.shop.catFollow) {
     p.shop.catFollow = 1;
+    assignCatPattern(p, 1);
     toast(p, '🐱 호감도 100! 고양이가 따라다녀요 · 낚시 행운 UP');
     syncCatFollow(p);
   }
+  recordSale(p, coins);
   if (burnt) toast(p, `🐱 ${who}님이 탄 생선을… 호감도 ${delta} · +${coins}🪙`, 1);
   else toast(p, gift
     ? `🐱 ${who} +${coins}🪙 · ${gift.n}!`
@@ -868,6 +1073,7 @@ function brewPotion(p, rawIds) {
   const brewGift = grantBrewGift(p, item.q);
   if (brewGift) toast(p, `✨ 항아리에서 ${brewGift.n} 발견!`);
   send(p.ws, { t: 'brewok', item });
+  progressMission(p, 'brew', 1);
   sendMe(p);
 }
 function listStall(p, id) {
@@ -878,7 +1084,7 @@ function listStall(p, id) {
   if (i < 0) return toast(p, '보관함에 없어요', 1);
   const [it] = p.shop.pot.splice(i, 1);
   it.listedAt = Date.now();
-  it.expireAt = Date.now() + 120000;
+  it.expireAt = Date.now() + Math.round(120000 * (1 + shopStarAvg(p) * 0.12));
   p.shop.stall.push(it);
   toast(p, `${it.n} 진열`);
   sendMe(p);
@@ -914,9 +1120,8 @@ function likeReview(p, id) {
   if (!r) return;
   if (r.liked) return toast(p, '이미 좋아요 눌렀어요');
   r.liked = 1;
-  const chance = 0.12 + (r.stars || 1) * 0.08 + (r.q >= 3 ? 0.12 : 0);
-  if (Math.random() < chance && !p.shop.regulars.includes(r.who)) {
-    p.shop.regulars.push(r.who);
+  const chance = 0.22 + (r.stars || 1) * 0.12 + (r.q >= 3 ? 0.15 : 0);
+  if (Math.random() < chance && maybeAddRegular(p, r.who, r.stars)) {
     toast(p, `❤️ ${r.who}님이 단골이 되었어요!`);
   } else toast(p, '좋아요!');
   sendMe(p);
@@ -942,19 +1147,31 @@ function sellStallItem(p, it, who, now) {
   if (it.kind === 'grill') return sellGrillToCat(p, it, who, now);
   p.shop.stall = p.shop.stall.filter(x => x.id !== it.id);
   p.coins += it.price;
+  recordSale(p, it.price);
   const stars = Math.max(1, Math.min(5, it.q + 1 + (Math.random() < 0.3 ? 1 : 0)));
   p.shop.reviews.unshift({
     id: p.shop.nid++, who, text: reviewText(it.q, it.kind, who),
     stars, q: it.q, liked: 0, at: now, item: it.n,
   });
-  if (p.shop.reviews.length > 25) p.shop.reviews.length = 25;
-  toast(p, `🛒 ${who}님이 ${it.n} 구매! +${it.price}🪙`);
+  if (p.shop.reviews.length > 30) p.shop.reviews.length = 30;
+  if (maybeAddRegular(p, who, stars)) toast(p, `🛒 ${who}님이 ${it.n} 구매! +${it.price}🪙 · 단골 등록!`);
+  else toast(p, `🛒 ${who}님이 ${it.n} 구매! +${it.price}🪙`);
+}
+function pickBuyerName(p) {
+  const regs = (p.shop.regulars || []).filter(Boolean);
+  // 단골이 올 확률↑ (별점 높을수록 더)
+  const star = shopStarAvg(p);
+  if (regs.length && Math.random() < 0.28 + star * 0.1) {
+    return regs[Math.random() * regs.length | 0];
+  }
+  return BUYER_NAMES[Math.random() * BUYER_NAMES.length | 0];
 }
 function tickShop(p, now) {
   if (!p.shop) p.shop = emptyShop();
   if (!Array.isArray(p.shop.crowd)) p.shop.crowd = [];
   let changed = 0;
   const dancing = now < (p.danceUntil || 0);
+  const star = shopStarAvg(p);
   for (let i = p.shop.stall.length - 1; i >= 0; i--) {
     const it = p.shop.stall[i];
     if (now >= (it.expireAt || 0)) {
@@ -966,23 +1183,26 @@ function tickShop(p, now) {
   const humanGoods = p.shop.stall.filter(x => x.kind !== 'grill');
   const catGoods = p.shop.stall.filter(x => x.kind === 'grill');
   const crowdN = p.shop.crowd.length;
-  // 손님 드묾 · 구매 까다로움 (품질·춤·단골·호감으로 보완)
-  const spawnRate = dancing ? 0.04 : 0.022;
-  if (humanGoods.length && crowdN < 4 && Math.random() < spawnRate) {
+  const maxCrowd = Math.min(10, 4 + Math.floor(star) + (p.shop.regulars.length >= 8 ? 1 : 0));
+  // 별점↑ → 손님 더 자주 / 더 많이
+  const spawnRate = (dancing ? 0.045 : 0.024) * (1 + star * 0.28) * (1 + Math.min(0.35, (p.shop.regulars.length || 0) * 0.015));
+  if (humanGoods.length && crowdN < maxCrowd && Math.random() < spawnRate) {
     const it = humanGoods[Math.random() * humanGoods.length | 0];
-    const who = BUYER_NAMES[Math.random() * BUYER_NAMES.length | 0];
+    const who = pickBuyerName(p);
     p.shop.crowd.push({
       id: p.shop.nid++, who, state: 'look', itemId: it.id, itemN: it.n, q: it.q, cat: 0,
-      say: crowdSay('look', dancing), until: now + (dancing ? 2800 : 2200), danced: dancing ? 1 : 0,
+      say: crowdSay('look', dancing), until: now + (dancing ? 2400 : Math.max(1200, 2200 - star * 180)), danced: dancing ? 1 : 0,
+      regular: (p.shop.regulars || []).includes(who) ? 1 : 0,
     });
     changed = 1;
   }
-  if (catGoods.length && p.shop.crowd.filter(c => c.cat).length < 2 && Math.random() < (spawnRate + 0.012)) {
+  const maxCats = Math.min(4, 2 + Math.floor(star / 2));
+  if (catGoods.length && p.shop.crowd.filter(c => c.cat).length < maxCats && Math.random() < (spawnRate + 0.014)) {
     const it = catGoods[Math.random() * catGoods.length | 0];
     const who = CAT_NAMES[Math.random() * CAT_NAMES.length | 0];
     p.shop.crowd.push({
       id: p.shop.nid++, who, state: 'look', itemId: it.id, itemN: it.n, q: it.q, cat: 1,
-      say: catSay('look'), until: now + 2000 + Math.random() * 1000, danced: 0,
+      say: catSay('look'), until: now + Math.max(1200, 2000 - star * 120) + Math.random() * 800, danced: 0,
     });
     changed = 1;
   }
@@ -993,18 +1213,21 @@ function tickShop(p, now) {
     if (c.state === 'look') {
       c.state = 'think';
       c.say = c.cat ? catSay('think') : crowdSay('think', dancing || c.danced);
-      c.until = now + (c.cat ? 2800 + Math.random() * 1800 : (dancing || c.danced ? 4200 + Math.random() * 2400 : 2600 + Math.random() * 1600));
+      // 별점↑ → 고민 시간↓ (빨리 삼)
+      const thinkBase = c.cat ? 2400 : (dancing || c.danced ? 3600 : 2400);
+      c.until = now + Math.max(900, thinkBase - star * 320) + Math.random() * Math.max(400, 1400 - star * 150);
       changed = 1;
     } else if (c.state === 'think') {
       if (!it || (c.cat ? it.kind !== 'grill' : it.kind === 'grill')) {
         c.state = 'leave'; c.say = c.cat ? catSay('leave') : crowdSay('leave', false); c.until = now + 900; changed = 1; continue;
       }
-      const regBonus = Math.min(0.12, (p.shop.regulars.length || 0) * 0.02);
+      const isReg = c.regular || (p.shop.regulars || []).includes(c.who);
+      const regBonus = Math.min(0.2, (p.shop.regulars.length || 0) * 0.015) + (isReg ? 0.12 : 0);
       const danceBonus = (!c.cat && (dancing || c.danced)) ? 0.08 : 0;
       const affBonus = c.cat ? Math.min(0.12, (p.shop.catAff | 0) * 0.0012) : 0;
-      // 품질↑·춤·단골이어야 겨우 팔림 (개맛없는 거의 안 팔림)
-      const chance = [0.03, 0.09, 0.18, 0.32][it.q] + regBonus + danceBonus + affBonus + (c.cat ? 0.05 : 0);
-      if (Math.random() < chance) {
+      const starBonus = star * 0.07;
+      const chance = [0.04, 0.11, 0.22, 0.38][it.q] + regBonus + danceBonus + affBonus + starBonus + (c.cat ? 0.05 : 0);
+      if (Math.random() < Math.min(0.92, chance)) {
         sellStallItem(p, it, c.who, now);
         c.state = 'buy'; c.say = c.cat ? catSay('buy') : crowdSay('buy', false); c.until = now + 1400; changed = 1;
       } else {
@@ -1017,16 +1240,23 @@ function tickShop(p, now) {
   if (changed) sendMe(p);
 }
 
-const catLuckBonus = p => (p.shop && p.shop.catFollow && (p.shop.catAff | 0) >= 100) ? 1 : 0;
+/** 동행 고양이 행운 수치 (0~). 희귀 무늬면 크게↑ */
+function catLuckValue(p) {
+  if (!(p.shop && p.shop.catFollow && (p.shop.catAff | 0) >= 100)) return 0;
+  const pat = CAT_PATTERN_BY[p.shop.catPattern];
+  return 0.08 + ((pat && pat.luck) || 0);
+}
+const catLuckBonus = p => catLuckValue(p) > 0 ? 1 : 0;
 function roll(p) {
   const mid = p.ws.room.mapId || 'field';
-  const fx = bobFx(p), tags = tagsOf(p);
-  const cat = catLuckBonus(p);
-  const spChance = Math.min(0.18, SPCH + (fx.special || 0) + (cat ? 0.025 : 0) + Math.max(0, (p.rod | 0) - 1) * 0.004);
+  const fx = bobFx(p), bfx = baitFx(p), tags = tagsOf(p);
+  const catLuck = catLuckValue(p);
+  // 레어/스페셜은 미끼·찌·악세·고양이무늬 중심 (낚시대 제외)
+  const spChance = Math.min(0.28, SPCH + (fx.special || 0) + (bfx.special || 0) + catLuck * 0.35);
   const sp = FISH.filter(f => f.sp && f.map === mid && f.w === p.w && f.req.every(t => tags.has(t)));
   if (sp.length && Math.random() < spChance) return sp[Math.random() * sp.length | 0];
   const l = FISH.filter(f => !f.sp && f.map === mid && f.w === p.w);
-  const k = 1 + LUCK * (p.rod - 1) + (p.eq.on[2] ? 0.08 : 0) + (fx.rare || 0) + (cat ? 0.08 : 0);
+  const k = 1 + (p.eq.on[2] ? 0.08 : 0) + (fx.rare || 0) + (bfx.rare || 0) + catLuck;
   const ws = l.map(f => f.w0 * Math.pow(k, f.t - 1));
   let r = Math.random() * ws.reduce((a, b) => a + b, 0);
   for (let i = 0; i < l.length; i++) if ((r -= ws[i]) < 0) return l[i];
@@ -1034,16 +1264,16 @@ function roll(p) {
 }
 function zoneFor(p, fish) {
   const fx = bobFx(p);
-  // 초반 여유 + 고급 낚시대 보너스, 레어는 조금씩만 좁아짐 / 고양이 동행 시 존 소폭 확대
-  let z = 52 + p.rod * 5 + (fx.zone || 0) - (fish.t - 1) * 2.5 + (catLuckBonus(p) ? 6 : 0);
-  return Math.max(28, Math.min(84, z));
+  const catLuck = catLuckValue(p);
+  let z = 48 + p.rod * 6 + (fx.zone || 0) - (fish.t - 1) * 2.5 + (catLuck ? 6 + Math.round(catLuck * 20) : 0);
+  return Math.max(26, Math.min(88, z));
 }
 function catchDropRate(p, tier, base, step) {
-  const rod = Math.max(0, (p.rod | 0) - 1);
-  const fx = bobFx(p);
-  let mult = 1 + rod * 0.07;
+  const fx = bobFx(p), bfx = baitFx(p);
+  let mult = 1;
   if (p.eq.on[2]) mult *= 1.2;
   if ((fx.rare || 0) > 0) mult *= 1 + Math.min(0.35, fx.rare * 2);
+  if ((bfx.rare || 0) > 0) mult *= 1 + Math.min(0.25, bfx.rare);
   return Math.min(0.08, (base + step * tier) * mult);
 }
 function dropEq(p, tier) {
@@ -1095,10 +1325,21 @@ function checkUnlock(p) {
 }
 function progressMission(p, kind, amount, meta) {
   const m = p.mission; if (!m || m.done) return;
-  if (m.k === 'catch' && kind === 'catch') m.cur = Math.min(m.need, (m.cur || 0) + amount);
-  if (m.k === 'tier' && kind === 'catch' && meta && meta.t >= (m.tier || 3)) m.cur = Math.min(m.need, (m.cur || 0) + amount);
-  if (m.k === 'pick' && kind === 'pick') m.cur = Math.min(m.need, (m.cur || 0) + amount);
-  if (m.k === 'sell' && kind === 'sell') m.cur = Math.min(m.need, (m.cur || 0) + amount);
+  let add = 0;
+  if (m.k === 'catch' && kind === 'catch') add = amount;
+  else if (m.k === 'tier' && kind === 'catch' && meta && meta.t >= (m.tier || 3)) add = amount;
+  else if (m.k === 'special' && kind === 'catch' && meta && meta.sp) add = amount;
+  else if (m.k === 'water' && kind === 'catch' && meta && meta.w === m.water && (!m.tier || meta.t >= m.tier)) add = amount;
+  else if (m.k === 'pick' && kind === 'pick') add = amount;
+  else if (m.k === 'sell' && kind === 'sell') add = amount;
+  else if (m.k === 'brew' && kind === 'brew') add = amount;
+  else if (m.k === 'grill' && kind === 'grill') add = amount;
+  else if (m.k === 'bait' && kind === 'bait') add = amount;
+  else if (m.k === 'enhance' && kind === 'enhance') {
+    if (m.any || (meta && meta.ok)) add = amount;
+  }
+  if (!add) return;
+  m.cur = Math.min(m.need, (m.cur || 0) + add);
   if (m.cur >= m.need) { m.done = 1; toast(p, '✨ 미션 완료! 세히에게 보고하세요'); }
   sendMe(p);
 }
@@ -1107,7 +1348,10 @@ function newMission() {
   const need = t.min + Math.floor(Math.random() * (t.max - t.min + 1));
   const diff = t.diff || 1;
   const reward = Math.round(t.reward + need * (6 + diff * 5) + diff * diff * 28);
-  return { k: t.k, n: t.n.replace(/N/g, String(need)), need, cur: 0, reward, tier: t.tier || 0, done: 0, diff };
+  return {
+    k: t.k, n: t.n.replace(/N/g, String(need)), need, cur: 0, reward,
+    tier: t.tier || 0, water: t.water || null, any: t.any ? 1 : 0, done: 0, diff,
+  };
 }
 function spawnItem(room) {
   if (room.items.size >= 30) return;
@@ -1123,37 +1367,142 @@ const listRooms = () => [...rooms.values()].map(r => ({ id: r.id, name: r.name, 
 
 function join(ws, room, color) {
   const id = nextId++, nick = ws.user.name, d = ws.data;
+  const migrated = migrateLegacyBaits(d.eq, d.shop);
+  d.eq = migrated.eq; d.shop = migrated.shop;
   const p = {
     id, ws, nick, color, x: 20 * T + (id % 5) * 8, y: 15 * T, dir: 0, dx: 0, dy: 0, last: 0,
     coins: normCoins(d.coins), rod: normRod(d.rod), inv: { ...d.inv }, dex: { ...d.dex },
     eq: JSON.parse(JSON.stringify(d.eq)), look: JSON.parse(JSON.stringify(d.look)),
     maps: [...d.maps], mission: d.mission ? JSON.parse(JSON.stringify(d.mission)) : null,
-    shop: normShop(d.shop), fs: 0,
+    shop: normShop(d.shop), fs: 0, trade: null,
   };
   if (applyCatAffDecay(p, Date.now())) p.dirty = 1;
   room.players.set(id, p); room.emptyAt = 0; ws.pid = id; ws.room = room;
   send(ws, {
-    t: 'joined', id, name: room.name, max: room.max, map: room.map, mapId: room.mapId, maps: MAPS,
-    fish: FISH, rods: RODS, equip: EQUIP, tags: TAGS, look: LOOK, items: [...room.items.values()],
+    t: 'joined', id, name: room.name, max: room.max, owner: room.owner, map: room.map, mapId: room.mapId, maps: MAPS,
+    theme: room.theme || 'default', themes: ROOM_THEMES, baitBox: BAIT_BOX, appraiseCost: APPRAISE_COST,
+    fish: FISH, rods: RODS, equip: EQUIP, baits: BAITS, catPatterns: CAT_PATTERNS, tags: TAGS, look: LOOK, items: [...room.items.values()],
     unlocked: p.maps, sehi: { x: SEHI[0], y: SEHI[1] },
     witch: { x: WITCH[0], y: WITCH[1] }, market: { x: MARKET[0], y: MARKET[1] },
     fire: { x: FIRE[0], y: FIRE[1] },
     me: {
       coins: p.coins, rod: p.rod, inv: p.inv, dex: p.dex, eq: p.eq, look: p.look, maps: p.maps, mission: p.mission, shop: p.shop,
-      catAff: p.shop.catAff | 0, catFollow: !!p.shop.catFollow,
+      catAff: p.shop.catAff | 0, catFollow: !!p.shop.catFollow, catPattern: p.shop.catPattern || null,
     },
     players: [...room.players.values()].map(q => ({
-      id: q.id, nick: q.nick, color: q.color, x: q.x, y: q.y, look: q.look, eq: { on: q.eq.on }, catFollow: !!(q.shop && q.shop.catFollow),
+      id: q.id, nick: q.nick, color: q.color, x: q.x, y: q.y, look: q.look, eq: { on: q.eq.on },
+      catFollow: !!(q.shop && q.shop.catFollow), catPattern: (q.shop && q.shop.catPattern) || null,
     })),
   });
-  bcast(room, { t: 'pj', id, nick, color, x: p.x, y: p.y, look: p.look, eq: { on: p.eq.on }, catFollow: !!p.shop.catFollow }, ws);
+  bcast(room, {
+    t: 'pj', id, nick, color, x: p.x, y: p.y, look: p.look, eq: { on: p.eq.on },
+    catFollow: !!p.shop.catFollow, catPattern: p.shop.catPattern || null,
+  }, ws);
+}
+function cancelTrade(p, reason) {
+  if (!p || !p.trade) return;
+  const room = p.ws && p.ws.room;
+  const otherId = p.trade.other;
+  const other = room && room.players.get(otherId);
+  p.trade = null;
+  if (other && other.trade && other.trade.other === p.id) {
+    other.trade = null;
+    send(other.ws, { t: 'tradeCancel', reason: reason || '교환이 취소됐어요' });
+  }
+  if (p.ws) send(p.ws, { t: 'tradeCancel', reason: reason || '교환이 취소됐어요' });
 }
 function leave(ws) {
   const room = ws.room; if (!room) return;
   const p = room.players.get(ws.pid);
+  if (p) cancelTrade(p, '상대가 나갔어요');
   room.players.delete(ws.pid); bcast(room, { t: 'pl', id: ws.pid }); ws.room = null;
   if (p) { ws.data = packData(p); persist(ws); }
   if (!room.players.size) room.emptyAt = Date.now();
+}
+function dexProgress(p) {
+  const total = FISH.filter(f => !f.sp).length;
+  const got = FISH.filter(f => !f.sp && p.dex[f.id]).length;
+  const byMap = MAPS.map(m => {
+    const pool = FISH.filter(f => f.map === m.id && !f.sp);
+    return { id: m.id, n: m.n, emoji: m.emoji, got: pool.filter(f => p.dex[f.id]).length, total: pool.length };
+  });
+  return { got, total, byMap };
+}
+function emptyOffer() { return { coins: 0, fish: {}, bait: {} }; }
+function normOffer(raw) {
+  const o = emptyOffer();
+  if (!raw || typeof raw !== 'object') return o;
+  o.coins = Math.max(0, Math.min(1e9, Math.floor(Number(raw.coins)) || 0));
+  if (raw.fish && typeof raw.fish === 'object') {
+    for (const [id, n] of Object.entries(raw.fish)) {
+      if (!FISH.find(f => f.id === id)) continue;
+      const c = Math.max(0, Math.min(999, Math.floor(Number(n)) || 0));
+      if (c) o.fish[id] = c;
+    }
+  }
+  if (raw.bait && typeof raw.bait === 'object') {
+    for (const [id, n] of Object.entries(raw.bait)) {
+      if (!BAIT_BY[id]) continue;
+      const c = Math.max(0, Math.min(999, Math.floor(Number(n)) || 0));
+      if (c) o.bait[id] = c;
+    }
+  }
+  return o;
+}
+function canPayOffer(p, offer) {
+  if (normCoins(p.coins) < offer.coins) return false;
+  for (const [id, n] of Object.entries(offer.fish)) if ((p.inv[id] | 0) < n) return false;
+  p.shop = normShop(p.shop);
+  for (const [id, n] of Object.entries(offer.bait)) if ((p.shop.baitInv[id] | 0) < n) return false;
+  return true;
+}
+function applyOfferTransfer(from, to, offer) {
+  from.coins = normCoins(from.coins) - offer.coins;
+  to.coins = normCoins(to.coins) + offer.coins;
+  for (const [id, n] of Object.entries(offer.fish)) {
+    from.inv[id] = (from.inv[id] | 0) - n;
+    if (from.inv[id] <= 0) delete from.inv[id];
+    to.inv[id] = (to.inv[id] | 0) + n;
+  }
+  from.shop = normShop(from.shop); to.shop = normShop(to.shop);
+  for (const [id, n] of Object.entries(offer.bait)) {
+    from.shop.baitInv[id] = (from.shop.baitInv[id] | 0) - n;
+    if (from.shop.baitInv[id] <= 0) {
+      delete from.shop.baitInv[id];
+      if (from.shop.baitId === id) from.shop.baitId = Object.keys(from.shop.baitInv)[0] || null;
+    }
+    to.shop.baitInv[id] = (to.shop.baitInv[id] | 0) + n;
+    if (!to.shop.baitId) to.shop.baitId = id;
+  }
+}
+function tradeSnapshot(p) {
+  if (!p.trade) return null;
+  return { other: p.trade.other, offer: p.trade.offer, ready: !!p.trade.ready };
+}
+function syncTrade(a, b) {
+  send(a.ws, { t: 'tradeState', me: tradeSnapshot(a), you: tradeSnapshot(b), otherNick: b.nick });
+  send(b.ws, { t: 'tradeState', me: tradeSnapshot(b), you: tradeSnapshot(a), otherNick: a.nick });
+}
+function tryCompleteTrade(a, b) {
+  if (!a.trade || !b.trade || !a.trade.ready || !b.trade.ready) return;
+  const oa = normOffer(a.trade.offer), ob = normOffer(b.trade.offer);
+  if (!canPayOffer(a, oa) || !canPayOffer(b, ob)) {
+    a.trade.ready = 0; b.trade.ready = 0;
+    toast(a, '교환 실패: 수량/코인이 부족해요', 1);
+    toast(b, '교환 실패: 수량/코인이 부족해요', 1);
+    return syncTrade(a, b);
+  }
+  applyOfferTransfer(a, b, oa);
+  applyOfferTransfer(b, a, ob);
+  a.trade = null; b.trade = null;
+  a.dirty = 1; b.dirty = 1;
+  toast(a, `🤝 ${b.nick}님과 교환 완료!`);
+  toast(b, `🤝 ${a.nick}님과 교환 완료!`);
+  send(a.ws, { t: 'tradeDone' });
+  send(b.ws, { t: 'tradeDone' });
+  sendMe(a); sendMe(b);
+  if (a.ws) { a.ws.data = packData(a); persist(a.ws); }
+  if (b.ws) { b.ws.data = packData(b); persist(b.ws); }
 }
 function syncLook(p) { bcast(p.ws.room, { t: 'look', id: p.id, look: p.look, eq: { on: p.eq.on } }); }
 
@@ -1174,9 +1523,10 @@ function finishAuth(ws, u) {
   let maps = u.maps; if (typeof maps === 'string') try { maps = JSON.parse(maps); } catch { maps = null; }
   let mission = u.mission; if (typeof mission === 'string') try { mission = JSON.parse(mission); } catch { mission = null; }
   let shop = u.shop; if (typeof shop === 'string') try { shop = JSON.parse(shop); } catch { shop = null; }
+  const migrated = migrateLegacyBaits(normEq(u.eq), shop);
   ws.data = {
     coins: normCoins(u.coins), rod: normRod(u.rod), inv: migrate(u.inv), dex: migrate(u.dex),
-    eq: normEq(u.eq), look: normLook(look), maps: normMaps(maps), mission: mission || null, shop: normShop(shop),
+    eq: migrated.eq, look: normLook(look), maps: normMaps(maps), mission: mission || null, shop: migrated.shop,
   };
   send(ws, { t: 'authok', name: u.name, coins: ws.data.coins, token: u.token, maps: ws.data.maps });
 }
@@ -1198,7 +1548,7 @@ async function doAuth(ws, m) {
       if (u) return send(ws, { t: 'err', msg: '이미 있는 아이디예요' });
       const salt = crypto.randomBytes(8).toString('hex');
       const token = crypto.randomBytes(24).toString('hex');
-      u = { key, name, salt, hash: hash(pw, salt), coins: 0, rod: 0, inv: {}, dex: {}, eq: {}, token };
+      u = { key, name, salt, hash: hash(pw, salt), coins: 0, rod: 0, inv: {}, dex: {}, eq: {}, shop: { ...emptyShop(), baitInv: { b0: 30 }, baitId: 'b0' }, token };
       await db.create(u);
       return finishAuth(ws, u);
     }
@@ -1224,7 +1574,7 @@ async function doLogout(ws) {
 }
 function doCatch(p, room) {
   const f = p.pendingFish || roll(p);
-  p.pendingFish = null; p.fs = 0;
+  p.pendingFish = null; p.fs = 0; p.castBait = null;
   const fx = bobFx(p);
   const addOne = () => {
     p.inv[f.id] = (p.inv[f.id] || 0) + 1;
@@ -1262,9 +1612,12 @@ wss.on('connection', ws => {
       const name = clean(m.name, 20); if (!name) return send(ws, { t: 'err', msg: '서버 이름을 입력하세요' });
       if (rooms.size >= 50) return send(ws, { t: 'err', msg: '서버가 너무 많아요' });
       const mapId = (ws.data.maps || []).includes(m.mapId) ? m.mapId : 'field';
+      const pref = ws.data.shop && ws.data.shop.preferredTheme;
+      const theme = (ws.data.shop && (ws.data.shop.themes || []).includes(pref) && THEME_BY[pref]) ? pref : 'default';
       const r = {
         id: 'r' + nextId++, name, max: Math.min(30, Math.max(2, +m.max || 10)), owner: ws.user.name,
         players: new Map(), mapId, map: genMap(Date.now() & 0xffffff, mapId), items: new Map(), ni: 1, emptyAt: 0,
+        theme,
       };
       if (m.password) { r.salt = crypto.randomBytes(8).toString('hex'); r.hash = hash(String(m.password).slice(0, 50), r.salt); }
       rooms.set(r.id, r); for (let i = 0; i < 20; i++) spawnItem(r);
@@ -1281,7 +1634,7 @@ wss.on('connection', ws => {
       if (!p) return;
       if (m.t === 'in') {
         p.dx = Math.sign(m.dx) || 0; p.dy = Math.sign(m.dy) || 0;
-        if ((p.dx || p.dy) && p.fs) { p.fs = 0; p.pendingFish = null; send(ws, { t: 'fish', s: 'cancel' }); }
+        if ((p.dx || p.dy) && p.fs) { p.fs = 0; p.pendingFish = null; p.castBait = null; send(ws, { t: 'fish', s: 'cancel' }); }
       } else if (m.t === 'chat' && now - p.last > 500) {
         p.last = now; const s = clean(m.text, 80); if (s) bcast(room, { t: 'chat', id: p.id, text: s });
       } else if (m.t === 'emote') {
@@ -1292,29 +1645,148 @@ wss.on('connection', ws => {
       } else if (m.t === 'leave') leave(ws);
       else if (m.t === 'warp') {
         if (!p.maps.includes(m.mapId) || !MAP_BY[m.mapId]) return toast(p, '아직 잠긴 맵이에요', 1);
+        room.players.forEach(q => cancelTrade(q, '맵이 바뀌어 교환이 취소됐어요'));
         room.mapId = m.mapId; room.map = genMap(Date.now() & 0xffffff, m.mapId);
         room.items.clear(); for (let i = 0; i < 20; i++) spawnItem(room);
-        room.players.forEach(q => { q.x = 20 * T; q.y = 15 * T; q.fs = 0; });
-        bcast(room, { t: 'map', map: room.map, mapId: room.mapId, items: [...room.items.values()] });
+        room.players.forEach(q => { q.x = 20 * T; q.y = 15 * T; q.fs = 0; q.castBait = null; });
+        bcast(room, { t: 'map', map: room.map, mapId: room.mapId, items: [...room.items.values()], theme: room.theme || 'default' });
         toast(p, `${MAP_BY[m.mapId].emoji} ${MAP_BY[m.mapId].n}으로 이동!`);
       } else if (m.t === 'cast') {
         if (p.fs === 0) {
           if (!p.rod) return toast(p, '낚시대가 없어요! 상점에서 먼저 사야 해요 🎣', 1);
+          if (p.trade) return toast(p, '교환 중에는 낚시할 수 없어요', 1);
           const [dx, dy] = DV[p.dir], w = waterAt(room, p.x + dx * 14, p.y + dy * 14 + 1);
           if (!w) return toast(p, '물가를 바라보고 던져 보세요!', 1);
-          const bait = p.eq.on[0] ? 600 : 0;
-          p.fs = 1; p.w = w;
-          p.biteAt = Math.max(now + 1000, now + 2200 + Math.random() * 3600 - p.rod * 280 - bait);
-          send(ws, { t: 'fish', s: 'cast', w });
-        } else if (p.fs === 1) { p.fs = 0; p.pendingFish = null; send(ws, { t: 'fish', s: 'early' }); }
+          const used = consumeBait(p);
+          if (!used) return toast(p, '미끼가 없어요! 상점에서 사세요 🪱', 1);
+          p.castBait = { id: used.id }; p.fs = 1; p.w = w; p.dirty = 1;
+          const waitCut = (used.fx && used.fx.bite) || 0;
+          p.biteAt = Math.max(now + 1000, now + 2200 + Math.random() * 3600 - waitCut);
+          send(ws, { t: 'fish', s: 'cast', w, baitId: used.id });
+          progressMission(p, 'bait', 1);
+          sendMe(p);
+        } else if (p.fs === 1) { p.fs = 0; p.pendingFish = null; p.castBait = null; send(ws, { t: 'fish', s: 'early' }); }
         else if (p.fs === 2) {
-          // client should send reel with hit; fallback treat as attempt
           if (m.hit) doCatch(p, room);
-          else { p.fs = 0; p.pendingFish = null; send(ws, { t: 'fish', s: 'miss' }); }
+          else { p.fs = 0; p.pendingFish = null; p.castBait = null; send(ws, { t: 'fish', s: 'miss' }); }
         }
       } else if (m.t === 'reel' && p.fs === 2) {
         if (m.hit) doCatch(p, room);
-        else { p.fs = 0; p.pendingFish = null; send(ws, { t: 'fish', s: 'miss' }); }
+        else { p.fs = 0; p.pendingFish = null; p.castBait = null; send(ws, { t: 'fish', s: 'miss' }); }
+      } else if (m.t === 'setbait') {
+        p.shop = normShop(p.shop);
+        const id = String(m.id || '');
+        if (!BAIT_BY[id] || !(p.shop.baitInv[id] | 0)) return toast(p, '그 미끼가 없어요', 1);
+        p.shop.baitId = id; sendMe(p);
+      } else if (m.t === 'buybait') {
+        if (!nearShop(p)) return toast(p, '상점 앞에서 해주세요!', 1);
+        const b = BAIT_BY[String(m.id || '')];
+        if (!b) return;
+        const packs = Math.max(1, Math.min(20, Math.floor(Number(m.n)) || 1));
+        const qty = packs * (b.pack || 1);
+        const cost = b.price * qty;
+        if (p.coins < cost) return toast(p, `돈이 부족해요 (${cost}🪙 필요)`, 1);
+        p.coins -= cost; addBait(p, b.id, qty); p.dirty = 1;
+        toast(p, `${b.n} ×${qty} 구매! (-${cost}🪙)`); sendMe(p);
+      } else if (m.t === 'buybaitbox') {
+        if (!nearShop(p)) return toast(p, '상점 앞에서 해주세요!', 1);
+        if (p.coins < BAIT_BOX.price) return toast(p, `돈이 부족해요 (${BAIT_BOX.price}🪙)`, 1);
+        p.coins -= BAIT_BOX.price;
+        const got = {};
+        for (let i = 0; i < BAIT_BOX.n; i++) {
+          const weights = BAITS.map(b => Math.max(1, 5 - (b.tier | 0)));
+          let r = Math.random() * weights.reduce((a, b) => a + b, 0), pick = BAITS[0];
+          for (let j = 0; j < BAITS.length; j++) if ((r -= weights[j]) < 0) { pick = BAITS[j]; break; }
+          addBait(p, pick.id, 1);
+          got[pick.id] = (got[pick.id] | 0) + 1;
+        }
+        p.dirty = 1;
+        const summary = Object.entries(got).map(([id, n]) => `${BAIT_BY[id].n}×${n}`).join(', ');
+        toast(p, `🎁 박스 개봉! ${summary}`); sendMe(p);
+      } else if (m.t === 'appraise') {
+        if (!nearShop(p)) return toast(p, '상점 앞에서 해주세요!', 1);
+        const fid = String(m.id || '');
+        const fish = FISH.find(f => f.id === fid);
+        if (!fish || !p.dex[fid]) return toast(p, '도감에 있는 물고기만 감정할 수 있어요', 1);
+        p.shop = normShop(p.shop);
+        if (p.shop.appraised[fid]) return toast(p, '이미 감정한 물고기예요', 1);
+        if (p.coins < APPRAISE_COST) return toast(p, `돈이 부족해요 (${APPRAISE_COST}🪙)`, 1);
+        p.coins -= APPRAISE_COST;
+        p.shop.appraised[fid] = 1;
+        p.dirty = 1;
+        const stars = Math.min(5, Math.max(1, fish.t + (fish.sp ? 1 : 0)));
+        toast(p, `🔍 ${fish.n} 감정 완료! ★${stars} (-${APPRAISE_COST}🪙)`);
+        send(ws, { t: 'appraised', id: fid, stars });
+        sendMe(p);
+      } else if (m.t === 'buytheme') {
+        if (!nearShop(p)) return toast(p, '상점 앞에서 해주세요!', 1);
+        const th = THEME_BY[String(m.id || '')];
+        if (!th) return;
+        p.shop = normShop(p.shop);
+        if ((p.shop.themes || []).includes(th.id)) return toast(p, '이미 해금한 테마예요', 1);
+        if (!th.price) { p.shop.themes.push(th.id); sendMe(p); return; }
+        if (p.coins < th.price) return toast(p, `돈이 부족해요 (${th.price}🪙)`, 1);
+        p.coins -= th.price; p.shop.themes.push(th.id); p.dirty = 1;
+        toast(p, `🎨 ${th.n} 테마 해금!`); sendMe(p);
+      } else if (m.t === 'settheme') {
+        if (room.owner !== ws.user.name) return toast(p, '방장만 테마를 바꿀 수 있어요', 1);
+        const th = THEME_BY[String(m.id || '')];
+        if (!th) return;
+        p.shop = normShop(p.shop);
+        if (!(p.shop.themes || []).includes(th.id)) return toast(p, '먼저 테마를 해금하세요', 1);
+        room.theme = th.id;
+        p.shop.preferredTheme = th.id;
+        p.dirty = 1;
+        bcast(room, { t: 'theme', id: th.id });
+        toast(p, `🎨 방 테마: ${th.n}`);
+        sendMe(p);
+      } else if (m.t === 'profile') {
+        const target = room.players.get(m.id | 0);
+        if (!target) return toast(p, '플레이어를 찾을 수 없어요', 1);
+        const prog = dexProgress(target);
+        send(ws, {
+          t: 'profile', id: target.id, nick: target.nick, coins: normCoins(target.coins),
+          dex: prog, look: target.look, rod: target.rod,
+          isOwner: room.owner === target.nick, canKick: room.owner === ws.user.name && target.id !== p.id,
+        });
+      } else if (m.t === 'kick') {
+        if (room.owner !== ws.user.name) return toast(p, '방장만 강퇴할 수 있어요', 1);
+        const target = room.players.get(m.id | 0);
+        if (!target || target.id === p.id) return toast(p, '강퇴할 수 없어요', 1);
+        toast(target, '방장에 의해 강퇴됐어요', 1);
+        send(target.ws, { t: 'kicked' });
+        leave(target.ws);
+        toast(p, `${target.nick}님을 강퇴했어요`);
+        bcast(room, { t: 'toast', text: `${target.nick}님이 강퇴됐어요`, bad: 1 });
+      } else if (m.t === 'tradeAsk') {
+        const target = room.players.get(m.id | 0);
+        if (!target || target.id === p.id) return toast(p, '대상을 찾을 수 없어요', 1);
+        if (p.trade || target.trade) return toast(p, '이미 교환 중이에요', 1);
+        if (p.fs) return toast(p, '낚시 중에는 교환할 수 없어요', 1);
+        p.trade = { other: target.id, offer: emptyOffer(), ready: 0 };
+        target.trade = { other: p.id, offer: emptyOffer(), ready: 0 };
+        send(ws, { t: 'tradeOpen', id: target.id, nick: target.nick });
+        send(target.ws, { t: 'tradeOpen', id: p.id, nick: p.nick });
+        syncTrade(p, target);
+      } else if (m.t === 'tradeOffer') {
+        if (!p.trade) return;
+        const other = room.players.get(p.trade.other);
+        if (!other || !other.trade) return cancelTrade(p, '교환이 끝났어요');
+        const offer = normOffer(m.offer);
+        if (!canPayOffer(p, offer)) return toast(p, '보유량보다 많이 올릴 수 없어요', 1);
+        p.trade.offer = offer; p.trade.ready = 0; other.trade.ready = 0;
+        syncTrade(p, other);
+      } else if (m.t === 'tradeReady') {
+        if (!p.trade) return;
+        const other = room.players.get(p.trade.other);
+        if (!other || !other.trade) return cancelTrade(p, '교환이 끝났어요');
+        const offer = normOffer(p.trade.offer);
+        if (!canPayOffer(p, offer)) return toast(p, '보유량이 부족해요', 1);
+        p.trade.ready = m.on === false ? 0 : 1;
+        syncTrade(p, other);
+        if (p.trade.ready && other.trade.ready) tryCompleteTrade(p, other);
+      } else if (m.t === 'tradeCancel') {
+        cancelTrade(p, '상대가 교환을 취소했어요');
       } else if (m.t === 'equip') {
         const e = EQ_BY_ID[m.id]; if (!e || !p.eq.own.includes(e.id)) return;
         p.eq.on[e.slot] = p.eq.on[e.slot] === e.id ? null : e.id; sendMe(p); syncLook(p);
@@ -1421,11 +1893,33 @@ wss.on('connection', ws => {
           }
           if (g) { p.coins += g; toast(p, `+${g}🪙 판매 완료!`); progressMission(p, 'sell', g); }
         } else {
-          const nx = RODS[p.rod + 1];
-          if (!nx) return toast(p, '이미 최고 등급이에요 ✨');
+          // 첫 낚시대만 확정 구매, 이후는 강화(enhance)
+          if (p.rod > 0) return toast(p, '다음 단계는 강화로 도전하세요! ⚡', 1);
+          const nx = RODS[1];
+          if (!nx) return;
           if (p.coins < nx.cost) return toast(p, `돈이 부족해요 (${nx.cost}🪙 필요)`, 1);
-          p.coins -= nx.cost; p.rod++; toast(p, `${nx.n} 장착!`);
+          p.coins -= nx.cost; p.rod = 1; toast(p, `${nx.n} 구매!`);
         }
+        sendMe(p);
+      } else if (m.t === 'enhance') {
+        if (!nearShop(p)) return toast(p, '상점 앞에서 해주세요!', 1);
+        if (!p.rod) return toast(p, '먼저 낚시대를 사세요!', 1);
+        const info = rodEnhanceInfo(p.rod);
+        if (!info) return toast(p, '이미 최고 등급이에요 ✨');
+        if (p.coins < info.cost) return toast(p, `돈이 부족해요 (${info.cost}🪙 필요)`, 1);
+        p.coins -= info.cost;
+        const ok = Math.random() >= info.fail;
+        if (ok) {
+          p.rod = info.next;
+          toast(p, `⚡ 강화 성공! ${info.name} (성공률 ${Math.round(info.ok * 100)}%)`);
+          progressMission(p, 'enhance', 1, { ok: 1 });
+        } else {
+          p.rod = 0;
+          toast(p, `💥 강화 실패… 낚시대가 부서졌어요! (실패율 ${Math.round(info.fail * 100)}%)`, 1);
+          progressMission(p, 'enhance', 1, { ok: 0 });
+        }
+        p.dirty = 1;
+        send(ws, { t: 'enhance', ok: ok ? 1 : 0, rod: p.rod, fail: info.fail });
         sendMe(p);
       }
     }
@@ -1454,7 +1948,7 @@ setInterval(() => {
         const fx = bobFx(p);
         p.fs = 2; p.until = now + 2800 + (fx.window || 0);
         send(p.ws, { t: 'fish', s: 'bite', zone: zoneFor(p, f), tier: f.t, speed: 0.62 + f.t * 0.07 });
-      } else if (p.fs === 2 && now > p.until) { p.fs = 0; p.pendingFish = null; send(p.ws, { t: 'fish', s: 'miss' }); }
+      } else if (p.fs === 2 && now > p.until) { p.fs = 0; p.pendingFish = null; p.castBait = null; send(p.ws, { t: 'fish', s: 'miss' }); }
       room.items.forEach(it => {
         if (Math.hypot(it.x - p.x, it.y - p.y) < 11) {
         room.items.delete(it.id); p.coins += ITEM[it.k]; bcast(room, { t: 'it-', id: it.id });
@@ -1494,4 +1988,4 @@ if (require.main === module) {
     console.log('Pixel Village running: http://localhost:' + PORT);
     await oneTimePasswordReset();
   });
-} else module.exports = { FISH, EQUIP, MAPS, roll, migrate, normEq, SPECIAL };
+} else module.exports = { FISH, EQUIP, BAITS, MAPS, roll, migrate, normEq, SPECIAL };
