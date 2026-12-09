@@ -354,9 +354,12 @@ const SHOP = [20.5 * T, 13 * T], SEHI = [18 * T, 14.5 * T];
 const WITCH = [14.5 * T, 12.5 * T], MARKET = [25.5 * T, 14 * T];
 const FIRE = [23.5 * T, 16 * T];
 const ALLEY = [7.5 * T, 17.5 * T]; // 뒷골목 고양이
+const ROULETTE = [12.5 * T, 17.5 * T]; // 돌림판
 // 컵게임처럼 셋 다 똑같은 외형 (생김새로 추적 불가)
 const ALLEY_CAT_LOOK = { n: '갱냥', color: '#37474f' };
 const ALLEY_CATS = [0, 1, 2].map(id => ({ id, n: ALLEY_CAT_LOOK.n, color: ALLEY_CAT_LOOK.color }));
+const ROULETTE_MIN = 10;
+const ROULETTE_MAX = 50000;
 const GRILL_MS = 10000;
 const GRILL_BATCH_MAX = 5;
 const CAT_AFF_DECAY_MS = 5 * 60 * 1000; // 호감도 1 감소 / 5분 (구운 생선 판매로 유지)
@@ -844,8 +847,8 @@ function genMap(seed, mapId) {
   for (let y = 10; y < 13; y++) for (let x = 19; x < 22; x++) set(x, y, 'B');
   // campfire pad (walkable) near market
   for (let y = 14; y < 18; y++) for (let x = 22; x < 26; x++) set(x, y, '.');
-  // 뒷골목 고양이 패치
-  for (let y = 16; y < 20; y++) for (let x = 5; x < 11; x++) set(x, y, '.');
+  // 뒷골목 고양이 + 돌림판 패치
+  for (let y = 16; y < 20; y++) for (let x = 5; x < 15; x++) set(x, y, '.');
   g._grass = grass;
   return g.map(a => a.join(''));
 }
@@ -879,6 +882,7 @@ const nearWitch = p => Math.hypot(p.x - WITCH[0], p.y - WITCH[1]) < 42;
 const nearMarket = p => Math.hypot(p.x - MARKET[0], p.y - MARKET[1]) < 72;
 const nearFire = p => Math.hypot(p.x - FIRE[0], p.y - FIRE[1]) < 72;
 const nearAlley = p => Math.hypot(p.x - ALLEY[0], p.y - ALLEY[1]) < 48;
+const nearRoulette = p => Math.hypot(p.x - ROULETTE[0], p.y - ROULETTE[1]) < 48;
 function clearAlleyGame(p, refund) {
   if (!p || !p.alleyGame) return;
   if (refund && p.alleyGame.fishId) {
@@ -886,6 +890,10 @@ function clearAlleyGame(p, refund) {
     p.inv[id] = (p.inv[id] | 0) + 1;
   }
   p.alleyGame = null;
+}
+function clearRouletteSpin(p) {
+  if (!p) return;
+  p.rouletteSpin = null;
 }
 const catSay = state => {
   const pool = CAT_SAY[state] || CAT_SAY.look;
@@ -1413,7 +1421,7 @@ function join(ws, room, color) {
     coins: normCoins(d.coins), rod: normRod(d.rod), inv: { ...d.inv }, dex: { ...d.dex },
     eq: JSON.parse(JSON.stringify(d.eq)), look: JSON.parse(JSON.stringify(d.look)),
     maps: [...d.maps], mission: d.mission ? JSON.parse(JSON.stringify(d.mission)) : null,
-    shop: normShop(d.shop), fs: 0, trade: null, alleyGame: null,
+    shop: normShop(d.shop), fs: 0, trade: null, alleyGame: null, rouletteSpin: null,
   };
   if (applyCatAffDecay(p, Date.now())) p.dirty = 1;
   room.players.set(id, p); room.emptyAt = 0; ws.pid = id; ws.room = room;
@@ -1424,6 +1432,7 @@ function join(ws, room, color) {
     unlocked: p.maps, sehi: { x: SEHI[0], y: SEHI[1] },
     witch: { x: WITCH[0], y: WITCH[1] }, market: { x: MARKET[0], y: MARKET[1] },
     fire: { x: FIRE[0], y: FIRE[1] }, alley: { x: ALLEY[0], y: ALLEY[1] }, alleyCats: ALLEY_CATS,
+    roulette: { x: ROULETTE[0], y: ROULETTE[1] },
     me: {
       coins: p.coins, rod: p.rod, inv: p.inv, dex: p.dex, eq: p.eq, look: p.look, maps: p.maps, mission: p.mission, shop: p.shop,
       catAff: p.shop.catAff | 0, catFollow: !!p.shop.catFollow, catPattern: p.shop.catPattern || null,
@@ -1456,6 +1465,7 @@ function leave(ws) {
   if (p) {
     cancelTrade(p, '상대가 나갔어요');
     clearAlleyGame(p, 0);
+    clearRouletteSpin(p);
   }
   room.players.delete(ws.pid); bcast(room, { t: 'pl', id: ws.pid }); ws.room = null;
   if (p) { ws.data = packData(p); persist(ws); }
@@ -1690,6 +1700,7 @@ wss.on('connection', ws => {
         room.players.forEach(q => {
           cancelTrade(q, '맵이 바뀌어 교환이 취소됐어요');
           if (q.alleyGame) { clearAlleyGame(q, 0); sendMe(q); }
+          if (q.rouletteSpin) { clearRouletteSpin(q); sendMe(q); }
         });
         room.mapId = m.mapId; room.map = genMap(Date.now() & 0xffffff, m.mapId);
         room.items.clear(); for (let i = 0; i < 20; i++) spawnItem(room);
@@ -1927,6 +1938,61 @@ wss.on('connection', ws => {
         }
         sendMe(p);
         send(ws, { t: 'alley', phase: 'result', win: win ? 1 : 0, pick, winner, fishId, fishN, cats: ALLEY_CATS });
+      } else if (m.t === 'roulette') {
+        if (!nearRoulette(p)) return toast(p, '돌림판에 더 가까이 가 보세요!', 1);
+        if (m.act === 'cancel') {
+          // 이미 건 돈은 환불 없음 (스핀 중 나가면 몰수)
+          clearRouletteSpin(p);
+          send(ws, { t: 'roulette', phase: 'close' });
+          return;
+        }
+        send(ws, {
+          t: 'roulette', phase: 'bet',
+          text: '돌려돌려 돌림판! 빨강/파랑 고르고 돌려봐. 맞으면 2배, 틀리면 0원.',
+          min: ROULETTE_MIN, max: ROULETTE_MAX, coins: p.coins,
+        });
+      } else if (m.t === 'rouletteBet') {
+        if (!nearRoulette(p)) return toast(p, '돌림판에 더 가까이 가 보세요!', 1);
+        if (p.trade) return toast(p, '교환 중에는 안 돼요', 1);
+        if (p.alleyGame) return toast(p, '고양이와 하는 중이에요', 1);
+        if (p.rouletteSpin) return toast(p, '이미 돌리는 중이에요', 1);
+        const color = m.color === 'blue' ? 'blue' : (m.color === 'red' ? 'red' : null);
+        if (!color) return toast(p, '빨강 또는 파랑을 고르세요', 1);
+        const amount = Math.floor(Number(m.amount));
+        if (!Number.isFinite(amount) || amount < ROULETTE_MIN) return toast(p, `최소 ${ROULETTE_MIN}🪙 부터예요`, 1);
+        if (amount > ROULETTE_MAX) return toast(p, `한 번에 최대 ${ROULETTE_MAX}🪙`, 1);
+        if ((p.coins | 0) < amount) return toast(p, '코인이 부족해요', 1);
+        p.coins = normCoins(p.coins - amount);
+        // 50:50 빨강/파랑
+        const land = Math.random() < 0.5 ? 'red' : 'blue';
+        const win = land === color;
+        // 8칸 교차 룰렛: 짝수=red, 홀수=blue. 멈출 칸 인덱스
+        const candidates = [0, 1, 2, 3, 4, 5, 6, 7].filter(i => (i % 2 === 0) === (land === 'red'));
+        const wedge = candidates[Math.floor(Math.random() * candidates.length)];
+        p.rouletteSpin = { amount, color, land, win, wedge, at: Date.now() };
+        sendMe(p);
+        send(ws, {
+          t: 'roulette', phase: 'spin',
+          amount, color, land, win: win ? 1 : 0, wedge, wedges: 8,
+        });
+      } else if (m.t === 'rouletteDone') {
+        // 애니메이션 끝난 뒤 정산 확정
+        if (!p.rouletteSpin) return;
+        const g = p.rouletteSpin;
+        p.rouletteSpin = null;
+        if (g.win) {
+          const payout = (g.amount | 0) * 2;
+          p.coins = normCoins(p.coins + payout);
+          toast(p, `🎉 돌림판 적중! +${payout}🪙`);
+        } else {
+          toast(p, `💔 꽝… ${g.amount}🪙 날아감`, 1);
+        }
+        sendMe(p);
+        send(ws, {
+          t: 'roulette', phase: 'result',
+          win: g.win ? 1 : 0, land: g.land, color: g.color, amount: g.amount,
+          payout: g.win ? (g.amount | 0) * 2 : 0, coins: p.coins,
+        });
       } else if (m.t === 'witch') {
         if (!nearWitch(p)) return toast(p, 'K-마녀에게 더 가까이 가 보세요!', 1);
         send(ws, { t: 'witch', shop: p.shop });
