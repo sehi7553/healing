@@ -3,7 +3,7 @@ const DV=[[0,1],[0,-1],[-1,0],[1,0]],TC=['','#9e9e9e','#43a047','#1e88e5','#8e24
 const HAIR_C=['#5d4037','#3e2723','#6d4c41','#8d6e63','#4e342e','#212121','#5d4037','#ffcc80','#90caf9','#ef9a9a','#795548','#4e342e','#6d4c41','#ec407a','#6d4c41','#212121','#cfd8dc','#8d6e63'];
 const OUT_C=[null,'#fff59d','#81d4fa','#a5d6a7','#7e57c2','#ef9a9a','#e3f2fd','#8d6e63','#e53935','#eceff1','#ffcc80','#ffab91','#f8bbd0','#90caf9','#fff59d','#546e7a','#ce93d8','#7e57c2','#fafafa','#a1887f','#43a047','#f48fb1','#26c6da','#1565c0','#90a4ae','#ffe0b2','#ffcc80','#37474f','#7e57c2','#66bb6a','#b3e5fc'];
 let ws,me,map,mapId='field',MAPS=[],pl={},sel=0,mode='lobby',keys={},cam={x:0,y:0},FISH=[],RODS=[],EQ=[],BAITS=[],CAT_PATTERNS=[],TG=[],LOOK={},items={},st={coins:0,rod:0,inv:{},dex:{},eq:{own:[],on:[null,null,null]},look:{hair:0,outfit:0,hat:0,own:[]},maps:['field'],mission:null,shop:{pot:[],stall:[],reviews:[],regulars:[],nid:1,baitInv:{},baitId:null}};
-let panel=0,near=false,nearNpc=false,nearWitch=false,nearMarket=false,nearFire=false,nearAlley=false,fx=null,icons={},sehi={x:18*T,y:14.5*T},witch={x:14.5*T,y:12.5*T},market={x:25.5*T,y:14*T},fire={x:23.5*T,y:16*T},alley={x:7.5*T,y:17.5*T},ALLEY_CATS=[{id:0,n:'깜냥',color:'#455a64'},{id:1,n:'치즈',color:'#ffb74d'},{id:2,n:'점박이',color:'#8d6e63'}],unlocked=['field'],selMap='field',roomName='',roomMax=10,roomOwner='',roomTheme='default',THEMES=[],BAIT_BOX={price:180,n:6},APPRAISE_COST=25;
+let panel=0,near=false,nearNpc=false,nearWitch=false,nearMarket=false,nearFire=false,nearAlley=false,fx=null,icons={},sehi={x:18*T,y:14.5*T},witch={x:14.5*T,y:12.5*T},market={x:25.5*T,y:14*T},fire={x:23.5*T,y:16*T},alley={x:7.5*T,y:17.5*T},ALLEY_CAT_LOOK={n:'갱냥',color:'#37474f'},ALLEY_CATS=[{id:0,n:'갱냥',color:'#37474f'},{id:1,n:'갱냥',color:'#37474f'},{id:2,n:'갱냥',color:'#37474f'}],unlocked=['field'],selMap='field',roomName='',roomMax=10,roomOwner='',roomTheme='default',THEMES=[],BAIT_BOX={price:180,n:6},APPRAISE_COST=25;
 let alleyOpen=0,alleyPhase='pick',alleyFishId=null,alleyFishN='',alleyOrder=[0,1,2],alleyShuffleTimer=null,alleyResult=null,alleyEater=1,alleyRAF=null,alleyScene=null;
 let mini=null,dexOpen=0,dexTab='p',bagTab=0,eqSubTab=0,panelScrollKeep={tab:-1,y:0},shopScrollKeep={key:'',y:0},witchOpen=0,witchTab=0,shopMode='witch',lookHover=null,lookThumbs={},chatLog=[],chatHideTimer=null,marketTimer=null,dancing=0,brewPick=[],grillPick=[],fireTimer=null,grillAnimTimer=null,grillTossUntil=0,brewAnimTimer=null,brewTossUntil=0,brewTossId=null,brewStirUntil=0;
 let tradeOpen=0,tradeMe=null,tradeYou=null,tradeNick='',tradeOtherId=0,tradeOffer={coins:0,fish:{},bait:{}},profOpen=0;
@@ -463,7 +463,7 @@ function closeAlleyUi(cancelServer){
 }
 function setAlleyStatus(t){const el=$('alleyStatus');if(el)el.textContent=t||'';const box=$('alleyTalk');if(box)box.textContent=t||box.dataset.base||''}
 function handleAlleyMsg(m){
-  if(m.cats)ALLEY_CATS=m.cats;
+  if(m.cats){ALLEY_CATS=m.cats;if(m.cats[0])ALLEY_CAT_LOOK={n:m.cats[0].n||'갱냥',color:m.cats[0].color||'#37474f'}}
   if(m.phase==='close'){closeAlleyUi(0);return}
   alleyOpen=1;alleyPhase=m.phase||'pick';alleyFishId=m.fishId||alleyFishId;alleyFishN=m.fishN||alleyFishN;
   if(m.phase==='result'){
@@ -654,14 +654,13 @@ function paintAlleyFrame(now){
   ctx.clearRect(0,0,W,H);
   // floor
   ctx.fillStyle='#00000044';ctx.fillRect(20,H-28,W-40,8);
-  const cats=ALLEY_CATS||[];
+  // 컵게임: 생김새·이름 전부 동일 → 움직임만으로 추적
+  const look=ALLEY_CAT_LOOK||{n:'갱냥',color:'#37474f'};
   const drawOne=p=>{
-    const cat=cats[p.id]||{color:'#888',n:'?'};
     const y=H-42+(p.hop||0);
     const scy=p.squish||1;
     const ring=alleyRingStyle(p);
     if(ring){
-      // 고양이 몸통에 딱 맞는 선택 테두리
       const bx=p.x-30, by=y-46, bw=60, bh=58;
       ctx.fillStyle=ring+'22';
       ctx.strokeStyle=ring;ctx.lineWidth=2.5;
@@ -673,13 +672,13 @@ function paintAlleyFrame(now){
     ctx.translate(p.x,y);
     ctx.scale(1.55,1.55*scy);
     if(p.mouth){ctx.translate(0,-p.mouth*2)}
-    drawCat(ctx,0,0,{color:cat.color,dir:0,walk:0,scale:1});
+    drawCat(ctx,0,0,{color:look.color,dir:0,walk:0,scale:1});
     ctx.restore();
-    // name plate
     ctx.fillStyle='#0008';ctx.fillRect(p.x-26,H-18,52,13);
     ctx.fillStyle='#ffe0b2';ctx.font='bold 11px Pretendard,sans-serif';ctx.textAlign='center';
     const mark=(alleyResult&&(p.id===(alleyResult.winner|0)))?'🐟 ':'';
-    ctx.fillText(mark+(cat.n||'?'),p.x,H-9);
+    // 이름도 동일 — 결과일 때만 승자에 🐟 표시
+    ctx.fillText(mark+(look.n||'갱냥'),p.x,H-9);
   };
   if(sc&&sc.pos){
     // draw back-to-front by hop (higher hop first? lower y first)
@@ -1500,13 +1499,14 @@ function drawFire(t){
 }
 function drawAlley(t){
   const x=alley.x,y=alley.y,walk=Math.floor(t/280)%2;
-  // 뒷골목 분위기: 울타리 + 그림자
+  const col=(ALLEY_CAT_LOOK&&ALLEY_CAT_LOOK.color)||'#37474f';
+  // 뒷골목 분위기: 울타리 + 똑같은 갱냥 3마리
   rect(x-18,y-2,8,12,'#4e342e');rect(x+10,y-2,8,12,'#4e342e');
   rect(x-16,y-8,6,6,'#3e2723');rect(x+12,y-8,6,6,'#3e2723');
   rect(x-14,y+6,28,3,'#0004');
-  drawCat(g,x-10,y,{color:'#455a64',dir:3,walk,scale:1});
-  drawCat(g,x,y+1,{color:'#ffb74d',dir:0,walk:1-walk,scale:1.05});
-  drawCat(g,x+11,y,{color:'#8d6e63',dir:2,walk,scale:1});
+  drawCat(g,x-10,y,{color:col,dir:3,walk,scale:1});
+  drawCat(g,x,y+1,{color:col,dir:0,walk:1-walk,scale:1});
+  drawCat(g,x+11,y,{color:col,dir:2,walk,scale:1});
 }
 function item(it,t){const x=it.x,y=it.y;if(it.k=='stick'){rect(x-4,y+2,2,1,'#8d6e47');rect(x-2,y+1,2,1,'#a1805a');rect(x,y,2,1,'#8d6e47')}
  else{rect(x-2,y,4,3,'#c68642');rect(x-2,y-1,4,2,'#6d4c2a')}if((t/300+it.id)%4<1){rect(x+3,y-4,1,3,'#fff59d')}}

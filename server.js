@@ -354,11 +354,9 @@ const SHOP = [20.5 * T, 13 * T], SEHI = [18 * T, 14.5 * T];
 const WITCH = [14.5 * T, 12.5 * T], MARKET = [25.5 * T, 14 * T];
 const FIRE = [23.5 * T, 16 * T];
 const ALLEY = [7.5 * T, 17.5 * T]; // 뒷골목 고양이
-const ALLEY_CATS = [
-  { id: 0, n: '깜냥', color: '#455a64' },
-  { id: 1, n: '치즈', color: '#ffb74d' },
-  { id: 2, n: '점박이', color: '#8d6e63' },
-];
+// 컵게임처럼 셋 다 똑같은 외형 (생김새로 추적 불가)
+const ALLEY_CAT_LOOK = { n: '갱냥', color: '#37474f' };
+const ALLEY_CATS = [0, 1, 2].map(id => ({ id, n: ALLEY_CAT_LOOK.n, color: ALLEY_CAT_LOOK.color }));
 const GRILL_MS = 10000;
 const GRILL_BATCH_MAX = 5;
 const CAT_AFF_DECAY_MS = 5 * 60 * 1000; // 호감도 1 감소 / 5분 (구운 생선 판매로 유지)
@@ -1925,7 +1923,7 @@ wss.on('connection', ws => {
           p.inv[fishId] = (p.inv[fishId] | 0) + 3;
           toast(p, `🎉 맞춤! ${fishN} ×3 획득!`);
         } else {
-          toast(p, `😿 ${ALLEY_CATS[winner].n}이(가) 먹어버림… ${fishN} 뺏김`, 1);
+          toast(p, `😿 그 갱냥이 먹어버림… ${fishN} 뺏김`, 1);
         }
         sendMe(p);
         send(ws, { t: 'alley', phase: 'result', win: win ? 1 : 0, pick, winner, fishId, fishN, cats: ALLEY_CATS });
