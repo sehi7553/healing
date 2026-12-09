@@ -353,6 +353,12 @@ const DV = [[0, 1], [0, -1], [-1, 0], [1, 0]];
 const SHOP = [20.5 * T, 13 * T], SEHI = [18 * T, 14.5 * T];
 const WITCH = [14.5 * T, 12.5 * T], MARKET = [25.5 * T, 14 * T];
 const FIRE = [23.5 * T, 16 * T];
+const ALLEY = [7.5 * T, 17.5 * T]; // 뒷골목 고양이
+const ALLEY_CATS = [
+  { id: 0, n: '깜냥', color: '#455a64' },
+  { id: 1, n: '치즈', color: '#ffb74d' },
+  { id: 2, n: '점박이', color: '#8d6e63' },
+];
 const GRILL_MS = 10000;
 const GRILL_BATCH_MAX = 5;
 const CAT_AFF_DECAY_MS = 5 * 60 * 1000; // 호감도 1 감소 / 5분 (구운 생선 판매로 유지)
@@ -818,6 +824,8 @@ function genMap(seed, mapId) {
   for (let y = 10; y < 13; y++) for (let x = 19; x < 22; x++) set(x, y, 'B');
   // campfire pad (walkable) near market
   for (let y = 14; y < 18; y++) for (let x = 22; x < 26; x++) set(x, y, '.');
+  // 뒷골목 고양이 패치
+  for (let y = 16; y < 20; y++) for (let x = 5; x < 11; x++) set(x, y, '.');
   g._grass = grass;
   return g.map(a => a.join(''));
 }
@@ -850,6 +858,15 @@ const nearSehi = p => Math.hypot(p.x - SEHI[0], p.y - SEHI[1]) < 40;
 const nearWitch = p => Math.hypot(p.x - WITCH[0], p.y - WITCH[1]) < 42;
 const nearMarket = p => Math.hypot(p.x - MARKET[0], p.y - MARKET[1]) < 72;
 const nearFire = p => Math.hypot(p.x - FIRE[0], p.y - FIRE[1]) < 72;
+const nearAlley = p => Math.hypot(p.x - ALLEY[0], p.y - ALLEY[1]) < 48;
+function clearAlleyGame(p, refund) {
+  if (!p || !p.alleyGame) return;
+  if (refund && p.alleyGame.fishId) {
+    const id = p.alleyGame.fishId;
+    p.inv[id] = (p.inv[id] | 0) + 1;
+  }
+  p.alleyGame = null;
+}
 const catSay = state => {
   const pool = CAT_SAY[state] || CAT_SAY.look;
   return pool[Math.random() * pool.length | 0];
@@ -1376,7 +1393,7 @@ function join(ws, room, color) {
     coins: normCoins(d.coins), rod: normRod(d.rod), inv: { ...d.inv }, dex: { ...d.dex },
     eq: JSON.parse(JSON.stringify(d.eq)), look: JSON.parse(JSON.stringify(d.look)),
     maps: [...d.maps], mission: d.mission ? JSON.parse(JSON.stringify(d.mission)) : null,
-    shop: normShop(d.shop), fs: 0, trade: null,
+    shop: normShop(d.shop), fs: 0, trade: null, alleyGame: null,
   };
   if (applyCatAffDecay(p, Date.now())) p.dirty = 1;
   room.players.set(id, p); room.emptyAt = 0; ws.pid = id; ws.room = room;
@@ -1386,7 +1403,7 @@ function join(ws, room, color) {
     fish: FISH, rods: RODS, equip: EQUIP, baits: BAITS, catPatterns: CAT_PATTERNS, tags: TAGS, look: LOOK, items: [...room.items.values()],
     unlocked: p.maps, sehi: { x: SEHI[0], y: SEHI[1] },
     witch: { x: WITCH[0], y: WITCH[1] }, market: { x: MARKET[0], y: MARKET[1] },
-    fire: { x: FIRE[0], y: FIRE[1] },
+    fire: { x: FIRE[0], y: FIRE[1] }, alley: { x: ALLEY[0], y: ALLEY[1] }, alleyCats: ALLEY_CATS,
     me: {
       coins: p.coins, rod: p.rod, inv: p.inv, dex: p.dex, eq: p.eq, look: p.look, maps: p.maps, mission: p.mission, shop: p.shop,
       catAff: p.shop.catAff | 0, catFollow: !!p.shop.catFollow, catPattern: p.shop.catPattern || null,
@@ -1416,7 +1433,10 @@ function cancelTrade(p, reason) {
 function leave(ws) {
   const room = ws.room; if (!room) return;
   const p = room.players.get(ws.pid);
-  if (p) cancelTrade(p, '상대가 나갔어요');
+  if (p) {
+    cancelTrade(p, '상대가 나갔어요');
+    clearAlleyGame(p, 0);
+  }
   room.players.delete(ws.pid); bcast(room, { t: 'pl', id: ws.pid }); ws.room = null;
   if (p) { ws.data = packData(p); persist(ws); }
   if (!room.players.size) room.emptyAt = Date.now();
@@ -1647,7 +1667,10 @@ wss.on('connection', ws => {
       } else if (m.t === 'leave') leave(ws);
       else if (m.t === 'warp') {
         if (!p.maps.includes(m.mapId) || !MAP_BY[m.mapId]) return toast(p, '아직 잠긴 맵이에요', 1);
-        room.players.forEach(q => cancelTrade(q, '맵이 바뀌어 교환이 취소됐어요'));
+        room.players.forEach(q => {
+          cancelTrade(q, '맵이 바뀌어 교환이 취소됐어요');
+          if (q.alleyGame) { clearAlleyGame(q, 0); sendMe(q); }
+        });
         room.mapId = m.mapId; room.map = genMap(Date.now() & 0xffffff, m.mapId);
         room.items.clear(); for (let i = 0; i < 20; i++) spawnItem(room);
         room.players.forEach(q => { q.x = 20 * T; q.y = 15 * T; q.fs = 0; q.castBait = null; });
@@ -1839,6 +1862,51 @@ wss.on('connection', ws => {
         } else if (m.act === 'skip' && p.mission && !p.mission.done) {
           p.mission = null; toast(p, '세히: 알겠어, 다음에 하자!'); sendMe(p);
         }
+      } else if (m.t === 'alley') {
+        if (!nearAlley(p)) return toast(p, '갱스터 냥에게 더 가까이 가 보세요!', 1);
+        if (m.act === 'cancel') {
+          const had = !!p.alleyGame;
+          clearAlleyGame(p, 0);
+          if (had) { sendMe(p); toast(p, '갱스터 냥: 냐하하! 물고기는 우리 거다냥', 1); }
+          send(ws, { t: 'alley', phase: 'close' });
+          return;
+        }
+        if (p.alleyGame) {
+          send(ws, { t: 'alley', phase: 'choose', fishId: p.alleyGame.fishId, fishN: p.alleyGame.fishN, cats: ALLEY_CATS });
+          return;
+        }
+        send(ws, { t: 'alley', phase: 'pick', text: '갱스터 냥: 물고기 한 마리 걸어봐. 우리 셋 중 누가 먹었는지 맞추면 3배다냥.', cats: ALLEY_CATS });
+      } else if (m.t === 'alleyBet') {
+        if (!nearAlley(p)) return toast(p, '갱스터 냥에게 더 가까이 가 보세요!', 1);
+        if (p.alleyGame) return toast(p, '이미 게임이 진행 중이에요', 1);
+        if (p.trade) return toast(p, '교환 중에는 안 돼요', 1);
+        const fish = resolveFish(m.fishId);
+        if (!fish) return toast(p, '물고기를 고르세요', 1);
+        if ((p.inv[fish.id] | 0) < 1) return toast(p, '그 물고기가 없어요', 1);
+        p.inv[fish.id] -= 1;
+        if (p.inv[fish.id] <= 0) delete p.inv[fish.id];
+        const winner = Math.floor(Math.random() * 3);
+        p.alleyGame = { fishId: fish.id, fishN: fish.n, winner, at: Date.now() };
+        sendMe(p);
+        // eater=winner: 클라이언트가 가운데에서 먹고 셔플(컵게임). 고르기 전엔 결과 문구만 숨김.
+        send(ws, { t: 'alley', phase: 'shuffle', fishId: fish.id, fishN: fish.n, cats: ALLEY_CATS, eater: winner });
+        toast(p, `🐱 ${fish.n}을(를) 걸었어요… 누가 먹었을까?`);
+      } else if (m.t === 'alleyPick') {
+        if (!nearAlley(p)) return toast(p, '갱스터 냥 앞에서 골라야 해요!', 1);
+        if (!p.alleyGame) return toast(p, '먼저 물고기를 거세요', 1);
+        const pick = Math.max(0, Math.min(2, m.i | 0));
+        const g = p.alleyGame;
+        const win = pick === g.winner;
+        const fishId = g.fishId, fishN = g.fishN, winner = g.winner;
+        p.alleyGame = null;
+        if (win) {
+          p.inv[fishId] = (p.inv[fishId] | 0) + 3;
+          toast(p, `🎉 맞춤! ${fishN} ×3 획득!`);
+        } else {
+          toast(p, `😿 ${ALLEY_CATS[winner].n}이(가) 먹어버림… ${fishN} 뺏김`, 1);
+        }
+        sendMe(p);
+        send(ws, { t: 'alley', phase: 'result', win: win ? 1 : 0, pick, winner, fishId, fishN, cats: ALLEY_CATS });
       } else if (m.t === 'witch') {
         if (!nearWitch(p)) return toast(p, 'K-마녀에게 더 가까이 가 보세요!', 1);
         send(ws, { t: 'witch', shop: p.shop });
