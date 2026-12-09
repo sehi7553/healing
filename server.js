@@ -777,10 +777,32 @@ const normCoins = v => { const n = Number(v); return Number.isFinite(n) ? Math.m
 const normRod = v => { const n = Number(v); return Number.isFinite(n) ? Math.max(0, Math.min(RODS.length - 1, Math.floor(n))) : 0; };
 const packData = p => ({ coins: normCoins(p.coins), rod: normRod(p.rod), inv: p.inv, dex: p.dex, eq: p.eq, look: p.look, maps: p.maps, mission: p.mission, shop: normShop(p.shop) });
 
+const STATIC_MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+  '.webp': 'image/webp',
+  '.map': 'application/json',
+};
 const server = http.createServer((req, res) => {
-  fs.readFile(path.join(__dirname, 'index.html'), (e, d) => {
+  let urlPath = decodeURIComponent((req.url || '/').split('?')[0] || '/');
+  if (urlPath === '/') urlPath = '/index.html';
+  // path traversal 방지
+  const file = path.normalize(path.join(__dirname, urlPath));
+  if (!file.startsWith(__dirname + path.sep) && file !== __dirname) {
+    res.writeHead(403); return res.end('forbidden');
+  }
+  fs.readFile(file, (e, d) => {
     if (e) { res.writeHead(404); return res.end('not found'); }
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(d);
+    const ext = path.extname(file).toLowerCase();
+    res.writeHead(200, { 'Content-Type': STATIC_MIME[ext] || 'application/octet-stream' });
+    res.end(d);
   });
 });
 const wss = new WebSocketServer({ server });
