@@ -61,8 +61,46 @@ input{width:100%;background:#fff;box-shadow:inset 0 2px 0 #0001}button{backgroun
 #menu button{margin:0;padding:10px 12px;text-align:left;font-size:14px;border-radius:10px}
 #panel,#dex,#discover,#npcbox,#witchbox,#profbox,#tradebox,#minigame{display:none;position:fixed}
 #panel,#dex,#discover,#npcbox,#witchbox,#profbox,#tradebox{top:50%;left:50%;transform:translate(-50%,-50%);width:min(380px,92vw);max-height:84vh;overflow:hidden;display:none;flex-direction:column;min-height:0;background:linear-gradient(#fffaf0,var(--cream));border:4px solid var(--wood);border-radius:14px;padding:0;box-shadow:inset 0 3px 0 #fff,0 8px 0 #0005;z-index:40}
-#witchbox,#tradebox{width:min(420px,94vw)}
-#tradebox .modal-body{overflow:auto;padding:10px 12px 14px}
+#witchbox{width:min(420px,94vw)}
+#tradebox{width:min(460px,96vw);background:linear-gradient(180deg,#eef2f7,#d8e0ea);border:3px solid #4a5568;border-radius:10px;box-shadow:inset 0 2px 0 #fff9,0 8px 0 #0005}
+#tradebox .modal-head{background:linear-gradient(180deg,#f4f7fb,#dce4ef);border-bottom:2px solid #8a97a8}
+#tradebox .modal-head h2{font-size:16px;color:#2d3748;text-shadow:0 1px 0 #fff}
+.tr-pin{flex:0 0 auto;padding:8px 10px 10px;border-bottom:2px solid #8a97a8;background:linear-gradient(180deg,#e8eef6,#d4dde8)}
+.tr-heroes{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.tr-hero{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+.tr-hero img{width:56px;height:64px;image-rendering:pixelated;image-rendering:crisp-edges;background:linear-gradient(#c5d5e8,#9eb6d0);border:2px solid #5a677a;border-radius:4px;box-shadow:inset 0 1px 0 #fff6,inset 0 -2px 0 #0002}
+.tr-hero .nm{width:100%;text-align:center;font-size:11px;font-weight:800;padding:3px 4px;background:#cfd8e3;border:1px solid #7a8699;border-radius:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tr-acts{flex:0 0 auto;display:flex;flex-direction:column;gap:6px;width:88px}
+.tr-acts button{margin:0;padding:8px 6px;font-size:12px;border-radius:6px;border:2px solid #4a5568;box-shadow:inset 0 1px 0 #fff8,0 2px 0 #0003}
+.tr-btn-go{background:linear-gradient(#ffe082,#ffb300)!important;color:#5d4037}
+.tr-btn-ok{background:linear-gradient(#a5d6a7,#43a047)!important;color:#fff;text-shadow:0 1px 0 #0004}
+.tr-btn-ok.on{background:linear-gradient(#90caf9,#42a5f5)!important}
+.tr-btn-x{background:linear-gradient(#ef9a9a,#e57373)!important;color:#fff}
+.tr-boards{display:flex;gap:8px;align-items:stretch}
+.tr-board{flex:1;min-width:0;background:#e4ebf3;border:2px solid #6b778a;border-radius:6px;padding:6px;box-shadow:inset 0 1px 0 #fff8}
+.tr-board .ttl{font-size:11px;font-weight:800;color:#37474f;margin:0 0 4px;display:flex;justify-content:space-between;align-items:center}
+.tr-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.tr-slot{aspect-ratio:1;max-height:72px;background:#fff;border:2px solid #7a8699;border-radius:3px;position:relative;display:flex;align-items:center;justify-content:center;box-shadow:inset 1px 1px 0 #0001,inset -1px -1px 0 #fff8;padding:2px;min-height:0;overflow:hidden}
+.tr-slot img{width:90%;height:70%;object-fit:contain;image-rendering:pixelated;image-rendering:crisp-edges}
+.tr-slot .em{font-size:18px;line-height:1}
+.tr-slot .qty{position:absolute;right:2px;bottom:1px;font-size:10px;font-weight:800;color:#1a237e;text-shadow:0 0 2px #fff,1px 0 0 #fff,-1px 0 0 #fff,0 1px 0 #fff}
+.tr-slot.mine{cursor:pointer}.tr-slot.mine:hover{border-color:#ffb300;background:#fffde7}
+.tr-slot.empty{background:#f7f9fc}
+.tr-coin{display:flex;align-items:center;gap:4px;margin-top:6px;background:#fff;border:2px solid #7a8699;border-radius:4px;padding:3px 6px;box-shadow:inset 1px 1px 0 #0001}
+.tr-coin input{margin:0;padding:4px 6px;border:0;box-shadow:none;border-radius:0;font-size:13px;font-weight:800;text-align:right;flex:1;min-width:0;background:transparent}
+.tr-coin .val{flex:1;text-align:right;font-size:13px;font-weight:800;padding:4px 2px}
+.tr-coin button{margin:0;padding:4px 8px;font-size:11px;min-height:0;border-radius:4px}
+.tr-scroll{flex:1 1 auto;overflow:auto;padding:8px 10px 12px;min-height:0;-webkit-overflow-scrolling:touch;background:#edf1f6}
+.tr-inv-h{font-size:12px;font-weight:800;color:#455a64;margin:6px 0 4px}
+.tr-inv{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:5px}
+.tr-inv-item{background:#fff;border:2px solid #8a97a8;border-radius:5px;padding:4px 2px 3px;text-align:center;cursor:pointer;box-shadow:inset 0 1px 0 #fff,0 1px 0 #0002;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.tr-inv-item:hover{border-color:#ffb300;background:#fffde7}
+.tr-inv-item.on{border-color:#43a047;background:#e8f5e9;box-shadow:0 0 0 1px #43a047}
+.tr-inv-item img{width:48px;height:28px;object-fit:contain;image-rendering:pixelated}
+.tr-inv-item .em{font-size:20px;line-height:1.1}
+.tr-inv-item small{font-size:9px;line-height:1.15;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#546e7a}
+.tr-inv-item .have{font-size:10px;font-weight:800;color:#1b5e20}
+.tr-inv-item .off{font-size:10px;font-weight:800;color:#e65100}
 #profbox{padding:0}
 .q0{color:#8d6e63}.q1{color:#546e7a}.q2{color:#2e7d32}.q3{color:#c62828;font-weight:800}
 .stars{letter-spacing:1px;color:#f9a825}
@@ -219,7 +257,7 @@ const OUT_C=[null,'#fff59d','#81d4fa','#a5d6a7','#7e57c2','#ef9a9a','#e3f2fd','#
 let ws,me,map,mapId='field',MAPS=[],pl={},sel=0,mode='lobby',keys={},cam={x:0,y:0},FISH=[],RODS=[],EQ=[],BAITS=[],CAT_PATTERNS=[],TG=[],LOOK={},items={},st={coins:0,rod:0,inv:{},dex:{},eq:{own:[],on:[null,null,null]},look:{hair:0,outfit:0,hat:0,own:[]},maps:['field'],mission:null,shop:{pot:[],stall:[],reviews:[],regulars:[],nid:1,baitInv:{},baitId:null}};
 let panel=0,near=false,nearNpc=false,nearWitch=false,nearMarket=false,nearFire=false,fx=null,icons={},sehi={x:18*T,y:14.5*T},witch={x:14.5*T,y:12.5*T},market={x:25.5*T,y:14*T},fire={x:23.5*T,y:16*T},unlocked=['field'],selMap='field',roomName='',roomMax=10,roomOwner='',roomTheme='default',THEMES=[],BAIT_BOX={price:180,n:6},APPRAISE_COST=25;
 let mini=null,dexOpen=0,dexTab='p',bagTab=0,eqSubTab=0,panelScrollKeep={tab:-1,y:0},shopScrollKeep={key:'',y:0},witchOpen=0,witchTab=0,shopMode='witch',lookHover=null,lookThumbs={},chatLog=[],chatHideTimer=null,marketTimer=null,dancing=0,brewPick=[],grillPick=[],fireTimer=null,grillAnimTimer=null,grillTossUntil=0,brewAnimTimer=null,brewTossUntil=0,brewTossId=null,brewStirUntil=0;
-let tradeOpen=0,tradeMe=null,tradeYou=null,tradeNick='',tradeOffer={coins:0,fish:{},bait:{}},profOpen=0;
+let tradeOpen=0,tradeMe=null,tradeYou=null,tradeNick='',tradeOtherId=0,tradeOffer={coins:0,fish:{},bait:{}},profOpen=0;
 const GRILL_BATCH_MAX=5;
 const BREW_MAX=3;
 const $=id=>document.getElementById(id),fById=id=>FISH.find(f=>f.id==id);
@@ -540,39 +578,115 @@ function showProfile(m){
  syncModalShade();
 }
 function openTradeUi(m){
- tradeOpen=1;tradeNick=m.nick||'';tradeOffer={coins:0,fish:{},bait:{}};tradeMe=null;tradeYou=null;
+ tradeOpen=1;tradeNick=m.nick||'';tradeOtherId=m.id|0;tradeOffer={coins:0,fish:{},bait:{}};tradeMe=null;tradeYou=null;
  renderTrade();
 }
-function closeTradeUi(){tradeOpen=0;tradeMe=null;tradeYou=null;const b=$('tradebox');if(b)b.style.display='none';syncModalShade()}
+function closeTradeUi(){tradeOpen=0;tradeMe=null;tradeYou=null;tradeOtherId=0;const b=$('tradebox');if(b)b.style.display='none';syncModalShade()}
 function applyTradeState(m){
  tradeMe=m.me;tradeYou=m.you;if(m.otherNick)tradeNick=m.otherNick;
+ if(tradeYou&&tradeYou.other)tradeOtherId=tradeYou.other|0;
  if(tradeMe&&tradeMe.offer)tradeOffer={coins:tradeMe.offer.coins|0,fish:{...(tradeMe.offer.fish||{})},bait:{...(tradeMe.offer.bait||{})}};
  if(tradeOpen)renderTrade();
 }
 function pushTrade(){tx({t:'tradeOffer',offer:tradeOffer})}
 function setTradeCoin(v){tradeOffer.coins=Math.max(0,Math.min(coinsOf(),Math.floor(Number(v))||0));pushTrade();renderTrade()}
-function bumpTradeFish(id,d){const have=st.inv[id]|0;const cur=tradeOffer.fish[id]|0;const n=Math.max(0,Math.min(have,cur+d));if(n)tradeOffer.fish[id]=n;else delete tradeOffer.fish[id];pushTrade();renderTrade()}
-function bumpTradeBait(id,d){const have=baitInv()[id]|0;const cur=tradeOffer.bait[id]|0;const n=Math.max(0,Math.min(have,cur+d));if(n)tradeOffer.bait[id]=n;else delete tradeOffer.bait[id];pushTrade();renderTrade()}
-function offerHtml(offer,mine){
- if(!offer)return'<i>비어 있음</i>';
- let h=`<div>🪙 ${offer.coins|0}</div>`;
- Object.entries(offer.fish||{}).forEach(([id,n])=>{const f=fById(id);h+=`<div>🐟 ${esc(f?f.n:id)} ×${n}</div>`});
- Object.entries(offer.bait||{}).forEach(([id,n])=>{const b=BAITS.find(x=>x.id===id);h+=`<div>🪱 ${esc(b?b.n:id)} ×${n}</div>`});
- if(h===`<div>🪙 ${offer.coins|0}</div>`&&!(offer.coins|0))h='<i>비어 있음 (선물 가능)</i>';
- return h;
+function bumpTradeFish(id,d){
+ const have=st.inv[id]|0,cur=tradeOffer.fish[id]|0;
+ if(d>0&&!cur&&tradeSlotCount(tradeOffer)>=3){toast('교환 칸은 3칸까지예요',1);return}
+ const n=Math.max(0,Math.min(have,cur+d));
+ if(n)tradeOffer.fish[id]=n;else delete tradeOffer.fish[id];
+ pushTrade();renderTrade();
+}
+function bumpTradeBait(id,d){
+ const have=baitInv()[id]|0,cur=tradeOffer.bait[id]|0;
+ if(d>0&&!cur&&tradeSlotCount(tradeOffer)>=3){toast('교환 칸은 3칸까지예요',1);return}
+ const n=Math.max(0,Math.min(have,cur+d));
+ if(n)tradeOffer.bait[id]=n;else delete tradeOffer.bait[id];
+ pushTrade();renderTrade();
+}
+function playerPortrait(p){
+ if(!p)return buyerAvatar('guest');
+ const lk=p.look||{hair:0,outfit:0,hat:0};
+ const key='tr:'+p.id+':'+(lk.hair|0)+':'+(lk.outfit|0)+':'+(lk.hat|0)+':'+(p.color|0);
+ if(lookThumbs[key])return lookThumbs[key];
+ const c=document.createElement('canvas');c.width=56;c.height=64;const ctx=c.getContext('2d');
+ ctx.imageSmoothingEnabled=false;
+ const g=ctx.createLinearGradient(0,0,0,64);g.addColorStop(0,'#c5d5e8');g.addColorStop(1,'#9eb6d0');
+ ctx.fillStyle=g;ctx.fillRect(0,0,56,64);
+ drawAvatar(ctx,28,44,{look:lk,color:p.color|0,dir:0,bounce:0,scale:1.55,eq:[],walk:0});
+ return lookThumbs[key]=c.toDataURL();
+}
+function tradeOfferSlots(offer){
+ const slots=[];
+ Object.entries((offer&&offer.fish)||{}).forEach(([id,n])=>{
+  const f=fById(id);if((n|0)>0)slots.push({kind:'fish',id,n:n|0,src:f?icon(f):'',label:f?f.n:id});
+ });
+ Object.entries((offer&&offer.bait)||{}).forEach(([id,n])=>{
+  const b=(BAITS||[]).find(x=>x.id===id);if((n|0)>0)slots.push({kind:'bait',id,n:n|0,src:'',label:b?b.n:id,em:'🪱'});
+ });
+ while(slots.length<3)slots.push(null);
+ return slots.slice(0,3);
+}
+function tradeSlotCount(offer){
+ let n=0;
+ Object.values((offer&&offer.fish)||{}).forEach(v=>{if((v|0)>0)n++});
+ Object.values((offer&&offer.bait)||{}).forEach(v=>{if((v|0)>0)n++});
+ return n;
+}
+function tradeSlotsHtml(offer,mine){
+ return tradeOfferSlots(offer).map(s=>{
+  if(!s)return`<div class="tr-slot empty"></div>`;
+  const click=mine?` onclick="bumpTrade${s.kind==='fish'?'Fish':'Bait'}('${s.id}',-1)" title="클릭하면 1개 회수"`:'';
+  const inner=s.src?`<img src="${s.src}" alt="">`:`<span class="em">${s.em||'📦'}</span>`;
+  return`<div class="tr-slot${mine?' mine':''}"${click}>${inner}<span class="qty">${s.n}</span></div>`;
+ }).join('');
 }
 function renderTrade(){
- const box=$('tradebox');if(!box)return;box.style.display='flex';
+ const box=$('tradebox');if(!box)return;
+ const keepY=($('tradeInvScroll')&&$('tradeInvScroll').scrollTop)|0;
+ box.style.display='flex';
  const readyMe=!!(tradeMe&&tradeMe.ready),readyYou=!!(tradeYou&&tradeYou.ready);
- const fishList=FISH.filter(f=>(st.inv[f.id]|0)>0).slice(0,40);
+ const meP=pl[me],youP=pl[tradeOtherId]||Object.values(pl).find(p=>p&&p.nick===tradeNick);
+ const myNick=(meP&&meP.nick)||'나';
+ const fishList=FISH.filter(f=>(st.inv[f.id]|0)>0).slice(0,48);
  const baitList=(BAITS||[]).filter(b=>(baitInv()[b.id]|0)>0);
- let body=`<div class="modal-head"><button class="modal-x" onclick="tx({t:'tradeCancel'});closeTradeUi()">✕</button><h2>🤝 ${esc(tradeNick)}님과 교환</h2></div><div class="modal-body">`;
- body+=`<div class="row" style="gap:8px;align-items:stretch"><div style="flex:1;background:#e8f5e9;border-radius:10px;padding:8px"><b>내 제안 ${readyMe?'✅':''}</b>${offerHtml(tradeOffer,1)}</div><div style="flex:1;background:#fff3e0;border-radius:10px;padding:8px"><b>상대 ${readyYou?'✅':''}</b>${offerHtml(tradeYou&&tradeYou.offer)}</div></div>`;
- body+=`<div style="margin:10px 0"><b>코인</b><div class="row"><input type="number" min="0" value="${tradeOffer.coins|0}" style="flex:1" onchange="setTradeCoin(this.value)"><button onclick="setTradeCoin(0)">0</button></div></div>`;
- body+=`<b>물고기</b>`+(fishList.length?fishList.map(f=>{const n=tradeOffer.fish[f.id]|0;return`<div class="fr"><img src="${icon(f)}">${esc(f.n)} <small>보유${st.inv[f.id]|0}</small><span>×${n}</span><button onclick="bumpTradeFish('${f.id}',-1)">-</button><button onclick="bumpTradeFish('${f.id}',1)">+</button></div>`}).join(''):'<p><i>물고기 없음</i></p>');
- body+=`<b>미끼</b>`+(baitList.length?baitList.map(b=>{const n=tradeOffer.bait[b.id]|0;return`<div class="fr">🪱 ${esc(b.n)} <small>보유${baitInv()[b.id]|0}</small><span>×${n}</span><button onclick="bumpTradeBait('${b.id}',-1)">-</button><button onclick="bumpTradeBait('${b.id}',1)">+</button></div>`}).join(''):'<p><i>미끼 없음</i></p>');
- body+=`<div class="row" style="margin-top:12px;gap:8px"><button style="flex:1;background:#ef9a9a" onclick="tx({t:'tradeCancel'});closeTradeUi()">취소</button><button style="flex:1;background:${readyMe?'#90caf9':'#a5d66a'}" onclick="tx({t:'tradeReady',on:${readyMe?'false':'true'}})">${readyMe?'준비 해제':'준비 완료'}</button></div></div>`;
- box.innerHTML=body;syncModalShade();
+ const youOffer=(tradeYou&&tradeYou.offer)||{coins:0,fish:{},bait:{}};
+ let body=`<div class="modal-head"><button class="modal-x" onclick="tx({t:'tradeCancel'});closeTradeUi()">✕</button><h2>교환창</h2></div>`;
+ body+=`<div class="tr-pin">`;
+ body+=`<div class="tr-heroes">`;
+ body+=`<div class="tr-hero"><img src="${playerPortrait(meP)}" alt=""><div class="nm">${esc(myNick)}${readyMe?' ✓':''}</div></div>`;
+ body+=`<div class="tr-acts">`;
+ body+=`<button class="tr-btn-go" onclick="tx({t:'tradeReady',on:true})">교환하기</button>`;
+ body+=`<button class="tr-btn-ok${readyMe?' on':''}" onclick="tx({t:'tradeReady',on:${readyMe?'false':'true'}})">${readyMe?'준비 중':'확인'}</button>`;
+ body+=`<button class="tr-btn-x" onclick="tx({t:'tradeCancel'});closeTradeUi()">취소</button>`;
+ body+=`</div>`;
+ body+=`<div class="tr-hero"><img src="${playerPortrait(youP)}" alt=""><div class="nm">${esc(tradeNick||'상대')}${readyYou?' ✓':''}</div></div>`;
+ body+=`</div>`;
+ body+=`<div class="tr-boards">`;
+ body+=`<div class="tr-board"><div class="ttl"><span>내 물품</span><span>${readyMe?'🔒':''}</span></div><div class="tr-grid">${tradeSlotsHtml(tradeOffer,1)}</div>`;
+ body+=`<div class="tr-coin"><span>🪙</span><input type="number" min="0" value="${tradeOffer.coins|0}" onchange="setTradeCoin(this.value)"><button onclick="setTradeCoin(0)">0</button></div></div>`;
+ body+=`<div class="tr-board"><div class="ttl"><span>상대 물품</span><span>${readyYou?'🔒':''}</span></div><div class="tr-grid">${tradeSlotsHtml(youOffer,0)}</div>`;
+ body+=`<div class="tr-coin"><span>🪙</span><div class="val">${youOffer.coins|0}</div></div></div>`;
+ body+=`</div></div>`;
+ body+=`<div class="tr-scroll" id="tradeInvScroll">`;
+ body+=`<div class="tr-inv-h">내 가방 · 탭해서 올리기</div>`;
+ if(!fishList.length&&!baitList.length)body+='<p style="text-align:center;color:#78909c;font-size:12px;margin:12px 0"><i>올릴 아이템이 없어요</i></p>';
+ else{
+  body+=`<div class="tr-inv">`;
+  body+=fishList.map(f=>{
+   const off=tradeOffer.fish[f.id]|0,have=st.inv[f.id]|0;
+   return`<div class="tr-inv-item${off?' on':''}" onclick="bumpTradeFish('${f.id}',1)" title="${esc(f.n)}"><img src="${icon(f)}" alt=""><small>${esc(f.n)}</small><span class="have">보유 ${have}</span>${off?`<span class="off">올림 ${off}</span>`:''}</div>`;
+  }).join('');
+  body+=baitList.map(b=>{
+   const off=tradeOffer.bait[b.id]|0,have=baitInv()[b.id]|0;
+   return`<div class="tr-inv-item${off?' on':''}" onclick="bumpTradeBait('${b.id}',1)" title="${esc(b.n)}"><span class="em">🪱</span><small>${esc(b.n)}</small><span class="have">보유 ${have}</span>${off?`<span class="off">올림 ${off}</span>`:''}</div>`;
+  }).join('');
+  body+=`</div>`;
+ }
+ body+=`</div>`;
+ box.innerHTML=body;
+ const sc=$('tradeInvScroll');if(sc)sc.scrollTop=keepY;
+ syncModalShade();
 }
 function startMini(m){mini={zone:m.zone||48,speed:m.speed||0.8,t0:performance.now(),active:1};$('minigame').style.display='block';const z=$('mgzone');z.style.width=mini.zone+'%';z.style.left=((100-mini.zone)/2)+'%'}
 function stopMini(){mini=null;$('minigame').style.display='none'}

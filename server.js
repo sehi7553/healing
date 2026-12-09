@@ -1265,8 +1265,10 @@ function roll(p) {
 function zoneFor(p, fish) {
   const fx = bobFx(p);
   const catLuck = catLuckValue(p);
-  let z = 48 + p.rod * 6 + (fx.zone || 0) - (fish.t - 1) * 2.5 + (catLuck ? 6 + Math.round(catLuck * 20) : 0);
-  return Math.max(26, Math.min(88, z));
+  const rod = Math.max(0, p.rod | 0);
+  // 낚시대 레벨 낮을수록 히팅존(초록바) 좁음 · 레벨↑마다 넓어짐
+  let z = 16 + rod * 4.2 + (fx.zone || 0) - (fish.t - 1) * 2.8 + (catLuck ? 5 + Math.round(catLuck * 18) : 0);
+  return Math.max(14, Math.min(86, z));
 }
 function catchDropRate(p, tier, base, step) {
   const fx = bobFx(p), bfx = baitFx(p);
