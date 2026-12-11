@@ -518,22 +518,22 @@ function handleAlleyMsg(m){
 function alleyBet(fishId){tx({t:'alleyBet',fishId})}
 function alleyPick(i){if(alleyPhase!=='choose')return;tx({t:'alleyPick',i:i|0})}
 function alleySlotX(i,W){return Math.round(W*(0.18+i*0.32))}
-/** 물고기 티어↑ → 셔플 횟수↑·속도↑·간격↓ (조금 따라갈 수 있게 완화) */
+/** 물고기 티어↑ → 셔플 횟수↑·속도↑·간격↓ (너무 쉽지도/어렵지도 않게) */
 function alleyDiffOf(fish){
   const t=Math.max(1,Math.min(5,(fish&&fish.t)|0||1));
   const sp=fish&&fish.sp?1:0;
   const lv=t+sp;
   return{
     tier:t, sp, lv,
-    swaps:7+lv*3+(t>=4?2:0)+(t>=5?3:0)+(sp?2:0),
-    swapDur:Math.max(120,420-lv*28),
-    minDur:Math.max(90,180-lv*10),
-    accel:6+lv*2,
-    gapMin:Math.max(18,70-lv*6),
-    gapMax:Math.max(36,110-lv*8),
-    longSwap:Math.min(0.35,0.08+lv*0.04),
-    hop:Math.max(6,14-lv),
-    burst:lv>=4?0.1+lv*0.02:0.03,
+    swaps:10+lv*4+(t>=3?2:0)+(t>=4?3:0)+(t>=5?4:0)+(sp?3:0),
+    swapDur:Math.max(95,370-lv*34),
+    minDur:Math.max(65,150-lv*12),
+    accel:9+lv*3,
+    gapMin:Math.max(10,50-lv*6),
+    gapMax:Math.max(20,80-lv*8),
+    longSwap:Math.min(0.5,0.12+lv*0.06),
+    hop:Math.max(4,13-lv*1.2),
+    burst:lv>=3?0.12+lv*0.04:0.05,
   };
 }
 function startAlleyCupGame(){
@@ -554,7 +554,7 @@ function startAlleyCupGame(){
     swapping:null, swapT0:0, gap:50,
   };
   alleyPhase='eat';
-  const hard=diff.lv>=5?' (전설급! 집중하라냥)':diff.lv>=4?' (레어라 살짝 빠르다냥)':diff.lv>=3?' (희귀·조금 빠름)':' (천천히 섞는다냥)';
+  const hard=diff.lv>=5?' (전설급 갱스터 모드)':diff.lv>=4?' (레어라 꽤 빠르다냥)':diff.lv>=3?' (희귀·빠른 셔플)':' (기본 난이도)';
   setAlleyStatus(`난이도 ${'★'.repeat(diff.tier)}${'☆'.repeat(5-diff.tier)}${hard}`);
   loopAlleyAnim();
 }
