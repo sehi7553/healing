@@ -1421,7 +1421,7 @@ function join(ws, room, color) {
     coins: normCoins(d.coins), rod: normRod(d.rod), inv: { ...d.inv }, dex: { ...d.dex },
     eq: JSON.parse(JSON.stringify(d.eq)), look: JSON.parse(JSON.stringify(d.look)),
     maps: [...d.maps], mission: d.mission ? JSON.parse(JSON.stringify(d.mission)) : null,
-    shop: normShop(d.shop), fs: 0, trade: null, alleyGame: null, rouletteSpin: null,
+    shop: normShop(d.shop), fs: 0, trade: null, tradeAskTo: null, tradeAskFrom: null, alleyGame: null, rouletteSpin: null,
   };
   if (applyCatAffDecay(p, Date.now())) p.dirty = 1;
   room.players.set(id, p); room.emptyAt = 0; ws.pid = id; ws.room = room;
@@ -1447,17 +1447,54 @@ function join(ws, room, color) {
     catFollow: !!p.shop.catFollow, catPattern: p.shop.catPattern || null,
   }, ws);
 }
+function clearTradeAsk(p, reasonToOther) {
+  if (!p) return;
+  const room = p.ws && p.ws.room;
+  const toId = p.tradeAskTo, fromId = p.tradeAskFrom;
+  p.tradeAskTo = null;
+  p.tradeAskFrom = null;
+  if (!room) return;
+  if (toId) {
+    const other = room.players.get(toId);
+    if (other && other.tradeAskFrom === p.id) {
+      other.tradeAskFrom = null;
+      send(other.ws, { t: 'tradeReqGone' });
+      if (reasonToOther) toast(other, reasonToOther, 1);
+    }
+  }
+  if (fromId) {
+    const other = room.players.get(fromId);
+    if (other && other.tradeAskTo === p.id) {
+      other.tradeAskTo = null;
+      send(other.ws, { t: 'tradeReqGone' });
+      toast(other, reasonToOther || '상대가 교환을 거절했어요', 1);
+    }
+  }
+}
 function cancelTrade(p, reason) {
-  if (!p || !p.trade) return;
+  if (!p) return;
+  clearTradeAsk(p, reason || '교환이 취소됐어요');
+  if (!p.trade) return;
   const room = p.ws && p.ws.room;
   const otherId = p.trade.other;
   const other = room && room.players.get(otherId);
   p.trade = null;
   if (other && other.trade && other.trade.other === p.id) {
     other.trade = null;
+    other.tradeAskTo = null;
+    other.tradeAskFrom = null;
     send(other.ws, { t: 'tradeCancel', reason: reason || '교환이 취소됐어요' });
   }
   if (p.ws) send(p.ws, { t: 'tradeCancel', reason: reason || '교환이 취소됐어요' });
+}
+function openTradePair(a, b) {
+  a.tradeAskTo = null; a.tradeAskFrom = null;
+  b.tradeAskTo = null; b.tradeAskFrom = null;
+  a.trade = { other: b.id, offer: emptyOffer(), ready: 0 };
+  b.trade = { other: a.id, offer: emptyOffer(), ready: 0 };
+  send(a.ws, { t: 'tradeOpen', id: b.id, nick: b.nick });
+  send(b.ws, { t: 'tradeOpen', id: a.id, nick: a.nick });
+  syncTrade(a, b);
 }
 function leave(ws) {
   const room = ws.room; if (!room) return;
@@ -1818,12 +1855,34 @@ wss.on('connection', ws => {
         const target = room.players.get(m.id | 0);
         if (!target || target.id === p.id) return toast(p, '대상을 찾을 수 없어요', 1);
         if (p.trade || target.trade) return toast(p, '이미 교환 중이에요', 1);
+        if (p.tradeAskTo || p.tradeAskFrom) return toast(p, '이미 교환 신청 중이에요', 1);
+        if (target.tradeAskTo || target.tradeAskFrom) return toast(p, '상대가 다른 교환 신청을 처리 중이에요', 1);
         if (p.fs) return toast(p, '낚시 중에는 교환할 수 없어요', 1);
-        p.trade = { other: target.id, offer: emptyOffer(), ready: 0 };
-        target.trade = { other: p.id, offer: emptyOffer(), ready: 0 };
-        send(ws, { t: 'tradeOpen', id: target.id, nick: target.nick });
-        send(target.ws, { t: 'tradeOpen', id: p.id, nick: p.nick });
-        syncTrade(p, target);
+        if (target.fs) return toast(p, '상대가 바빠요. 잠시 후 다시 신청해 보세요', 1);
+        p.tradeAskTo = target.id;
+        target.tradeAskFrom = p.id;
+        toast(p, `${target.nick}님에게 교환 신청을 보냈어요`);
+        send(target.ws, { t: 'tradeReq', id: p.id, nick: p.nick });
+      } else if (m.t === 'tradeAccept') {
+        const fromId = m.id | 0;
+        if (p.trade || p.tradeAskTo) return toast(p, '이미 교환 중이에요', 1);
+        if (p.tradeAskFrom !== fromId) return toast(p, '만료된 교환 신청이에요', 1);
+        const asker = room.players.get(fromId);
+        if (!asker || asker.tradeAskTo !== p.id) {
+          p.tradeAskFrom = null;
+          send(ws, { t: 'tradeReqGone' });
+          return toast(p, '만료된 교환 신청이에요', 1);
+        }
+        if (asker.trade || p.trade) {
+          clearTradeAsk(p, '교환을 시작할 수 없어요');
+          return toast(p, '교환을 시작할 수 없어요', 1);
+        }
+        openTradePair(asker, p);
+      } else if (m.t === 'tradeReject') {
+        if (!p.tradeAskFrom) return send(ws, { t: 'tradeReqGone' });
+        clearTradeAsk(p, '상대가 교환을 거절했어요');
+        send(ws, { t: 'tradeReqGone' });
+        toast(p, '교환 신청을 거절했어요');
       } else if (m.t === 'tradeOffer') {
         if (!p.trade) return;
         const other = room.players.get(p.trade.other);
@@ -1842,6 +1901,13 @@ wss.on('connection', ws => {
         syncTrade(p, other);
         if (p.trade.ready && other.trade.ready) tryCompleteTrade(p, other);
       } else if (m.t === 'tradeCancel') {
+        if (!p.trade && (p.tradeAskTo || p.tradeAskFrom)) {
+          const waiting = !!p.tradeAskTo;
+          clearTradeAsk(p, waiting ? '상대가 교환 신청을 취소했어요' : '상대가 교환을 거절했어요');
+          send(ws, { t: 'tradeReqGone' });
+          if (waiting) toast(p, '교환 신청을 취소했어요');
+          return;
+        }
         cancelTrade(p, '상대가 교환을 취소했어요');
       } else if (m.t === 'equip') {
         const e = EQ_BY_ID[m.id]; if (!e || !p.eq.own.includes(e.id)) return;
