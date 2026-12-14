@@ -385,6 +385,27 @@ const LOOK_HAT = [
 const LOOK = { hair: LOOK_HAIR, outfit: LOOK_OUTFIT, hat: LOOK_HAT };
 
 const ITEM = { stick: 6, acorn: 10 };
+/** 숲 곤충 채집 */
+const BUGS = [
+  { id: 'bug0', n: '무당벌레', t: 1, pr: 18, e: '🐞', c: '#ef5350' },
+  { id: 'bug1', n: '메뚜기', t: 1, pr: 22, e: '🦗', c: '#9ccc65' },
+  { id: 'bug2', n: '나비', t: 2, pr: 45, e: '🦋', c: '#64b5f6' },
+  { id: 'bug3', n: '잠자리', t: 2, pr: 55, e: '🪰', c: '#26c6da' },
+  { id: 'bug4', n: '장수풍뎅이', t: 3, pr: 120, e: '🪲', c: '#5d4037' },
+  { id: 'bug5', n: '사슴벌레', t: 3, pr: 140, e: '🪳', c: '#6d4c41' },
+  { id: 'bug6', n: '반딧불이', t: 4, pr: 280, e: '✨', c: '#fff59d' },
+  { id: 'bug7', n: '왕귀뚜라미', t: 4, pr: 320, e: '🔊', c: '#8d6e63' },
+  { id: 'bug8', n: '황금풍뎅이', t: 5, pr: 900, e: '🥇', c: '#ffd54f' },
+];
+const BUG_BY = Object.fromEntries(BUGS.map(b => [b.id, b]));
+const rollBug = () => {
+  const weights = BUGS.map(b => Math.max(1, 8 - (b.t | 0) * 1.4));
+  let r = Math.random() * weights.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < BUGS.length; i++) if ((r -= weights[i]) < 0) return BUGS[i];
+  return BUGS[0];
+};
+const isHubMap = mid => (mid || 'field') === 'field';
+const isForestMap = mid => mid === 'forest';
 const DV = [[0, 1], [0, -1], [-1, 0], [1, 0]];
 const SHOP = [20.5 * T, 13 * T], SEHI = [18 * T, 14.5 * T];
 const WITCH = [14.5 * T, 12.5 * T], MARKET = [25.5 * T, 14 * T];
@@ -824,7 +845,17 @@ const tagsOf = p => {
 const bobFx = p => { const e = p.eq.on[1] && EQ_BY_ID[p.eq.on[1]]; return (e && e.fx) || {}; };
 const normCoins = v => { const n = Number(v); return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0; };
 const normRod = v => { const n = Number(v); return Number.isFinite(n) ? Math.max(0, Math.min(RODS.length - 1, Math.floor(n))) : 0; };
-const packData = p => ({ coins: normCoins(p.coins), rod: normRod(p.rod), inv: p.inv, dex: p.dex, eq: p.eq, look: p.look, maps: p.maps, mission: p.mission, shop: normShop(p.shop) });
+const normBugBag = o => {
+  const out = {};
+  if (!o || typeof o !== 'object') return out;
+  for (const [k, v] of Object.entries(o)) if (BUG_BY[k] && (v | 0) > 0) out[k] = Math.min(9999, v | 0);
+  return out;
+};
+const packData = p => ({
+  coins: normCoins(p.coins), rod: normRod(p.rod), inv: p.inv, dex: p.dex,
+  bugInv: normBugBag(p.bugInv), bugDex: normBugBag(p.bugDex),
+  eq: p.eq, look: p.look, maps: p.maps, mission: p.mission, shop: normShop(p.shop),
+});
 
 const STATIC_MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -891,14 +922,18 @@ function genMap(seed, mapId) {
     if (mid === 'ice' && x >= W - 8) set(x, y, x >= W - 5 ? 's' : 'S');
     if (mid === 'volcano' && x >= W - 7) set(x, y, x >= W - 5 ? 's' : 'R');
   }
-  for (let y = 9; y < 17; y++) for (let x = 17; x < 23; x++) set(x, y, '.');
-  for (let y = 10; y < 13; y++) for (let x = 19; x < 22; x++) set(x, y, 'B');
-  // campfire pad (walkable) near market
-  for (let y = 14; y < 18; y++) for (let x = 22; x < 26; x++) set(x, y, '.');
-  // 뒷골목 고양이 + 돌림판 패치
-  for (let y = 16; y < 20; y++) for (let x = 5; x < 15; x++) set(x, y, '.');
-  // 맵 고유 NPC 발판 (상점 동쪽)
-  for (let y = 14; y < 19; y++) for (let x = 22; x < 27; x++) set(x, y, '.');
+  if (mid === 'field') {
+    for (let y = 9; y < 17; y++) for (let x = 17; x < 23; x++) set(x, y, '.');
+    for (let y = 10; y < 13; y++) for (let x = 19; x < 22; x++) set(x, y, 'B');
+    // campfire pad (walkable) near market
+    for (let y = 14; y < 18; y++) for (let x = 22; x < 26; x++) set(x, y, '.');
+    // 뒷골목 고양이 + 돌림판 패치
+    for (let y = 16; y < 20; y++) for (let x = 5; x < 15; x++) set(x, y, '.');
+  }
+  // 맵 고유 NPC 발판
+  if (mapNpcsOf(mid).length) {
+    for (let y = 14; y < 19; y++) for (let x = 20; x < 25; x++) set(x, y, '.');
+  }
   g._grass = grass;
   return g.map(a => a.join(''));
 }
@@ -912,7 +947,8 @@ const sendMe = p => {
   p.coins = normCoins(p.coins); p.rod = normRod(p.rod);
   p.shop = normShop(p.shop);
   send(p.ws, {
-    t: 'me', coins: p.coins, rod: p.rod, inv: p.inv, dex: p.dex, eq: p.eq, look: p.look, maps: p.maps, mission: p.mission, shop: p.shop,
+    t: 'me', coins: p.coins, rod: p.rod, inv: p.inv, dex: p.dex, bugInv: p.bugInv || {}, bugDex: p.bugDex || {},
+    eq: p.eq, look: p.look, maps: p.maps, mission: p.mission, shop: p.shop,
     dancing: Date.now() < (p.danceUntil || 0), danceLeft: Math.max(0, (p.danceUntil || 0) - Date.now()),
     catAff: p.shop.catAff | 0, catFollow: !!p.shop.catFollow, catPattern: p.shop.catPattern || null,
   });
@@ -926,13 +962,14 @@ const waterAt = (room, x, y) => {
   const c = room.map[Math.floor(y / T)]?.[Math.floor(x / T)];
   return ({ '~': 'p', h: 'p', r: 'r', s: 's' })[c];
 };
-const nearShop = p => Math.hypot(p.x - SHOP[0], p.y - SHOP[1]) < 44;
-const nearSehi = p => Math.hypot(p.x - SEHI[0], p.y - SEHI[1]) < 40;
-const nearWitch = p => Math.hypot(p.x - WITCH[0], p.y - WITCH[1]) < 42;
-const nearMarket = p => Math.hypot(p.x - MARKET[0], p.y - MARKET[1]) < 72;
-const nearFire = p => Math.hypot(p.x - FIRE[0], p.y - FIRE[1]) < 72;
-const nearAlley = p => Math.hypot(p.x - ALLEY[0], p.y - ALLEY[1]) < 48;
-const nearRoulette = p => Math.hypot(p.x - ROULETTE[0], p.y - ROULETTE[1]) < 48;
+const hubOf = p => isHubMap(p && p.ws && p.ws.room && p.ws.room.mapId);
+const nearShop = p => hubOf(p) && Math.hypot(p.x - SHOP[0], p.y - SHOP[1]) < 44;
+const nearSehi = p => hubOf(p) && Math.hypot(p.x - SEHI[0], p.y - SEHI[1]) < 40;
+const nearWitch = p => hubOf(p) && Math.hypot(p.x - WITCH[0], p.y - WITCH[1]) < 42;
+const nearMarket = p => hubOf(p) && Math.hypot(p.x - MARKET[0], p.y - MARKET[1]) < 72;
+const nearFire = p => hubOf(p) && Math.hypot(p.x - FIRE[0], p.y - FIRE[1]) < 72;
+const nearAlley = p => hubOf(p) && Math.hypot(p.x - ALLEY[0], p.y - ALLEY[1]) < 48;
+const nearRoulette = p => hubOf(p) && Math.hypot(p.x - ROULETTE[0], p.y - ROULETTE[1]) < 48;
 function nearMapNpc(p, npcId) {
   const room = p.ws && p.ws.room;
   if (!room) return null;
@@ -1476,12 +1513,19 @@ function newMission() {
 }
 function spawnItem(room) {
   if (room.items.size >= 30) return;
+  const mid = room.mapId || 'field';
+  if (!isHubMap(mid) && !isForestMap(mid)) return;
   for (let i = 0; i < 20; i++) {
     const x = 1 + Math.random() * (W - 2) | 0, y = 1 + Math.random() * (H - 2) | 0, c = room.map[y][x];
-    if (c === '.' || c === 'f') {
-      const it = { id: room.ni++, k: Math.random() < 0.7 ? 'stick' : 'acorn', x: x * T + 8, y: y * T + 8 };
-      room.items.set(it.id, it); return bcast(room, { t: 'it+', it });
+    if (c !== '.' && c !== 'f') continue;
+    let it;
+    if (isForestMap(mid)) {
+      const bug = rollBug();
+      it = { id: room.ni++, k: 'bug', bugId: bug.id, x: x * T + 8, y: y * T + 8 };
+    } else {
+      it = { id: room.ni++, k: Math.random() < 0.7 ? 'stick' : 'acorn', x: x * T + 8, y: y * T + 8 };
     }
+    room.items.set(it.id, it); return bcast(room, { t: 'it+', it });
   }
 }
 const listRooms = () => [...rooms.values()].map(r => ({ id: r.id, name: r.name, locked: !!r.salt, n: r.players.size, max: r.max, owner: r.owner, mapId: r.mapId }));
@@ -1493,6 +1537,7 @@ function join(ws, room, color) {
   const p = {
     id, ws, nick, color, x: 20 * T + (id % 5) * 8, y: 15 * T, dir: 0, dx: 0, dy: 0, last: 0,
     coins: normCoins(d.coins), rod: normRod(d.rod), inv: { ...d.inv }, dex: { ...d.dex },
+    bugInv: normBugBag(d.bugInv), bugDex: normBugBag(d.bugDex),
     eq: JSON.parse(JSON.stringify(d.eq)), look: JSON.parse(JSON.stringify(d.look)),
     maps: [...d.maps], mission: d.mission ? JSON.parse(JSON.stringify(d.mission)) : null,
     shop: normShop(d.shop), fs: 0, trade: null, tradeAskTo: null, tradeAskFrom: null, alleyGame: null, rouletteSpin: null,
@@ -1503,14 +1548,16 @@ function join(ws, room, color) {
   send(ws, {
     t: 'joined', id, name: room.name, max: room.max, owner: room.owner, map: room.map, mapId: room.mapId, maps: MAPS,
     theme: room.theme || 'default', themes: ROOM_THEMES, baitBox: BAIT_BOX, appraiseCost: APPRAISE_COST,
-    fish: FISH, rods: RODS, equip: EQUIP, baits: BAITS, catPatterns: CAT_PATTERNS, tags: TAGS, look: LOOK, items: [...room.items.values()],
-    unlocked: p.maps, sehi: { x: SEHI[0], y: SEHI[1] },
+    fish: FISH, rods: RODS, equip: EQUIP, baits: BAITS, bugs: BUGS, catPatterns: CAT_PATTERNS, tags: TAGS, look: LOOK, items: [...room.items.values()],
+    unlocked: p.maps, hub: isHubMap(room.mapId) ? 1 : 0,
+    sehi: { x: SEHI[0], y: SEHI[1] },
     witch: { x: WITCH[0], y: WITCH[1] }, market: { x: MARKET[0], y: MARKET[1] },
     fire: { x: FIRE[0], y: FIRE[1] }, alley: { x: ALLEY[0], y: ALLEY[1] }, alleyCats: ALLEY_CATS,
     roulette: { x: ROULETTE[0], y: ROULETTE[1] },
     mapNpcs: mapNpcsOf(room.mapId),
     me: {
-      coins: p.coins, rod: p.rod, inv: p.inv, dex: p.dex, eq: p.eq, look: p.look, maps: p.maps, mission: p.mission, shop: p.shop,
+      coins: p.coins, rod: p.rod, inv: p.inv, dex: p.dex, bugInv: p.bugInv, bugDex: p.bugDex,
+      eq: p.eq, look: p.look, maps: p.maps, mission: p.mission, shop: p.shop,
       catAff: p.shop.catAff | 0, catFollow: !!p.shop.catFollow, catPattern: p.shop.catPattern || null,
     },
     players: [...room.players.values()].map(q => ({
@@ -1692,6 +1739,7 @@ function finishAuth(ws, u) {
   const migrated = migrateLegacyBaits(normEq(u.eq), shop);
   ws.data = {
     coins: normCoins(u.coins), rod: normRod(u.rod), inv: migrate(u.inv), dex: migrate(u.dex),
+    bugInv: normBugBag(u.bugInv), bugDex: normBugBag(u.bugDex),
     eq: migrated.eq, look: normLook(look), maps: normMaps(maps), mission: mission || null, shop: migrated.shop,
   };
   send(ws, { t: 'authok', name: u.name, coins: ws.data.coins, token: u.token, maps: ws.data.maps });
@@ -1714,7 +1762,7 @@ async function doAuth(ws, m) {
       if (u) return send(ws, { t: 'err', msg: '이미 있는 아이디예요' });
       const salt = crypto.randomBytes(8).toString('hex');
       const token = crypto.randomBytes(24).toString('hex');
-      u = { key, name, salt, hash: hash(pw, salt), coins: 0, rod: 0, inv: {}, dex: {}, eq: {}, shop: { ...emptyShop(), baitInv: { b0: 30 }, baitId: 'b0' }, token };
+      u = { key, name, salt, hash: hash(pw, salt), coins: 0, rod: 0, inv: {}, dex: {}, bugInv: {}, bugDex: {}, eq: {}, shop: { ...emptyShop(), baitInv: { b0: 30 }, baitId: 'b0' }, token };
       await db.create(u);
       return finishAuth(ws, u);
     }
@@ -1820,7 +1868,7 @@ wss.on('connection', ws => {
         room.mapId = m.mapId; room.map = genMap(Date.now() & 0xffffff, m.mapId);
         room.items.clear(); for (let i = 0; i < 20; i++) spawnItem(room);
         room.players.forEach(q => { q.x = 20 * T; q.y = 15 * T; q.fs = 0; q.castBait = null; });
-        bcast(room, { t: 'map', map: room.map, mapId: room.mapId, items: [...room.items.values()], theme: room.theme || 'default', mapNpcs: mapNpcsOf(room.mapId) });
+        bcast(room, { t: 'map', map: room.map, mapId: room.mapId, items: [...room.items.values()], theme: room.theme || 'default', mapNpcs: mapNpcsOf(room.mapId), hub: isHubMap(room.mapId) ? 1 : 0 });
         toast(p, `${MAP_BY[m.mapId].emoji} ${MAP_BY[m.mapId].n}으로 이동!`);
       } else if (m.t === 'cast') {
         if (p.fs === 0) {
@@ -2334,6 +2382,41 @@ wss.on('connection', ws => {
           let g = 0;
           const fx = bobFx(p);
           const kind = String(m.kind || 'fish');
+          if (kind === 'bug') {
+            p.bugInv = normBugBag(p.bugInv);
+            const bid = String(m.id || '');
+            if (bid === 'all') {
+              for (const bug of BUGS) {
+                const n = p.bugInv[bug.id] | 0;
+                if (!n) continue;
+                g += (bug.pr | 0) * n;
+                delete p.bugInv[bug.id];
+              }
+              if (!g) return toast(p, '팔 곤충이 없어요', 1);
+              p.coins = normCoins(p.coins + g);
+              p.dirty = 1;
+              toast(p, `곤충 전부 판매! +${g}🪙`);
+              progressMission(p, 'sell', g);
+              sendMe(p);
+              return;
+            }
+            const bug = BUG_BY[bid];
+            if (!bug) return toast(p, '그 곤충은 없어요', 1);
+            const have = p.bugInv[bid] | 0;
+            if (!have) return toast(p, '보유한 곤충이 없어요', 1);
+            let n = m.n == null || m.n === 'all' ? have : Math.floor(Number(m.n) || 0);
+            n = Math.max(0, Math.min(have, n));
+            if (!n) return toast(p, '수량이 없어요', 1);
+            g = (bug.pr | 0) * n;
+            p.bugInv[bid] = have - n;
+            if (p.bugInv[bid] <= 0) delete p.bugInv[bid];
+            p.coins = normCoins(p.coins + g);
+            p.dirty = 1;
+            toast(p, `${bug.n} ×${n} 판매! +${g}🪙`);
+            progressMission(p, 'sell', g);
+            sendMe(p);
+            return;
+          }
           if (kind === 'bait') {
             p.shop = normShop(p.shop);
             const bid = String(m.id || '');
@@ -2464,11 +2547,26 @@ setInterval(() => {
         send(p.ws, { t: 'fish', s: 'bite', zone: zoneFor(p, f), tier: f.t, speed: 0.62 + f.t * 0.07 });
       } else if (p.fs === 2 && now > p.until) { p.fs = 0; p.pendingFish = null; p.castBait = null; send(p.ws, { t: 'fish', s: 'miss' }); }
       room.items.forEach(it => {
-        if (Math.hypot(it.x - p.x, it.y - p.y) < 11) {
-        room.items.delete(it.id); p.coins += ITEM[it.k]; bcast(room, { t: 'it-', id: it.id });
-          toast(p, `${it.k === 'stick' ? '나뭇가지' : '도토리'} 줍기! +${ITEM[it.k]}🪙`);
-          progressMission(p, 'pick', 1); sendMe(p);
+        if (Math.hypot(it.x - p.x, it.y - p.y) >= 11) return;
+        room.items.delete(it.id);
+        bcast(room, { t: 'it-', id: it.id });
+        if (it.k === 'bug') {
+          const bug = BUG_BY[it.bugId] || rollBug();
+          p.bugInv = normBugBag(p.bugInv);
+          p.bugDex = normBugBag(p.bugDex);
+          const first = !(p.bugDex[bug.id] | 0);
+          p.bugInv[bug.id] = (p.bugInv[bug.id] | 0) + 1;
+          p.bugDex[bug.id] = (p.bugDex[bug.id] | 0) + 1;
+          toast(p, `${bug.e || '🐛'} ${bug.n} 채집!${first ? ' (도감 등록)' : ''}`);
+          if (first) send(p.ws, { t: 'discover', kind: 'bug', id: bug.id, name: bug.n, tier: bug.t });
+          progressMission(p, 'pick', 1);
+        } else {
+          const gain = ITEM[it.k] | 0;
+          p.coins = normCoins(p.coins + gain);
+          toast(p, `${it.k === 'stick' ? '나뭇가지' : '도토리'} 줍기! +${gain}🪙`);
+          progressMission(p, 'pick', 1);
         }
+        sendMe(p);
       });
       out.push([p.id, Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10, p.dir, +!!(p.dx || p.dy), p.fs]);
     });
