@@ -6,7 +6,8 @@ let ws,me,map,mapId='field',MAPS=[],pl={},sel=0,mode='lobby',keys={},cam={x:0,y:
 let panel=0,near=false,nearNpc=false,nearWitch=false,nearMarket=false,nearFire=false,nearAlley=false,nearRoulette=false,fx=null,icons={},sehi={x:18*T,y:14.5*T},witch={x:14.5*T,y:12.5*T},market={x:25.5*T,y:14*T},fire={x:23.5*T,y:16*T},alley={x:7.5*T,y:17.5*T},roulette={x:12.5*T,y:17.5*T},ALLEY_CAT_LOOK={n:'갱냥',color:'#37474f'},ALLEY_CATS=[{id:0,n:'갱냥',color:'#37474f'},{id:1,n:'갱냥',color:'#37474f'},{id:2,n:'갱냥',color:'#37474f'}],unlocked=['field'],selMap='field',roomName='',roomMax=10,roomOwner='',roomTheme='default',THEMES=[],BAIT_BOX={price:180,n:6},APPRAISE_COST=25;
 let alleyOpen=0,alleyPhase='pick',alleyFishId=null,alleyFishN='',alleyOrder=[0,1,2],alleyShuffleTimer=null,alleyResult=null,alleyEater=1,alleyRAF=null,alleyScene=null;
 let rouletteOpen=0,roulettePhase='bet',rouletteColor='red',rouletteAmount=100,rouletteMin=10,rouletteMax=50000,rouletteRAF=null,rouletteSpin=null;
-let mini=null,dexOpen=0,dexTab='p',bagTab=0,eqSubTab=0,panelScrollKeep={tab:-1,y:0},shopScrollKeep={key:'',y:0},witchOpen=0,witchTab=0,shopMode='witch',lookHover=null,lookThumbs={},chatLog=[],chatHideTimer=null,marketTimer=null,dancing=0,brewPick=[],grillPick=[],fireTimer=null,grillAnimTimer=null,grillTossUntil=0,brewAnimTimer=null,brewTossUntil=0,brewTossId=null,brewStirUntil=0;
+let mapNpcs=[],nearMapNpcId=null,mapGameOpen=0,lumiRAF=null,lumiState=null,forgeState=null,rpsState=null,rpsAmount=50,rpsMin=10,rpsMax=5000;
+let mini=null,dexOpen=0,dexTab='p',bagTab=0,eqSubTab=0,fishTierTab=0,panelScrollKeep={tab:-1,y:0},shopScrollKeep={key:'',y:0},witchOpen=0,witchTab=0,shopMode='witch',lookHover=null,lookThumbs={},chatLog=[],chatHideTimer=null,marketTimer=null,dancing=0,brewPick=[],grillPick=[],fireTimer=null,grillAnimTimer=null,grillTossUntil=0,brewAnimTimer=null,brewTossUntil=0,brewTossId=null,brewStirUntil=0;
 let tradeOpen=0,tradeMe=null,tradeYou=null,tradeNick='',tradeOtherId=0,tradeOffer={coins:0,fish:{},bait:{}},profOpen=0,tradeReqFrom=0;
 const GRILL_BATCH_MAX=5;
 const BREW_MAX=3;
@@ -27,18 +28,67 @@ function renderMapPick(){const box=$('mapPick');if(!MAPS.length){box.innerHTML='
 function create(){tx({t:'create',name:$('rname').value,password:$('rpw').value,max:$('rmax').value,color:sel,mapId:selMap});$('rpw').value=''}
 function joinRoom(id,locked,owner){if(!locked||owner===myName){tx({t:'join',id,password:'',color:sel});return}const row=$('jp-'+id);if(row){row.style.display=row.style.display==='none'?'flex':'none';return}}
 function doJoin(id){const inp=$('jw-'+id);tx({t:'join',id,password:inp?inp.value:'',color:sel})}
-function leave(q){closeMenu();if(tradeOpen||tradeReqFrom){tx({t:'tradeCancel'});closeTradeUi();hideTradeReq()}closeModals();if(!q)tx({t:'leave'});mode='lobby';panel=0;dexOpen=0;witchOpen=0;stopMini();who();$('game').style.display='none';$('lobby').style.display='flex';$('lobby').classList.add('playing');pl={};chatLog=[];clearTimeout(chatHideTimer);chatHideTimer=null;renderChatLog();$('err').textContent='';refresh()}
+function leave(q){closeMenu();if(tradeOpen||tradeReqFrom){tx({t:'tradeCancel'});closeTradeUi();hideTradeReq()}if(mapGameOpen)closeMapGameUi(1);closeModals();if(!q)tx({t:'leave'});mode='lobby';panel=0;dexOpen=0;witchOpen=0;stopMini();who();$('game').style.display='none';$('lobby').style.display='flex';$('lobby').classList.add('playing');pl={};chatLog=[];clearTimeout(chatHideTimer);chatHideTimer=null;renderChatLog();$('err').textContent='';refresh()}
 function closeMenu(){const m=$('menu');if(m)m.classList.remove('open')}
 function togMenu(e){if(e)e.stopPropagation();$('menu').classList.toggle('open')}
 function menuGo(act){closeMenu();if(act==='bag')togBag();else if(act==='dex')togDex();else if(act==='maps')togMaps();else if(act==='leave')leave()}
 document.addEventListener('pointerdown',e=>{const m=$('menu'),b=$('menuBtn');if(!m||!m.classList.contains('open'))return;if(m.contains(e.target)||(b&&b.contains(e.target)))return;closeMenu()},{passive:true})
-function modalOpen(){return !!(panel||dexOpen||witchOpen||tradeOpen||profOpen||alleyOpen||rouletteOpen||($('npcbox')&&$('npcbox').style.display==='block')||($('discover')&&$('discover').style.display==='block')||($('witchbox')&&$('witchbox').style.display==='flex')||($('profbox')&&$('profbox').style.display==='block')||($('tradebox')&&$('tradebox').style.display==='flex'))}
-function syncModalShade(){const s=$('modalShade');if(s)s.style.display=modalOpen()?'block':'none'}
-function closeModals(){panel=0;dexOpen=0;witchOpen=0;profOpen=0;stopMarketTimer();stopFireTimer();stopGrillAnim();stopBrewAnim();if(alleyOpen)closeAlleyUi(1);if(rouletteOpen)closeRouletteUi(1);if($('discover'))$('discover').style.display='none';if($('npcbox'))$('npcbox').style.display='none';if($('witchbox'))$('witchbox').style.display='none';if($('profbox'))$('profbox').style.display='none';if(!tradeOpen&&$('tradebox'))$('tradebox').style.display='none';renderPanel();renderDex();syncModalShade()}
+let qtyOpen=0,qtyState=null;
+function modalOpen(){return !!(panel||dexOpen||witchOpen||tradeOpen||profOpen||alleyOpen||rouletteOpen||mapGameOpen||qtyOpen||($('npcbox')&&$('npcbox').style.display==='block')||($('discover')&&$('discover').style.display==='block')||($('witchbox')&&$('witchbox').style.display==='flex')||($('profbox')&&$('profbox').style.display==='block')||($('tradebox')&&$('tradebox').style.display==='flex'))}
+function syncModalShade(){const s=$('modalShade');if(!s)return;s.style.display=modalOpen()?'block':'none';s.style.zIndex=qtyOpen?'110':'35'}
+function closeQtyBox(){qtyOpen=0;qtyState=null;const b=$('qtybox');if(b){b.style.display='none';b.innerHTML=''}syncModalShade()}
+function openBaitQty(mode,id){
+ const b=(BAITS||[]).find(x=>x.id===id);if(!b)return;
+ const have=baitInv()[b.id]|0;
+ const unitBuy=b.price|0,unitSell=Math.max(1,Math.floor(unitBuy*0.4));
+ const max=mode==='buy'?Math.max(1,Math.min(999,unitBuy?Math.floor(coinsOf()/unitBuy):999)):have;
+ if(mode==='sell'&&!have){toast('보유한 미끼가 없어요',1);return}
+ if(mode==='buy'&&(!near||max<1)){toast(near?'코인이 부족해요':'상점 앞에서 해주세요',1);return}
+ qtyState={mode,id:b.id,name:b.n,have,unitBuy,unitSell,max,n:mode==='buy'?Math.min(b.pack||1,max):Math.min(have,Math.max(1,have))};
+ qtyOpen=1;renderQtyBox();syncModalShade();
+}
+function setQtyN(n){
+ if(!qtyState)return;
+ qtyState.n=Math.max(1,Math.min(qtyState.max|0,Math.floor(Number(n)||1)));
+ renderQtyBox();
+}
+function nudgeQty(d){if(!qtyState)return;setQtyN((qtyState.n|0)+d)}
+function confirmQty(){
+ if(!qtyState)return;
+ const{mode,id,n}=qtyState;
+ closeQtyBox();
+ if(mode==='buy')tx({t:'buybait',id,n});
+ else if(mode==='sell')tx({t:'sell',kind:'bait',id,n});
+}
+function renderQtyBox(){
+ const box=$('qtybox');if(!box||!qtyState)return;
+ const{mode,name,have,unitBuy,unitSell,max,n}=qtyState;
+ const unit=mode==='buy'?unitBuy:unitSell;
+ const total=unit*(n|0);
+ const title=mode==='buy'?`구매 · ${name}`:`판매 · ${name}`;
+ const tip=mode==='buy'?`보유 ${have} · 개당 ${unitBuy}🪙`:`보유 ${have} · 개당 ${unitSell}🪙`;
+ box.style.display='flex';
+ box.innerHTML=`<div class="qty-card"><button class="modal-x" onclick="closeQtyBox()" aria-label="닫기">✕</button>
+  <h3>${esc(title)}</h3>
+  <p class="qty-tip">${esc(tip)}</p>
+  <div class="qty-row"><button type="button" onclick="nudgeQty(-1)">−</button>
+   <input id="qtyIn" type="number" min="1" max="${max}" value="${n|0}" oninput="setQtyN(this.value)">
+   <button type="button" onclick="nudgeQty(1)">+</button></div>
+  <div class="qty-quick"><button type="button" onclick="setQtyN(1)">1</button>
+   <button type="button" onclick="setQtyN(Math.min(${max},10))">10</button>
+   <button type="button" onclick="setQtyN(Math.min(${max},50))">50</button>
+   <button type="button" onclick="setQtyN(${max})">${mode==='buy'?'최대':'전부'}</button></div>
+  <p class="qty-total">${mode==='buy'?'결제':'회수'} <b>${total.toLocaleString()}🪙</b> · ${n|0}개</p>
+  <div class="qty-actions"><button type="button" onclick="closeQtyBox()">취소</button>
+   <button type="button" class="${mode==='sell'?'sell-btn':''}" onclick="confirmQty()">${mode==='buy'?'구매':'판매'}</button></div></div>`;
+ const inp=$('qtyIn');if(inp)setTimeout(()=>{inp.focus();inp.select()},0);
+}
+function closeModals(){closeQtyBox();panel=0;dexOpen=0;witchOpen=0;profOpen=0;stopMarketTimer();stopFireTimer();stopGrillAnim();stopBrewAnim();if(alleyOpen)closeAlleyUi(1);if(rouletteOpen)closeRouletteUi(1);if(mapGameOpen)closeMapGameUi(1);if($('discover'))$('discover').style.display='none';if($('npcbox'))$('npcbox').style.display='none';if($('witchbox'))$('witchbox').style.display='none';if($('profbox'))$('profbox').style.display='none';if(!tradeOpen&&$('tradebox'))$('tradebox').style.display='none';renderPanel();renderDex();syncModalShade()}
 function showChatLog(){const box=$('chatlog');if(!box||!chatLog.length)return;box.classList.remove('hide');clearTimeout(chatHideTimer);chatHideTimer=setTimeout(()=>{box.classList.add('hide')},6500)}
 function pushChat(nick,text,mine){chatLog.push({nick,text,mine:!!mine,t:Date.now()});if(chatLog.length>40)chatLog.shift();renderChatLog();showChatLog()}
 function renderChatLog(){const box=$('chatlog');if(!box)return;box.innerHTML=chatLog.map(c=>`<div class="cl${c.mine?' me':''}"><b>${esc(c.nick)}</b>${esc(c.text)}</div>`).join('');box.scrollTop=box.scrollHeight;if(!chatLog.length)box.classList.add('hide')}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const jsStr=s=>String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
 function toast(t,bad){const d=document.createElement('div');d.textContent=t;if(bad)d.className='bad';$('toast').append(d);setTimeout(()=>d.remove(),3300)}
 function eqTags(){
  const s=new Set(((st.eq&&st.eq.on)||[]).filter(Boolean).map(id=>(EQ.find(e=>e.id==id)||{}).tag));
@@ -61,7 +111,7 @@ function hud(){
  if(!box||!main||!extra||!tog)return;
  box.classList.toggle('open',!!statOpen);
  main.textContent=`🪙 ${st.coins} · 🪱 ${baitCount()}`;
- extra.innerHTML=`🎣 ${st.rod?esc(RODS[st.rod].n):'없음'} · 히팅존↑${tags?' '+tags:''}<br>🪱 ${b?esc(b.n)+' ×'+(baitInv()[b.id]|0):'미끼 없음'}<br>🐱 ${aff}/100${st.catFollow?' · 동행':''}${pat?' · '+esc(pat.n):''}${lucky?(pat&&pat.rare?' · ✨대행운':' · 🍀낚시행운'):''}${m?`<br>📜 ${esc(m.n)} ${m.cur}/${m.need}${m.done?' ✅':''}`:''}`;
+ extra.innerHTML=`🎣 ${st.rod?`+${st.rod} ${esc(RODS[st.rod].n)}`:'없음'} · 히팅존↑${tags?' '+tags:''}<br>🪱 ${b?esc(b.n)+' ×'+(baitInv()[b.id]|0):'미끼 없음'}<br>🐱 ${aff}/100${st.catFollow?' · 동행':''}${pat?' · '+esc(pat.n):''}${lucky?(pat&&pat.rare?' · ✨대행운':' · 🍀낚시행운'):''}${m?`<br>📜 ${esc(m.n)} ${m.cur}/${m.need}${m.done?' ✅':''}`:''}`;
  tog.textContent=statOpen?'접기':'더보기';
 }
 function catPatternOf(id){return(CAT_PATTERNS||[]).find(p=>p.id===id)||null}
@@ -81,8 +131,8 @@ function on(m){
  else if(m.t=='authfail'){localStorage.removeItem('token');showAuth();$('err').textContent=m.msg||'다시 로그인해 주세요'}
  else if(m.t=='logoutok'){localStorage.removeItem('token');showAuth()}
  else if(m.t=='authok'){if(m.token)localStorage.token=m.token;localStorage.uid=m.name;myName=m.name;st.coins=Number.isFinite(Number(m.coins))?Math.max(0,Math.floor(Number(m.coins))):0;unlocked=m.maps||['field'];selMap=unlocked[0]||'field';$('auth').style.display='none';$('main').style.display='block';$('lobby').classList.add('playing');$('err').textContent='';$('upw').value='';who();renderMapPick();refresh()}
- else if(m.t=='joined'){me=m.id;map=m.map;mapId=m.mapId;MAPS=m.maps||MAPS;FISH=m.fish;RODS=m.rods;EQ=m.equip;BAITS=m.baits||[];CAT_PATTERNS=m.catPatterns||[];TG=m.tags;LOOK=m.look||LOOK;THEMES=m.themes||[];BAIT_BOX=m.baitBox||BAIT_BOX;APPRAISE_COST=m.appraiseCost||APPRAISE_COST;roomTheme=m.theme||'default';roomOwner=m.owner||'';unlocked=m.unlocked||unlocked;sehi=m.sehi||sehi;witch=m.witch||witch;market=m.market||market;fire=m.fire||fire;alley=m.alley||alley;roulette=m.roulette||roulette;ALLEY_CATS=m.alleyCats||ALLEY_CATS;st=m.me||st;st.shop=st.shop||{pot:[],stall:[],reviews:[],regulars:[],grillBag:[],nid:1,baitInv:{},baitId:null};st.catAff=st.catAff|0;st.catFollow=!!st.catFollow;st.catPattern=st.catPattern||(st.shop&&st.shop.catPattern)||null;st.coins=Number.isFinite(Number(st.coins))?Math.max(0,Math.floor(Number(st.coins))):0;items={};icons={};lookThumbs={};lookHover=null;m.items.forEach(i=>items[i.id]=i);pl={};m.players.forEach(add);roomName=m.name||'';roomMax=m.max|0||10;tradeOpen=0;profOpen=0;hideTradeReq();if($('tradebox'))$('tradebox').style.display='none';if($('profbox'))$('profbox').style.display='none';syncRn();mode='game';$('lobby').style.display='none';$('game').style.display='block';$('err').textContent='';cam.x=pl[me].x;cam.y=pl[me].y;hud();syncFishBtn()}
- else if(m.t=='map'){map=m.map;mapId=m.mapId;if(m.theme)roomTheme=m.theme;items={};(m.items||[]).forEach(i=>items[i.id]=i);syncRn()}
+ else if(m.t=='joined'){me=m.id;map=m.map;mapId=m.mapId;MAPS=m.maps||MAPS;FISH=m.fish;RODS=m.rods;EQ=m.equip;BAITS=m.baits||[];CAT_PATTERNS=m.catPatterns||[];TG=m.tags;LOOK=m.look||LOOK;THEMES=m.themes||[];BAIT_BOX=m.baitBox||BAIT_BOX;APPRAISE_COST=m.appraiseCost||APPRAISE_COST;roomTheme=m.theme||'default';roomOwner=m.owner||'';unlocked=m.unlocked||unlocked;sehi=m.sehi||sehi;witch=m.witch||witch;market=m.market||market;fire=m.fire||fire;alley=m.alley||alley;roulette=m.roulette||roulette;ALLEY_CATS=m.alleyCats||ALLEY_CATS;mapNpcs=m.mapNpcs||[];st=m.me||st;st.shop=st.shop||{pot:[],stall:[],reviews:[],regulars:[],grillBag:[],nid:1,baitInv:{},baitId:null};st.catAff=st.catAff|0;st.catFollow=!!st.catFollow;st.catPattern=st.catPattern||(st.shop&&st.shop.catPattern)||null;st.coins=Number.isFinite(Number(st.coins))?Math.max(0,Math.floor(Number(st.coins))):0;items={};icons={};lookThumbs={};lookHover=null;m.items.forEach(i=>items[i.id]=i);pl={};m.players.forEach(add);roomName=m.name||'';roomMax=m.max|0||10;tradeOpen=0;profOpen=0;hideTradeReq();closeMapGameUi(0);if($('tradebox'))$('tradebox').style.display='none';if($('profbox'))$('profbox').style.display='none';syncRn();mode='game';$('lobby').style.display='none';$('game').style.display='block';$('err').textContent='';cam.x=pl[me].x;cam.y=pl[me].y;hud();syncFishBtn()}
+ else if(m.t=='map'){map=m.map;mapId=m.mapId;if(m.theme)roomTheme=m.theme;mapNpcs=m.mapNpcs||[];items={};(m.items||[]).forEach(i=>items[i.id]=i);closeMapGameUi(0);nearMapNpcId=null;syncRn()}
  else if(m.t=='theme'){roomTheme=m.id||'default';toast('방 테마가 바뀌었어요')}
  else if(m.t=='pj'){add(m);syncRn()}else if(m.t=='pl'){delete pl[m.id];syncRn()}
  else if(m.t=='profile'){showProfile(m)}
@@ -94,7 +144,7 @@ function on(m){
  else if(m.t=='tradeCancel'){hideTradeReq();closeTradeUi();toast(m.reason||'교환 취소',1)}
  else if(m.t=='tradeDone'){closeTradeUi();if(panel)renderPanel()}
  else if(m.t=='appraised'){if(st.shop){st.shop.appraised=st.shop.appraised||{};st.shop.appraised[m.id]=1}if(dexOpen)renderDex()}
- else if(m.t=='enhance'){if(m.ok)toast('⚡ 강화 성공!');else toast('💥 강화 실패… 낚시대가 부서졌어요',1);if(panel)renderPanel()}
+ else if(m.t=='enhance'){if(m.ok)toast(`⚡ 강화 성공! +${m.rod|0}`);else toast('💥 강화 실패… 낚시대가 부서졌어요',1);if(panel)renderPanel()}
  else if(m.t=='look'&&pl[m.id]){pl[m.id].look=m.look;pl[m.id].eq=m.eq}
  else if(m.t=='cat'){if(pl[m.id]){pl[m.id].catFollow=!!m.follow;pl[m.id].catPattern=m.pattern||null}if(m.id===me){st.catFollow=!!m.follow;st.catPattern=m.pattern||null;if(st.shop)st.shop.catPattern=m.pattern||null;hud()}}
  else if(m.t=='s')m.p.forEach(([id,x,y,d,mv,f])=>{const p=pl[id];if(p){p.tx=x;p.ty=y;p.dir=d;p.mv=mv;p.f=f}});
@@ -121,6 +171,9 @@ function on(m){
  else if(m.t=='npc'){const b=$('npcbox');b.style.display='block';b.innerHTML=`<h2>🎀 세히</h2><div class="box">${esc(m.text||'')}</div>${m.mission?`<div class="bar"><i style="width:${(m.mission.cur/m.mission.need)*100}%"></i></div><small>${m.mission.cur}/${m.mission.need}</small>`:''}<div class="row" style="margin-top:8px"><button style="flex:1" onclick="$('npcbox').style.display='none';syncModalShade()">닫기</button>${st.mission&&!st.mission.done?`<button style="flex:1;background:#ef9a9a" onclick="tx({t:'npc',act:'skip'});$('npcbox').style.display='none';syncModalShade()">포기</button>`:''}</div>`;syncModalShade()}
  else if(m.t=='alley'){handleAlleyMsg(m)}
  else if(m.t=='roulette'){handleRouletteMsg(m)}
+ else if(m.t=='lumi'){handleLumiMsg(m)}
+ else if(m.t=='forge'){handleForgeMsg(m)}
+ else if(m.t=='rps'){handleRpsMsg(m)}
  else if(m.t=='fish'){const s=m.s;
   if(s=='cast')stopMini();
   else if(s=='bite')startMini(m);
@@ -240,49 +293,77 @@ function renderPanel(){const p=$('panel');if(!panel){p.style.display='none';sync
  const keepY=(panelScrollKeep.tab===bagTab)?(panelScrollEl(p)?panelScrollEl(p).scrollTop:panelScrollKeep.y):0;
  const own=(st.eq&&st.eq.own)||[],on=(st.eq&&st.eq.on)||[],lk=st.look||{hair:0,outfit:0,hat:0,own:[]};
  const bsel=baitOf();
- let head=`<div class="modal-head"><button class="modal-x" onclick="panel=0;renderPanel()" aria-label="닫기">✕</button><h2>${near?'🏪 픽셀 상점':'🎒 가방'}</h2><div style="text-align:center;margin-top:6px">🪙 <b>${coinsOf()}</b> · 🎣 ${st.rod?RODS[st.rod].n:'없음'} · 🪱 ${baitCount()}</div>`;
+ let head=`<div class="modal-head"><button class="modal-x" onclick="panel=0;renderPanel()" aria-label="닫기">✕</button><h2>${near?'🏪 픽셀 상점':'🎒 가방'}</h2><div style="text-align:center;margin-top:6px">🪙 <b>${coinsOf()}</b> · 🎣 ${st.rod?`+${st.rod} ${esc(RODS[st.rod].n)}`:'없음'} · 🪱 ${baitCount()}</div>`;
  head+=`<div class="tabs" style="margin:8px 0 0"><button class="${bagTab==0?'on':''}" onclick="bagTab=0;renderPanel()">🐟 물고기</button><button class="${bagTab==1?'on':''}" onclick="bagTab=1;renderPanel()">🧰 장비</button><button class="${bagTab==2?'on':''}" onclick="bagTab=2;renderPanel()">👗 꾸미기</button><button class="${bagTab==3?'on':''}" onclick="bagTab=3;renderPanel()">🗺️ 맵</button></div></div>`;
  let body='<div class="modal-body">';
  if(bagTab==0){
-  const nx=RODS[st.rod+1],cur=st.rod?RODS[st.rod]:null,list=FISH.filter(f=>st.inv[f.id]),tot=list.reduce((a,f)=>a+f.pr*st.inv[f.id],0);
+  const nx=RODS[st.rod+1],cur=st.rod?RODS[st.rod]:null;
+  const allFish=FISH.filter(f=>(st.inv[f.id]|0)>0);
+  const list=fishTierTab?allFish.filter(f=>(f.t|0)===fishTierTab):allFish;
+  const tot=list.reduce((a,f)=>a+f.pr*(st.inv[f.id]|0),0);
   const enh=rodEnhanceInfo(st.rod);
   if(near){
    if(!st.rod){
     const first=RODS[1];
-    if(first) body+=`<div class="fr rod-up"><img src="${rodIcon(1)}" alt=""><div class="meta"><b>${esc(first.n)}</b><br><small>${first.cost}🪙 · 첫 낚시대 확정 구매</small></div><button onclick="tx({t:'buy'})">구매</button></div>`;
-   }else if(enh){
-    body+=`<div class="fr rod-up"><img src="${rodIcon(enh.next)}" alt=""><div class="meta"><b>⚡ ${esc(enh.name)} 강화</b><br><small>${enh.cost}🪙 · 성공 ${Math.round(enh.ok*100)}% · 실패 시 0단계<br>현재 ${cur?esc(cur.n):'-'}</small></div><button style="background:linear-gradient(#ffe082,#f9a825)" onclick="tx({t:'enhance'})">강화</button></div>`;
+    if(first) body+=`<div class="fr rod-up"><img src="${rodIcon(1)}" alt=""><div class="meta"><b>${esc(first.n)}</b><br><small>${first.cost}🪙 · 0 → 1단계 확정 구매</small></div><button onclick="tx({t:'buy'})">구매</button></div>`;
    }else{
-    body+=`<div class="fr rod-up"><img src="${rodIcon(st.rod)}" alt=""><div class="meta"><b>최고 낚시대 ✨</b><br><small>히팅존 최대 · ${esc(cur.n)}</small></div></div>`;
+    const rodSell=rodSellValue(st.rod);
+    const canSell=rodSell>0;
+    const sellBtn=canSell
+      ?`<button class="sell-btn" onclick="if(confirm('+${st.rod} 낚시대를 팔고 +0부터 다시 시작할까요?\\n(+${rodSell.toLocaleString()}🪙)'))tx({t:'sell',kind:'rod'})">판매</button>`
+      :`<button class="sell-btn" disabled title="+2부터 판매">판매 불가</button>`;
+    const sellLine=canSell?`판매가 ${rodSell.toLocaleString()}🪙`:'판매 불가';
+    if(enh){
+     body+=`<div class="fr rod-up"><div class="rod-top"><img src="${rodIcon(st.rod)}" alt=""><div class="meta"><b>+${st.rod} ${esc(cur?cur.n:'낚시대')}</b><br><small>강화 ${enh.cost.toLocaleString()}🪙 · 성공 ${Math.round(enh.ok*100)}% · ${sellLine}</small></div></div><div class="rod-actions"><button style="background:linear-gradient(#ffe082,#f9a825)" onclick="tx({t:'enhance'})">강화</button>${sellBtn}</div></div>`;
+    }else{
+     body+=`<div class="fr rod-up"><div class="rod-top"><img src="${rodIcon(st.rod)}" alt=""><div class="meta"><b>+${st.rod} ${esc(cur.n)}</b><br><small>${sellLine}</small></div></div><div class="rod-actions">${sellBtn}</div></div>`;
+    }
    }
    body+=`<div class="fr"><b>🎁 ${esc(BAIT_BOX.label||'미끼 랜덤 박스')}</b><small>${BAIT_BOX.price}🪙 · ${BAIT_BOX.n||6}개 랜덤</small><button onclick="tx({t:'buybaitbox'})">구매</button></div>`;
-   if(list.length)body+=`<button onclick="tx({t:'sell',id:'all'})" style="width:100%">전부 팔기 (+${tot}🪙)</button>`;
   }
-  body+=list.length?list.map(f=>`<div class="fr"><img src="${icon(f)}"><span style="color:${TC[f.t]};font-size:12px">${TN[f.t]}</span> ${f.n} ×${st.inv[f.id]}<small>${f.pr}🪙</small>${near?`<button onclick="tx({t:'sell',id:'${f.id}'})">팔기</button>`:''}</div>`).join(''):'<p style="text-align:center"><i>잡은 물고기 없음</i></p>';
+  body+=`<div class="eq-subs fish-tiers">`;
+  body+=`<button type="button" class="${fishTierTab==0?'on':''}" onclick="fishTierTab=0;renderPanel()">전체</button>`;
+  for(let t=1;t<=5;t++)body+=`<button type="button" class="${fishTierTab==t?'on':''}" style="${fishTierTab==t?'':'color:'+TC[t]}" onclick="fishTierTab=${t};renderPanel()">${TN[t]}</button>`;
+  body+=`</div>`;
+  if(!near&&list.length)body+=`<p style="font-size:12px;color:#6d4c41;text-align:center;margin:0 0 8px">상점 앞에서 판매할 수 있어요</p>`;
+  body+=list.length?list.map(f=>`<div class="fr"><img src="${icon(f)}"><span style="color:${TC[f.t]};font-size:12px">${TN[f.t]}</span> ${esc(f.n)} ×${st.inv[f.id]|0}<small>${f.pr}🪙</small>${near?`<button onclick="tx({t:'sell',kind:'fish',id:'${f.id}'})">팔기</button>`:''}</div>`).join(''):`<p style="text-align:center"><i>${fishTierTab?TN[fishTierTab]+' 물고기 없음':'잡은 물고기 없음'}</i></p>`;
+  if(near&&list.length){
+   const sellId=fishTierTab?`tier:${fishTierTab}`:'all';
+   const sellLabel=fishTierTab?`${TN[fishTierTab]} 전부 팔기`:'전부 팔기';
+   body+=`<div class="sell-bulk" style="margin-top:10px"><button onclick="tx({t:'sell',kind:'fish',id:'${sellId}'})">${sellLabel} (+${tot}🪙)</button></div>`;
+  }
  }else if(bagTab==1){
   if(eqSubTab<0||eqSubTab>2)eqSubTab=0;
   body+=`<div class="eq-subs">`+SLOTN.map((n,i)=>`<button type="button" class="${eqSubTab==i?'on':''}" onclick="eqSubTab=${i};renderPanel()">${n}</button>`).join('')+`</div>`;
   body+=`<div class="eq-help" style="font-size:12px;line-height:1.4;color:#6d4c41;background:#fff8e1;border:2px dashed #e0d2b0;border-radius:10px;padding:8px 10px;margin:0 0 10px">${esc(SLOT_HELP[eqSubTab])}</div>`;
   if(eqSubTab===0){
-   body+=bsel?`<div class="eq-now">선택중 <b>${esc(bsel.n)}</b> ${TG[bsel.tag]?TG[bsel.tag][1]:''} ×${baitInv()[bsel.id]|0}<br><small style="font-weight:600;color:#5d4037">${esc(baitTip(bsel))}</small></div>`:`<div class="eq-now">선택된 미끼 없음 · 보유 ${baitCount()}개</div>`;
+   body+=bsel
+    ?`<div class="eq-now bait-using">장착 중 <b>${esc(bsel.n)}</b> ${TG[bsel.tag]?TG[bsel.tag][1]:''} · 보유 <b>${baitInv()[bsel.id]|0}</b>개<br><small style="font-weight:600;color:#5d4037">${esc(baitTip(bsel))}</small></div>`
+    :`<div class="eq-now bait-empty">미끼 미선택 · 전체 보유 ${baitCount()}개<br><small>박스를 눌러 장착하세요 (자동 전환 없음)</small></div>`;
+   if(near)body+=`<p style="font-size:12px;color:#6d4c41;margin:0 0 8px;text-align:center">상점 앞 · 구매/판매 시 수량 선택 · 판매가 40%</p>`;
    body+=`<div class="eq-list">`+(BAITS||[]).map(b=>{
     const n=baitInv()[b.id]|0,seld=(st.shop&&st.shop.baitId)===b.id&&n>0,tag=TG[b.tag]?TG[b.tag][1]:'•';
-    const pack=b.pack||1,cost=b.price*pack;
-    const btn=n?`<button type="button" onclick="tx({t:'setbait',id:'${b.id}'})">${seld?'사용중':'선택'}</button>`:'';
-    const buy=near?`<button type="button" onclick="tx({t:'buybait',id:'${b.id}',n:1})">${pack}개 ${cost}🪙</button>`:`<button type="button" disabled>상점</button>`;
-    return`<div class="eq-row${seld?' on':''}${n?'':' locked'}"><div class="eq-ico">${tag}</div><div class="eq-meta"><b>T${b.tier} ${esc(b.n)}${seld?'<span class="eq-badge">선택</span>':''}</b><span class="eq-desc">${esc(baitTip(b))} · 보유 ${n}</span></div><div class="eq-side"><small>${b.price}🪙/개</small>${btn}${buy}</div></div>`;
+    const buy=near?`<button type="button" onclick="event.stopPropagation();openBaitQty('buy','${b.id}')">구매</button>`:'';
+    const sell=near&&n?`<button type="button" class="sell-btn" onclick="event.stopPropagation();openBaitQty('sell','${b.id}')">판매</button>`:'';
+    const click=n?`onclick="tx({t:'setbait',id:'${b.id}'})" role="button" tabindex="0"`:'';
+    return`<div class="eq-row bait-row${seld?' using':''}${n?' can-pick':''}${n?'':' empty'}" ${click}><div class="eq-ico">${tag}</div><div class="eq-meta"><b>${esc(b.n)}${seld?'<span class="eq-badge use">장착 중</span>':''}</b><span class="eq-desc">${esc(baitTip(b))}</span><span class="bait-have">보유 <b>${n}</b>개 · ${b.price}🪙/개</span></div><div class="eq-side bait-actions">${buy}${sell}</div></div>`;
    }).join('')+`</div>`;
   }else{
    const slotItems=EQ.filter(e=>e.slot==eqSubTab);
    const ownedN=slotItems.filter(e=>own.includes(e.id)).length;
    const cur=on[eqSubTab]?EQ.find(e=>e.id===on[eqSubTab]):null;
    body+=cur?`<div class="eq-now">장착중 <b>${esc(cur.n)}</b> ${TG[cur.tag]?TG[cur.tag][1]:''}<br><small style="font-weight:600;color:#5d4037">${esc(eqTip(cur))}</small></div>`:`<div class="eq-now">장착된 ${SLOTN[eqSubTab]} 없음 · 보유 ${ownedN}/${slotItems.length}</div>`;
+   if(near&&ownedN>0)body+=`<p style="font-size:12px;color:#6d4c41;margin:0 0 8px;text-align:center">상점 앞 · 장비 판매가 = 구매가의 45% (드롭템 25🪙)</p>`;
    body+=`<div class="eq-list">`+slotItems.map(e=>{
     const has=own.includes(e.id),eqd=on[eqSubTab]===e.id,tag=TG[e.tag]?TG[e.tag][1]:'•';
     const tip=eqTip(e);
-    const cost=has?(eqd?'장착 중':'보유'):(e.price?e.price+'🪙':'🎣드롭');
-    const btn=has?`<button type="button" onclick="tx({t:'equip',id:'${e.id}'})">${eqd?'해제':'장착'}</button>`:(near&&e.price?`<button type="button" onclick="tx({t:'buyeq',id:'${e.id}'})">구매</button>`:`<button type="button" disabled>${e.price?'상점':'드롭'}</button>`);
-    return`<div class="eq-row${eqd?' on':''}${has?'':' locked'}"><div class="eq-ico">${tag}</div><div class="eq-meta"><b>${has?'':'🔒 '}${esc(e.n)}${eqd?'<span class="eq-badge">장착</span>':''}</b><span class="eq-desc">${esc(tip)}</span></div><div class="eq-side"><small>${cost}</small>${btn}</div></div>`;
+    const sellP=e.price?Math.max(1,Math.floor(e.price*0.45)):25;
+    const status=has?(eqd?'장착 중':'보유'):(e.price?`가격 ${e.price}🪙`:'🎣 드롭');
+    const canBuy=!has&&near&&e.price;
+    const btn=has?`<button type="button" onclick="tx({t:'equip',id:'${e.id}'})">${eqd?'해제':'장착'}</button>`:(canBuy?`<button type="button" onclick="tx({t:'buyeq',id:'${e.id}'})">구매</button>`:`<button type="button" disabled>${e.price?'상점':'드롭'}</button>`);
+    const sell=near&&has?`<button type="button" class="sell-btn" onclick="if(confirm('${jsStr(e.n)}을(를) ${sellP}🪙에 팔까요?'))tx({t:'sell',kind:'eq',id:'${e.id}'})">팔기 ${sellP}🪙</button>`:'';
+    const rowCls=eqd?' on':(has||canBuy)?'':' locked';
+    return`<div class="eq-row${rowCls}"><div class="eq-ico">${tag}</div><div class="eq-meta"><b>${has||canBuy?'':'🔒 '}${esc(e.n)}${eqd?'<span class="eq-badge">장착 중</span>':''}</b><span class="eq-desc">${esc(tip)}</span><span class="bait-have">${status}</span></div><div class="eq-side">${btn}${sell}</div></div>`;
    }).join('')+`</div>`;
   }
  }else if(bagTab==2){
@@ -295,7 +376,8 @@ function renderPanel(){const p=$('panel');if(!panel){p.style.display='none';sync
    if(!list)return;body+=`<b>${title}</b>`;list.forEach((it,i)=>{const key=k+':'+i,has=i==0||(lk.own||[]).includes(key),eqd=lk[k]==i;
     const thumb=lookThumb(k,i);
     const src=has?'보유':(it.cat?'🐱선물':it.fish?'🎣낚시':it.brew?'🍲항아리':(it.price?it.price+'🪙':''));
-    body+=`<div class="fr look-row ${eqd?'on':''}" style="${has?'':'opacity:.6'}" onmouseenter="lookHover={kind:'${k}',idx:${i}};paintLookPrev()" onmouseleave="lookHover=null;paintLookPrev()" onclick="pickLook('${k}',${i},${has?1:0})"><img class="look-thumb" src="${thumb}"><span>${esc(it.n)}${eqd?' <span style="color:#2e7d32;font-size:12px">착용</span>':''}</span><small>${src}</small>${has?`<button onclick="event.stopPropagation();tx({t:'setlook',kind:'${k}',idx:${i}})">${eqd?'착용중':'착용'}</button>`:(near&&!it.cat&&!it.fish&&!it.brew&&it.price?`<button onclick="event.stopPropagation();tx({t:'buylook',kind:'${k}',idx:${i}})">구매</button>`:'')}</div>`})});
+    const canBuyLook=!has&&near&&!it.cat&&!it.fish&&!it.brew&&it.price;
+    body+=`<div class="fr look-row ${eqd?'on':''}" style="${has||canBuyLook?'':'opacity:.6'}" onmouseenter="lookHover={kind:'${k}',idx:${i}};paintLookPrev()" onmouseleave="lookHover=null;paintLookPrev()" onclick="pickLook('${k}',${i},${has?1:0})"><img class="look-thumb" src="${thumb}"><span>${esc(it.n)}${eqd?' <span style="color:#2e7d32;font-size:12px">착용</span>':''}</span><small>${src}</small>${has?`<button onclick="event.stopPropagation();tx({t:'setlook',kind:'${k}',idx:${i}})">${eqd?'착용중':'착용'}</button>`:(canBuyLook?`<button onclick="event.stopPropagation();tx({t:'buylook',kind:'${k}',idx:${i}})">구매</button>`:'')}</div>`})});
   body+='</div>';
   p.innerHTML=head+body;restorePanelScroll(p,keepY);panelScrollKeep={tab:bagTab,y:keepY};syncModalShade();setTimeout(()=>{paintLookPrev();restorePanelScroll(p,keepY)},0);return;
  }else{
@@ -323,7 +405,7 @@ function showProfile(m){
   <div class="fr"><b>코인</b><small>🪙 ${m.coins|0}</small></div>
   <div class="fr"><b>도감</b><small>${(m.dex&&m.dex.got)|0}/${(m.dex&&m.dex.total)|0}</small></div>
   <div style="font-size:12px;color:#6d4c41;margin:0 0 10px">${esc(mapLine||'')}</div>
-  <div class="fr"><b>낚시대</b><small>${RODS[m.rod]?esc(RODS[m.rod].n):'-'}</small></div>
+  <div class="fr"><b>낚시대</b><small>${m.rod&&RODS[m.rod]?`+${m.rod|0} ${esc(RODS[m.rod].n)}`:'-'}</small></div>
   <div class="row" style="margin-top:10px;gap:8px">
    <button style="flex:1" onclick="tx({t:'tradeAsk',id:${m.id|0}});profOpen=0;$('profbox').style.display='none'">🤝 교환</button>
    ${m.canKick?`<button style="flex:1;background:#ef9a9a" onclick="doKick(${m.id|0})">👢 강퇴</button>`:''}
@@ -922,6 +1004,186 @@ function renderRouletteUi(text,opt){
   const ang=(rouletteSpin&&rouletteSpin.angle)||0;
   paintRouletteWheel(ang,roulettePhase==='result'||(rouletteSpin&&rouletteSpin.done)?(rouletteSpin&&rouletteSpin.land):null);
 }
+function stopLumiAnim(){if(lumiRAF){cancelAnimationFrame(lumiRAF);lumiRAF=null}}
+function closeMapGameUi(cancelServer){
+  const was=mapGameOpen;mapGameOpen=0;stopLumiAnim();lumiState=null;forgeState=null;
+  if(cancelServer&&was){
+    if(was==='lumi')tx({t:'lumi',act:'cancel'});
+    else if(was==='forge')tx({t:'forge',act:'cancel'});
+    else if(was==='rps')tx({t:'rps',act:'cancel'});
+  }
+  rpsState=null;
+  const b=$('npcbox');
+  if(b&&was&&!alleyOpen&&!rouletteOpen)b.style.display='none';
+  syncModalShade();
+}
+function talkMapNpc(id){
+  if(alleyOpen)closeAlleyUi(1);if(rouletteOpen)closeRouletteUi(1);if(mapGameOpen)closeMapGameUi(1);
+  if(id==='lumi')tx({t:'lumi',act:'talk'});
+  else if(id==='bulddong')tx({t:'forge',act:'talk'});
+  else if(id==='tongtong')tx({t:'rps',act:'talk'});
+}
+function handleLumiMsg(m){
+  if(m.phase==='close'){closeMapGameUi(0);return}
+  if(m.phase==='talk'){renderLumiTalk(m.text);return}
+  if(m.phase==='play'){startLumiPlay(m);return}
+  if(m.phase==='caught'&&lumiState){
+    lumiState.caught=m.caught|0;
+    if(lumiState.bugs)lumiState.bugs=lumiState.bugs.filter(b=>b.id!==(m.id|0));
+    const stEl=$('mapGameStatus');if(stEl)stEl.textContent=`반딧불 ${lumiState.caught}/${lumiState.need}`;
+    return;
+  }
+  if(m.phase==='result'){
+    stopLumiAnim();mapGameOpen='lumi';
+    renderMapGameShell('✨ 루미',m.win?`성공! +${m.coins|0}🪙 · 미끼`:`시간 초과… ${m.caught|0}마리`,
+      `<button style="width:100%" onclick="tx({t:'lumi',act:'start'})">다시</button><button style="width:100%;margin-top:6px" onclick="closeMapGameUi(0)">닫기</button>`);
+  }
+}
+function renderLumiTalk(text){
+  mapGameOpen='lumi';
+  renderMapGameShell('✨ 루미',text||'반딧불 3마리를 잡아줘!',
+    `<button style="width:100%;background:#ffe082" onclick="tx({t:'lumi',act:'start'})">시작!</button>`);
+}
+function startLumiPlay(m){
+  stopLumiAnim();mapGameOpen='lumi';
+  lumiState={need:m.need|3,caught:0,endsAt:performance.now()+(m.ms|12000),bugs:(m.bugs||[]).map(b=>({...b})),t0:performance.now()};
+  renderMapGameShell('✨ 루미',`반딧불 0/${lumiState.need}`,
+    `<canvas id="lumiCanvas" class="map-game-canvas" width="260" height="160"></canvas><div class="map-game-hint">반딧불을 탭!</div>`);
+  const c=$('lumiCanvas');
+  if(c)c.onclick=e=>{
+    if(!lumiState||mapGameOpen!=='lumi')return;
+    const r=c.getBoundingClientRect(),x=(e.clientX-r.left)*(c.width/Math.max(1,r.width)),y=(e.clientY-r.top)*(c.height/Math.max(1,r.height));
+    let best=null,bd=22;
+    (lumiState.bugs||[]).forEach(b=>{const d=Math.hypot(b.x-x,b.y-y);if(d<bd){bd=d;best=b}});
+    if(best)tx({t:'lumi',act:'catch',id:best.id});
+  };
+  const tick=now=>{
+    if(!lumiState||mapGameOpen!=='lumi')return;
+    const left=Math.max(0,lumiState.endsAt-now);
+    const stEl=$('mapGameStatus');if(stEl)stEl.textContent=`반딧불 ${lumiState.caught}/${lumiState.need} · ${(left/1000).toFixed(1)}s`;
+    (lumiState.bugs||[]).forEach(b=>{
+      b.x+=b.vx*(16);b.y+=b.vy*(16);
+      if(b.x<8||b.x>252)b.vx*=-1;if(b.y<8||b.y>152)b.vy*=-1;
+      b.x=Math.max(8,Math.min(252,b.x));b.y=Math.max(8,Math.min(152,b.y));
+    });
+    paintLumi();
+    if(left<=0){lumiRAF=null;return}
+    lumiRAF=requestAnimationFrame(tick);
+  };
+  paintLumi();lumiRAF=requestAnimationFrame(tick);
+}
+function paintLumi(){
+  const c=$('lumiCanvas');if(!c||!lumiState)return;
+  const ctx=c.getContext('2d'),W=c.width,H=c.height,t=performance.now();
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#0d1f12';ctx.fillRect(0,0,W,H);
+  (lumiState.bugs||[]).forEach(b=>{
+    const glow=0.55+0.45*Math.sin(t/180+b.id);
+    ctx.beginPath();ctx.arc(b.x,b.y,7,0,Math.PI*2);
+    ctx.fillStyle=`rgba(180,255,80,${0.15+glow*0.25})`;ctx.fill();
+    ctx.beginPath();ctx.arc(b.x,b.y,3,0,Math.PI*2);
+    ctx.fillStyle=`rgba(210,255,120,${0.7+glow*0.3})`;ctx.fill();
+  });
+}
+function handleForgeMsg(m){
+  if(m.phase==='close'){closeMapGameUi(0);return}
+  if(m.phase==='talk'){mapGameOpen='forge';renderMapGameShell('🔨 불똥',m.text||'타이밍에 맞춰 망치!',`<button style="width:100%;background:#ffab91" onclick="tx({t:'forge',act:'start'})">대장간 시작</button>`);return}
+  if(m.phase==='play'){startForgePlay(m);return}
+  if(m.phase==='hit'&&forgeState){
+    forgeState.hits=m.hits|0;forgeState.good=m.good|0;
+    const stEl=$('mapGameStatus');if(stEl)stEl.textContent=`성공 ${forgeState.good}/${forgeState.need} · 타격 ${forgeState.hits}/${forgeState.need}`;
+    if(m.ok)toast('딱!');else toast('빗나감',1);
+    if(forgeState.hits<forgeState.need)queueForgeSwing();
+    return;
+  }
+  if(m.phase==='result'){
+    mapGameOpen='forge';forgeState=null;
+    renderMapGameShell('🔨 불똥',m.buff?`완벽! +${m.coins|0}🪙 · 히팅존↑`:`결과 ${m.good|0}/3 · +${m.coins|0}🪙`,
+      `<button style="width:100%" onclick="tx({t:'forge',act:'start'})">다시</button><button style="width:100%;margin-top:6px" onclick="closeMapGameUi(0)">닫기</button>`);
+  }
+}
+function startForgePlay(m){
+  mapGameOpen='forge';
+  forgeState={hits:0,need:m.need|3,good:0,cursor:0,dir:1,zone:42,zw:16,swinging:0};
+  renderMapGameShell('🔨 불똥',`성공 0/${forgeState.need}`,
+    `<div class="forge-bar"><i id="forgeZone"></i><b id="forgeCur"></b></div><button id="forgeHitBtn" style="width:100%;background:#ff8a65;margin-top:10px" onclick="forgeHit()">망치!</button>`);
+  syncForgeBar();queueForgeSwing();
+}
+function queueForgeSwing(){
+  if(!forgeState||mapGameOpen!=='forge')return;
+  forgeState.zone=28+Math.random()*44|0;
+  forgeState.zw=14+Math.random()*6|0;
+  forgeState.cursor=Math.random()<0.5?4:96;
+  forgeState.dir=forgeState.cursor<50?1:-1;
+  forgeState.swinging=1;
+  syncForgeBar();
+  const step=()=>{
+    if(!forgeState||!forgeState.swinging||mapGameOpen!=='forge')return;
+    forgeState.cursor+=forgeState.dir*(2.4+forgeState.hits*0.35);
+    if(forgeState.cursor>=100){forgeState.cursor=100;forgeState.dir=-1}
+    if(forgeState.cursor<=0){forgeState.cursor=0;forgeState.dir=1}
+    syncForgeBar();
+    forgeState._raf=requestAnimationFrame(step);
+  };
+  if(forgeState._raf)cancelAnimationFrame(forgeState._raf);
+  forgeState._raf=requestAnimationFrame(step);
+}
+function syncForgeBar(){
+  const z=$('forgeZone'),c=$('forgeCur');if(!z||!c||!forgeState)return;
+  z.style.left=forgeState.zone+'%';z.style.width=forgeState.zw+'%';
+  c.style.left=forgeState.cursor+'%';
+}
+function forgeHit(){
+  if(!forgeState||!forgeState.swinging||mapGameOpen!=='forge')return;
+  forgeState.swinging=0;
+  if(forgeState._raf){cancelAnimationFrame(forgeState._raf);forgeState._raf=null}
+  const mid=forgeState.zone+forgeState.zw/2;
+  const ok=Math.abs(forgeState.cursor-mid)<=forgeState.zw/2+2;
+  tx({t:'forge',act:'hit',ok:ok?1:0});
+}
+function handleRpsMsg(m){
+  if(m.phase==='close'){closeMapGameUi(0);return}
+  if(m.phase==='bet'){
+    mapGameOpen='rps';if(m.min!=null)rpsMin=m.min|0;if(m.max!=null)rpsMax=m.max|0;
+    if(m.coins!=null)st.coins=m.coins|0;
+    rpsAmount=Math.min(Math.max(rpsAmount,rpsMin),Math.min(rpsMax,coinsOf()));
+    renderMapGameShell('🐧 통통',m.text||'가위바위보! 3판 2선승',
+      `<div class="rl-bet"><span class="rl-coin"></span><input id="rpsAmount" type="number" min="${rpsMin}" max="${Math.min(rpsMax,coinsOf())}" value="${rpsAmount}" onchange="rpsAmount=Math.floor(Number(this.value)||0)"><button class="rl-allin" onclick="rpsAmount=coinsOf();const i=$('rpsAmount');if(i)i.value=rpsAmount">올인</button></div>
+       <button style="width:100%;margin-top:8px;background:#90caf9" onclick="rpsBetGo()">걸기</button>`);
+    return;
+  }
+  if(m.phase==='play'||m.phase==='round'){
+    mapGameOpen='rps';rpsState={amount:m.amount|0,win:m.win|0,lose:m.lose|0};
+    if(m.coins!=null)st.coins=m.coins|0;
+    const line=m.phase==='round'?`너 ${rpsIcon(m.pick)} vs ${rpsIcon(m.npc)} 통통 · ${m.round==='win'?'이김':m.round==='lose'?'짐':'비김'}`:`${rpsState.win}승 ${rpsState.lose}패 · ${rpsState.amount}🪙`;
+    renderMapGameShell('🐧 통통',`${rpsState.win}승 ${rpsState.lose}패 · ${rpsState.amount}🪙`,
+      `<div class="map-game-hint">${esc(line)}</div><div class="rps-row">
+        <button onclick="tx({t:'rps',act:'pick',pick:'rock'})">바위</button>
+        <button onclick="tx({t:'rps',act:'pick',pick:'scissors'})">가위</button>
+        <button onclick="tx({t:'rps',act:'pick',pick:'paper'})">보</button>
+      </div>`);
+    return;
+  }
+  if(m.phase==='result'){
+    mapGameOpen='rps';rpsState=null;if(m.coins!=null)st.coins=m.coins|0;
+    const line=`너 ${rpsIcon(m.pick)} vs ${rpsIcon(m.npc)} · ${m.won?'승리 +'+(m.payout|0)+'🪙':'패배'}`;
+    renderMapGameShell('🐧 통통',line,
+      `<button style="width:100%" onclick="tx({t:'rps',act:'talk'})">한 판 더</button><button style="width:100%;margin-top:6px" onclick="closeMapGameUi(0)">닫기</button>`);
+  }
+}
+function rpsIcon(p){return p==='rock'?'바위':p==='scissors'?'가위':p==='paper'?'보':'?'}
+function rpsBetGo(){
+  const inp=$('rpsAmount');
+  const amount=Math.floor(Number(inp?inp.value:rpsAmount)||0);
+  rpsAmount=amount;
+  tx({t:'rps',act:'bet',amount});
+}
+function renderMapGameShell(title,status,body){
+  const b=$('npcbox');if(!b)return;b.style.display='block';alleyOpen=0;rouletteOpen=0;
+  b.innerHTML=`<div class="modal-head" style="position:relative;padding:12px 40px 8px 12px"><button class="modal-x" onclick="closeMapGameUi(1)">✕</button><h2>${esc(title)}</h2></div>
+    <div class="modal-body" style="padding:10px 12px 14px"><div class="box" id="mapGameStatus" style="margin-top:0;text-align:center;font-weight:800">${esc(status||'')}</div>${body}</div>`;
+  syncModalShade();
+}
 function openMarket(){tx({t:'market'})}
 function openFire(){
   if(Math.hypot((pl[me]?pl[me].x:0)-fire.x,(pl[me]?pl[me].y:0)-fire.y)>64){toast('모닥불에 더 가까이 가보세요',1);return}
@@ -1491,8 +1753,8 @@ addEventListener('keydown',e=>{if(mode!='game')return;if(e.target==$('ct')){if(e
  const k=e.key.toLowerCase();if(k=='enter'){$('ct').focus();e.preventDefault();return}
  if(k=='f'||k==' '){doFish();e.preventDefault();return}
  if(k=='i'){togBag();return}if(k=='c'){togDex();return}if(k=='m'){togMaps();return}
- if(k=='e'){if(nearFire)openFire();else if(nearWitch)talkWitch();else if(nearMarket)openMarket();else if(nearRoulette)talkRoulette();else if(nearAlley)talkAlley();else if(nearNpc)talkSehi();else if(near){panel=1;dexOpen=0;renderPanel();renderDex();syncModalShade()}return}
- if(k=='escape'){closeMenu();if(tradeReqFrom){tx({t:'tradeReject',id:tradeReqFrom});hideTradeReq()}if(tradeOpen){tx({t:'tradeCancel'});closeTradeUi()}if(alleyOpen)closeAlleyUi(1);if(rouletteOpen)closeRouletteUi(1);closeModals();return}
+ if(k=='e'){if(nearMapNpcId)talkMapNpc(nearMapNpcId);else if(nearFire)openFire();else if(nearWitch)talkWitch();else if(nearMarket)openMarket();else if(nearRoulette)talkRoulette();else if(nearAlley)talkAlley();else if(nearNpc)talkSehi();else if(near){panel=1;dexOpen=0;renderPanel();renderDex();syncModalShade()}return}
+ if(k=='escape'){closeMenu();if(qtyOpen){closeQtyBox();return}if(tradeReqFrom){tx({t:'tradeReject',id:tradeReqFrom});hideTradeReq()}if(tradeOpen){tx({t:'tradeCancel'});closeTradeUi()}if(alleyOpen)closeAlleyUi(1);if(rouletteOpen)closeRouletteUi(1);if(mapGameOpen)closeMapGameUi(1);closeModals();return}
  if('1234'.includes(k))tx({t:'emote',e:+k-1});keys[k]=1;sendIn()});
 addEventListener('keyup',e=>{delete keys[e.key.toLowerCase()];sendIn()});
 $('minigame').addEventListener('pointerdown',e=>{e.preventDefault();reelAttempt()});
@@ -1531,12 +1793,22 @@ $('ct').addEventListener('blur',()=>{setTimeout(()=>{if(document.activeElement==
 if(window.visualViewport){visualViewport.addEventListener('resize',syncChatKb);visualViewport.addEventListener('scroll',syncChatKb)}
 addEventListener('resize',()=>{if(!document.body.classList.contains('chatting'))viewLock=null;syncChatKb()})
 function openShop(){if(!near)return;panel=1;dexOpen=0;renderPanel();renderDex();syncModalShade()}
+const ROD_STAGE=[
+ null,
+ {cost:100,sell:0},{cost:150,sell:1120},{cost:225,sell:1800},{cost:338,sell:2570},{cost:506,sell:3475},
+ {cost:759,sell:4583},{cost:1139,sell:5994},{cost:1709,sell:7860},{cost:2563,sell:10411},{cost:3844,sell:13987},
+ {cost:5767,sell:19100},{cost:8650,sell:26520},{cost:12975,sell:37399},{cost:19462,sell:53469},{cost:29193,sell:77323},
+ {cost:43789,sell:112854},{cost:65684,sell:165902},{cost:98526,sell:245222},{cost:147789,sell:363956},{cost:221684,sell:541792}
+];
 function rodEnhanceInfo(rod){
-  const cur=rod|0,nx=RODS[cur+1];
-  if(!nx||!nx.cost)return null;
-  const cost=Math.max(40,Math.round(nx.cost*(0.28+cur*0.02)));
-  const fail=Math.min(0.78,0.06+Math.max(0,cur-1)*0.055+(cur>=10?(cur-9)*0.03:0));
-  return{cost,fail,ok:Math.max(0.05,1-fail),next:cur+1,name:nx.n};
+  const cur=rod|0,nx=RODS[cur+1],st=ROD_STAGE[cur];
+  if(!nx||!st||cur>=ROD_STAGE.length-1)return null;
+  const fail=Math.min(0.78,0.05+Math.max(0,cur-1)*0.035+(cur>=12?(cur-11)*0.02:0));
+  return{cost:st.cost|0,fail,ok:Math.max(0.08,1-fail),next:cur+1,name:nx.n};
+}
+function rodSellValue(rod){
+  const st=ROD_STAGE[rod|0];
+  return st&&(st.sell|0)>0?(st.sell|0):0;
 }
 function rodIcon(idx){
   const i=Math.max(0,idx|0),key='rod:'+i+':v2';if(icons[key])return icons[key];
@@ -1569,7 +1841,7 @@ function screenToWorld(clientX,clientY){
   const ox=Math.round(v.w/2-cam.x*S),oy=Math.round(v.h/2-cam.y*S);
   return{x:(sx-ox)/S,y:(sy-oy)/S};
 }
-function uiBlocking(){return !!(panel||dexOpen||witchOpen||tradeOpen||profOpen||alleyOpen||rouletteOpen||($('npcbox').style.display&&$('npcbox').style.display!=='none')||($('discover').style.display&&$('discover').style.display!=='none')||($('witchbox').style.display==='flex')||($('tradebox')&&$('tradebox').style.display==='flex')||document.body.classList.contains('chatting')||(mini&&mini.active))}
+function uiBlocking(){return !!(panel||dexOpen||witchOpen||tradeOpen||profOpen||alleyOpen||rouletteOpen||mapGameOpen||($('npcbox').style.display&&$('npcbox').style.display!=='none')||($('discover').style.display&&$('discover').style.display!=='none')||($('witchbox').style.display==='flex')||($('tradebox')&&$('tradebox').style.display==='flex')||document.body.classList.contains('chatting')||(mini&&mini.active))}
 function tryWorldTap(clientX,clientY){
   if(mode!='game'||!pl[me]||uiBlocking())return false;
   const w=screenToWorld(clientX,clientY),m=pl[me];
@@ -1595,6 +1867,12 @@ function tryWorldTap(clientX,clientY){
   if(Math.hypot(w.x-roulette.x,w.y-(roulette.y-4))<30){
     if(Math.hypot(m.x-roulette.x,m.y-roulette.y)<56){talkRoulette();return true}
     toast('돌림판에 더 가까이 가보세요',1);return true;
+  }
+  for(const npc of mapNpcs){
+    if(Math.hypot(w.x-npc.x,w.y-(npc.y-4))<30){
+      if(Math.hypot(m.x-npc.x,m.y-npc.y)<56){talkMapNpc(npc.id);return true}
+      toast(npc.n+'에게 더 가까이 가보세요',1);return true;
+    }
   }
   if(Math.hypot(w.x-fire.x,w.y-(fire.y-6))<36){
     if(Math.hypot(m.x-fire.x,m.y-fire.y)<64){openFire();return true}
@@ -1683,6 +1961,26 @@ function drawAlley(t){
   drawCat(g,x-10,y,{color:col,dir:3,walk,scale:1});
   drawCat(g,x,y+1,{color:col,dir:0,walk:1-walk,scale:1});
   drawCat(g,x+11,y,{color:col,dir:2,walk,scale:1});
+}
+function drawMapNpcs(t){
+  (mapNpcs||[]).forEach(npc=>{
+    const x=Math.round(npc.x),y=Math.round(npc.y);
+    if(npc.kind==='fairy'){
+      rect(x-4,y-10,8,10,'#e8f5e9');rect(x-6,y-14,4,4,'#c5e1a5');rect(x+2,y-14,4,4,'#c5e1a5');
+      rect(x-2,y-8,2,2,'#33691e');rect(x+1,y-8,2,2,'#33691e');
+      const gl=0.5+0.5*Math.sin(t/200);rect(x-1,y-18,2,2,gl>0.5?'#f0fff0':'#aed581');
+    }else if(npc.kind==='forge'){
+      rect(x-5,y-12,10,12,'#5d4037');rect(x-4,y-10,8,8,'#ef6c00');
+      rect(x-2,y-16,3,5,'#b0bec5');rect(x+1,y-14,5,2,'#90a4ae');
+      rect(x-1,y-6,2,2,'#3e2723');rect(x+2,y-6,2,2,'#3e2723');
+    }else{
+      rect(x-5,y-8,10,8,'#eceff1');rect(x-4,y-14,8,8,'#fafafa');
+      rect(x-6,y-10,3,5,'#cfd8dc');rect(x+3,y-10,3,5,'#cfd8dc');
+      rect(x-2,y-12,2,2,'#212121');rect(x+1,y-12,2,2,'#212121');
+      rect(x-1,y-9,3,2,'#ff9800');
+    }
+    rect(x-6,y+2,12,2,'#0003');
+  });
 }
 function drawRouletteNpc(t){
   const x=Math.round(roulette.x),y=Math.round(roulette.y),rot=(((t/80)|0)%8)*(Math.PI/4);
@@ -2015,16 +2313,18 @@ function frame(t){requestAnimationFrame(frame);if(mode!='game'||!pl[me])return;
  const nf=Math.hypot(m.x-fire.x,m.y-fire.y)<56;if(nf!=nearFire)nearFire=nf;
  const na=Math.hypot(m.x-alley.x,m.y-alley.y)<48;if(na!=nearAlley)nearAlley=na;
  const nr=Math.hypot(m.x-roulette.x,m.y-roulette.y)<48;if(nr!=nearRoulette)nearRoulette=nr;
+ let nearMapObj=null;for(const npc of mapNpcs){if(Math.hypot(m.x-npc.x,m.y-npc.y)<64){nearMapObj=npc;break}}
+ nearMapNpcId=nearMapObj?nearMapObj.id:null;
  const hintEl=$('hint');if(hintEl)hintEl.textContent=document.body.classList.contains('touch')
-  ?((nearNpc||near||nearWitch||nearMarket||nearFire||nearAlley||nearRoulette)?'▼ 표시를 탭 · ':'')+'플레이어 탭 · 낚시/채팅'
-  :((nearFire?'E 모닥불 · ':'')+(nearWitch?'E 마녀 · ':'')+(nearMarket?'E 시장 · ':'')+(nearRoulette?'E 돌림판 · ':'')+(nearAlley?'E 갱스터 냥 · ':'')+(nearNpc?'E 세히 · ':'')+(near?'E 상점 · ':'')+'클릭 프로필 · F 낚시 · I 가방 · C 도감 · M 맵');
+  ?((nearNpc||near||nearWitch||nearMarket||nearFire||nearAlley||nearRoulette||nearMapNpcId)?'▼ 표시를 탭 · ':'')+'플레이어 탭 · 낚시/채팅'
+  :((nearMapNpcId?'E '+(nearMapObj.n)+' · ':'')+(nearFire?'E 모닥불 · ':'')+(nearWitch?'E 마녀 · ':'')+(nearMarket?'E 시장 · ':'')+(nearRoulette?'E 돌림판 · ':'')+(nearAlley?'E 갱스터 냥 · ':'')+(nearNpc?'E 세히 · ':'')+(near?'E 상점 · ':'')+'클릭 프로필 · F 낚시 · I 가방 · C 도감 · M 맵');
  const ox=Math.round(W/2-cam.x*S),oy=Math.round(H/2-cam.y*S),gw=W/S,gh=H/S;
  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);
  g.imageSmoothingEnabled=false;g.webkitImageSmoothingEnabled=false;g.mozImageSmoothingEnabled=false;
  g.setTransform(S,0,0,S,ox,oy);
  const x0=Math.max(0,(cam.x-gw/2)/T|0),x1=Math.min(map[0].length-1,(cam.x+gw/2)/T+1|0),y0=Math.max(0,(cam.y-gh/2)/T|0),y1=Math.min(map.length-1,(cam.y+gh/2)/T+1|0);
  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)tile(map[y][x],x,y,t);
- shop();drawMarket();drawWitch(t);drawSehi(t);drawFire(t);drawAlley(t);drawRouletteNpc(t);Object.values(items).forEach(i=>item(i,t));
+ shop();drawMarket();drawWitch(t);drawSehi(t);drawFire(t);drawAlley(t);drawRouletteNpc(t);drawMapNpcs(t);Object.values(items).forEach(i=>item(i,t));
  const sorted=Object.values(pl).sort((a,b)=>a.y-b.y);sorted.forEach(p=>{person(p,t);if(p.f)rod(p,t);if(p.id==me&&fx&&Date.now()-fx.t<2500){const a=Date.now()-fx.t;fishDraw(g,p.x,p.y-24-a/90,fx.f.c,fx.f.shape||'fish',1,fx.f.n)}});
  g.setTransform(1,0,0,1,0,0);
  const th=THEMES.find(x=>x.id===roomTheme);
@@ -2038,6 +2338,7 @@ function frame(t){requestAnimationFrame(frame);if(mode!='game'||!pl[me])return;
  label('모닥불',ox+fire.x*S,oy+(fire.y+16)*S,{size:12,bold:1,fc:'#ffcc80'});
  label('갱스터 냥',ox+alley.x*S,oy+(alley.y+16)*S,{size:12,bold:1,fc:'#ffcc80'});
  label('돌림판',ox+roulette.x*S,oy+(roulette.y+16)*S,{size:12,bold:1,fc:'#90caf9'});
+ mapNpcs.forEach(npc=>{label(npc.n,ox+npc.x*S,oy+(npc.y+16)*S,{size:12,bold:1,fc:npc.kind==='fairy'?'#c5e1a5':npc.kind==='forge'?'#ffab91':'#90caf9'})});
  const bob=Math.sin(t/180)*3;
  if(near)label('▼',ox+(19*T+24)*S,oy+(10*T-2)*S+bob,{size:20,bold:1,fc:'#ffe082',sc:'#000',lw:4});
  if(nearNpc)label('▼',ox+sehi.x*S,oy+(sehi.y-24)*S+bob,{size:20,bold:1,fc:'#ff80ab',sc:'#000',lw:4});
@@ -2046,6 +2347,7 @@ function frame(t){requestAnimationFrame(frame);if(mode!='game'||!pl[me])return;
  if(nearFire)label('▼',ox+fire.x*S,oy+(fire.y-18)*S+bob,{size:20,bold:1,fc:'#ff9800',sc:'#000',lw:4});
  if(nearAlley)label('▼',ox+alley.x*S,oy+(alley.y-22)*S+bob,{size:20,bold:1,fc:'#ffb74d',sc:'#000',lw:4});
  if(nearRoulette)label('▼',ox+roulette.x*S,oy+(roulette.y-22)*S+bob,{size:20,bold:1,fc:'#42a5f5',sc:'#000',lw:4});
+ if(nearMapNpcId){const npc=mapNpcs.find(n=>n.id===nearMapNpcId);if(npc)label('▼',ox+npc.x*S,oy+(npc.y-22)*S+bob,{size:20,bold:1,fc:'#fff59d',sc:'#000',lw:4})}
  sorted.forEach(p=>{const sx=ox+p.x*S,sy=oy+p.y*S;label(p.nick,sx,sy+18,{size:13,bold:1});
   if(p.say&&Date.now()-p.say.t<5000){const txt=p.say.text.slice(0,20);g.font='13px '+FONT;const tw=Math.min(220,g.measureText(txt).width+16),bx=sx-tw/2,by=sy-42;g.fillStyle='#fff';g.strokeStyle='#8d6e47';g.lineWidth=2;g.beginPath();if(g.roundRect)g.roundRect(bx,by,tw,22,6);else g.rect(bx,by,tw,22);g.fill();g.stroke();label(txt,sx,sy-31,{size:13,fc:'#3b2f1e',stroke:false})}
   if(p.em&&Date.now()-p.em.t<2500)label(p.em.e,sx,sy-20,{size:22,stroke:false});
