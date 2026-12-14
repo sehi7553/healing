@@ -1511,6 +1511,10 @@ function newMission() {
     tier: t.tier || 0, water: t.water || null, any: t.any ? 1 : 0, done: 0, diff,
   };
 }
+function bugBlocked(room, x, y) {
+  const c = room.map[Math.floor(y / T)]?.[Math.floor(x / T)];
+  return !c || 'T~rsBhIL'.includes(c);
+}
 function spawnItem(room) {
   if (room.items.size >= 30) return;
   const mid = room.mapId || 'field';
@@ -1521,12 +1525,80 @@ function spawnItem(room) {
     let it;
     if (isForestMap(mid)) {
       const bug = rollBug();
-      it = { id: room.ni++, k: 'bug', bugId: bug.id, x: x * T + 8, y: y * T + 8 };
+      const a = Math.random() * Math.PI * 2;
+      it = {
+        id: room.ni++, k: 'bug', bugId: bug.id,
+        x: x * T + 8, y: y * T + 8,
+        vx: Math.cos(a) * 12, vy: Math.sin(a) * 12,
+      };
     } else {
       it = { id: room.ni++, k: Math.random() < 0.7 ? 'stick' : 'acorn', x: x * T + 8, y: y * T + 8 };
     }
     room.items.set(it.id, it); return bcast(room, { t: 'it+', it });
   }
+}
+function giveBug(p, bug) {
+  p.bugInv = normBugBag(p.bugInv);
+  p.bugDex = normBugBag(p.bugDex);
+  const first = !(p.bugDex[bug.id] | 0);
+  p.bugInv[bug.id] = (p.bugInv[bug.id] | 0) + 1;
+  p.bugDex[bug.id] = (p.bugDex[bug.id] | 0) + 1;
+  toast(p, `${bug.e || '🐛'} ${bug.n} 채집!${first ? ' (도감 등록)' : ''}`);
+  if (first) send(p.ws, { t: 'discover', kind: 'bug', id: bug.id, name: bug.n, tier: bug.t });
+  progressMission(p, 'pick', 1);
+  return first;
+}
+function fleeBug(it, from, boost) {
+  if (!it || !from) return;
+  const ang = Math.atan2(it.y - from.y, it.x - from.x) + (Math.random() - 0.5) * 0.8;
+  const spd = (boost || 90) + Math.random() * 40;
+  it.vx = Math.cos(ang) * spd;
+  it.vy = Math.sin(ang) * spd;
+}
+function tickBugs(room, dt) {
+  if (!isForestMap(room.mapId)) return [];
+  const players = [...room.players.values()];
+  const moved = [];
+  room.items.forEach(it => {
+    if (it.k !== 'bug') return;
+    const bug = BUG_BY[it.bugId] || BUGS[0];
+    let nearest = null, nd = 1e9;
+    for (const p of players) {
+      const d = Math.hypot(p.x - it.x, p.y - it.y);
+      if (d < nd) { nd = d; nearest = p; }
+    }
+    const tier = bug.t | 0;
+    const fleeR = 72 + tier * 10;
+    const baseSpd = 32 + tier * 12;
+    it.vx = Number.isFinite(it.vx) ? it.vx : 0;
+    it.vy = Number.isFinite(it.vy) ? it.vy : 0;
+    if (nearest && nd < fleeR) {
+      const ang = Math.atan2(it.y - nearest.y, it.x - nearest.x) + (Math.random() - 0.5) * 0.35;
+      const panic = nd < 36 ? 1.55 : 1.15;
+      it.vx = Math.cos(ang) * baseSpd * panic;
+      it.vy = Math.sin(ang) * baseSpd * panic;
+    } else if (Math.random() < 0.035) {
+      const a = Math.random() * Math.PI * 2;
+      it.vx = Math.cos(a) * baseSpd * 0.45;
+      it.vy = Math.sin(a) * baseSpd * 0.45;
+    } else {
+      it.vx *= 0.96;
+      it.vy *= 0.96;
+    }
+    const nx = it.x + it.vx * dt, ny = it.y + it.vy * dt;
+    if (!bugBlocked(room, nx, it.y)) it.x = nx; else it.vx *= -0.8;
+    if (!bugBlocked(room, it.x, ny)) it.y = ny; else it.vy *= -0.8;
+    it.x = Math.max(T + 4, Math.min((W - 1) * T - 4, it.x));
+    it.y = Math.max(T + 4, Math.min((H - 1) * T - 4, it.y));
+    moved.push([it.id, Math.round(it.x * 10) / 10, Math.round(it.y * 10) / 10]);
+  });
+  return moved;
+}
+function bugZone(bug) {
+  return Math.max(16, Math.min(70, 58 - ((bug && bug.t) | 0) * 7));
+}
+function bugSpeed(bug) {
+  return 0.75 + ((bug && bug.t) | 0) * 0.14;
 }
 const listRooms = () => [...rooms.values()].map(r => ({ id: r.id, name: r.name, locked: !!r.salt, n: r.players.size, max: r.max, owner: r.owner, mapId: r.mapId }));
 
@@ -1867,10 +1939,12 @@ wss.on('connection', ws => {
         });
         room.mapId = m.mapId; room.map = genMap(Date.now() & 0xffffff, m.mapId);
         room.items.clear(); for (let i = 0; i < 20; i++) spawnItem(room);
-        room.players.forEach(q => { q.x = 20 * T; q.y = 15 * T; q.fs = 0; q.castBait = null; });
+        room.players.forEach(q => { q.x = 20 * T; q.y = 15 * T; q.fs = 0; q.castBait = null; q.bugCatch = null; });
         bcast(room, { t: 'map', map: room.map, mapId: room.mapId, items: [...room.items.values()], theme: room.theme || 'default', mapNpcs: mapNpcsOf(room.mapId), hub: isHubMap(room.mapId) ? 1 : 0 });
+        if (isForestMap(room.mapId)) for (let i = 0; i < 12; i++) spawnItem(room);
         toast(p, `${MAP_BY[m.mapId].emoji} ${MAP_BY[m.mapId].n}으로 이동!`);
       } else if (m.t === 'cast') {
+        if (p.bugCatch) { p.bugCatch = null; send(ws, { t: 'bug', s: 'miss' }); }
         if (p.fs === 0) {
           if (!p.rod) return toast(p, '낚시대가 없어요! 상점에서 먼저 사야 해요 🎣', 1);
           if (p.trade) return toast(p, '교환 중에는 낚시할 수 없어요', 1);
@@ -1895,6 +1969,44 @@ wss.on('connection', ws => {
       } else if (m.t === 'reel' && p.fs === 2) {
         if (m.hit) doCatch(p, room);
         else { p.fs = 0; p.pendingFish = null; p.castBait = null; send(ws, { t: 'fish', s: 'miss' }); }
+      } else if (m.t === 'bugcatch') {
+        if (!isForestMap(room.mapId)) return toast(p, '숲에서만 곤충을 잡을 수 있어요', 1);
+        if (p.fs || p.bugCatch) return toast(p, '지금은 바빠요!', 1);
+        if (p.trade) return toast(p, '교환 중에는 곤충을 잡을 수 없어요', 1);
+        const it = room.items.get(m.id | 0);
+        if (!it || it.k !== 'bug') return toast(p, '그 곤충은 없어요', 1);
+        if (Math.hypot(it.x - p.x, it.y - p.y) > 42) return toast(p, '곤충에게 더 가까이!', 1);
+        const bug = BUG_BY[it.bugId] || rollBug();
+        p.bugCatch = { id: it.id, until: now + 2600 };
+        send(ws, {
+          t: 'bug', s: 'swing', id: it.id, name: bug.n, tier: bug.t,
+          zone: bugZone(bug), speed: bugSpeed(bug),
+        });
+      } else if (m.t === 'bughit') {
+        if (!p.bugCatch || (p.bugCatch.id | 0) !== (m.id | 0)) return;
+        const catchId = p.bugCatch.id;
+        p.bugCatch = null;
+        const it = room.items.get(catchId);
+        if (!it || it.k !== 'bug') {
+          send(ws, { t: 'bug', s: 'miss' });
+          return toast(p, '이미 도망갔어요', 1);
+        }
+        if (!m.hit) {
+          fleeBug(it, p, 130);
+          send(ws, { t: 'bug', s: 'miss' });
+          return toast(p, '놓쳤다! 도망갔어요', 1);
+        }
+        if (Math.hypot(it.x - p.x, it.y - p.y) > 56) {
+          fleeBug(it, p, 100);
+          send(ws, { t: 'bug', s: 'miss' });
+          return toast(p, '너무 멀어졌어요', 1);
+        }
+        const bug = BUG_BY[it.bugId] || rollBug();
+        room.items.delete(it.id);
+        bcast(room, { t: 'it-', id: it.id });
+        giveBug(p, bug);
+        send(ws, { t: 'bug', s: 'catch', id: bug.id, name: bug.n, tier: bug.t, e: bug.e });
+        sendMe(p);
       } else if (m.t === 'setbait') {
         p.shop = normShop(p.shop);
         const id = String(m.id || '');
@@ -2528,6 +2640,7 @@ setInterval(() => {
   const dt = TICK / 1000, now = Date.now();
   rooms.forEach(room => {
     const out = [];
+    const bugPos = tickBugs(room, dt);
     room.players.forEach(p => {
       const l = Math.hypot(p.dx, p.dy) || 1, vx = p.dx / l * SPEED * dt, vy = p.dy / l * SPEED * dt;
       if (vx && !hits(room, p.x + vx, p.y)) p.x += vx;
@@ -2546,31 +2659,28 @@ setInterval(() => {
         p.fs = 2; p.until = now + 2800 + (fx.window || 0);
         send(p.ws, { t: 'fish', s: 'bite', zone: zoneFor(p, f), tier: f.t, speed: 0.62 + f.t * 0.07 });
       } else if (p.fs === 2 && now > p.until) { p.fs = 0; p.pendingFish = null; p.castBait = null; send(p.ws, { t: 'fish', s: 'miss' }); }
+      if (p.bugCatch && now > p.bugCatch.until) {
+        const it = room.items.get(p.bugCatch.id);
+        if (it && it.k === 'bug') fleeBug(it, p, 110);
+        p.bugCatch = null;
+        send(p.ws, { t: 'bug', s: 'miss' });
+      }
       room.items.forEach(it => {
+        if (it.k === 'bug') return; // 곤충은 히팅으로만
         if (Math.hypot(it.x - p.x, it.y - p.y) >= 11) return;
         room.items.delete(it.id);
         bcast(room, { t: 'it-', id: it.id });
-        if (it.k === 'bug') {
-          const bug = BUG_BY[it.bugId] || rollBug();
-          p.bugInv = normBugBag(p.bugInv);
-          p.bugDex = normBugBag(p.bugDex);
-          const first = !(p.bugDex[bug.id] | 0);
-          p.bugInv[bug.id] = (p.bugInv[bug.id] | 0) + 1;
-          p.bugDex[bug.id] = (p.bugDex[bug.id] | 0) + 1;
-          toast(p, `${bug.e || '🐛'} ${bug.n} 채집!${first ? ' (도감 등록)' : ''}`);
-          if (first) send(p.ws, { t: 'discover', kind: 'bug', id: bug.id, name: bug.n, tier: bug.t });
-          progressMission(p, 'pick', 1);
-        } else {
-          const gain = ITEM[it.k] | 0;
-          p.coins = normCoins(p.coins + gain);
-          toast(p, `${it.k === 'stick' ? '나뭇가지' : '도토리'} 줍기! +${gain}🪙`);
-          progressMission(p, 'pick', 1);
-        }
+        const gain = ITEM[it.k] | 0;
+        p.coins = normCoins(p.coins + gain);
+        toast(p, `${it.k === 'stick' ? '나뭇가지' : '도토리'} 줍기! +${gain}🪙`);
+        progressMission(p, 'pick', 1);
         sendMe(p);
       });
       out.push([p.id, Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10, p.dir, +!!(p.dx || p.dy), p.fs]);
     });
-    bcast(room, { t: 's', p: out });
+    const payload = { t: 's', p: out };
+    if (bugPos.length) payload.bugs = bugPos;
+    bcast(room, payload);
   });
 }, TICK);
 setInterval(() => rooms.forEach((r, id) => {
