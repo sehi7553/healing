@@ -244,6 +244,46 @@ function rodSellValue(rod) {
   if (!st || !(st.sell | 0)) return 0;
   return st.sell | 0;
 }
+const NETS = [
+  ['없음', 0],
+  ['개싸구려 잠자리채', 100],
+  ['대나무 잠자리채', 100],
+  ['강화 대나무 잠자리채', 250],
+  ['튼튼한 잠자리채', 475],
+  ['강철 잠자리채', 813],
+  ['은빛 잠자리채', 1319],
+  ['금빛 잠자리채', 2078],
+  ['황금 잠자리채', 3217],
+  ['다이아 잠자리채', 4926],
+  ['전설 잠자리채', 7489],
+  ['신화 잠자리채', 11333],
+  ['용왕 잠자리채', 17100],
+  ['우주 잠자리채', 25749],
+  ['영원 잠자리채', 38724],
+  ['절대 잠자리채', 58186],
+  ['초월 잠자리채', 87378],
+  ['천상 잠자리채', 131168],
+  ['창세 잠자리채', 196852],
+  ['무한 잠자리채', 295380],
+  ['궁극 잠자리채', 443160],
+].map(([n, cost]) => ({ n, cost, desc: '히팅존(초록바) 확대 · 채집 편의' }));
+const NET_STAGE = ROD_STAGE;
+function netEnhanceInfo(net) {
+  const cur = Math.max(0, net | 0);
+  const nx = NETS[cur + 1];
+  const st = NET_STAGE[cur];
+  if (!nx || !st || cur >= NET_STAGE.length - 1) return null;
+  const cost = st.cost | 0;
+  const fail = Math.min(0.78, 0.05 + Math.max(0, cur - 1) * 0.035 + (cur >= 12 ? (cur - 11) * 0.02 : 0));
+  const ok = Math.max(0.08, 1 - fail);
+  return { cost, fail, ok, next: cur + 1, name: nx.n, spent: st.spent | 0 };
+}
+function netSellValue(net) {
+  const cur = Math.max(0, net | 0);
+  const st = NET_STAGE[cur];
+  if (!st || !(st.sell | 0)) return 0;
+  return st.sell | 0;
+}
 const TAGS = [['달', '🌙'], ['빛', '✨'], ['불', '🔥'], ['얼음', '❄️'], ['꽃', '🌸'], ['파도', '🌊'], ['황금', '👑'], ['행운', '🍀']];
 // 찌 효과: window(+ms), zone(+폭), rare(+), coin(+%), double(%), special(+)
 const BOBBERS = [
@@ -387,15 +427,15 @@ const LOOK = { hair: LOOK_HAIR, outfit: LOOK_OUTFIT, hat: LOOK_HAT };
 const ITEM = { stick: 6, acorn: 10 };
 /** 숲 곤충 채집 */
 const BUGS = [
-  { id: 'bug0', n: '무당벌레', t: 1, pr: 18, e: '🐞', c: '#ef5350' },
-  { id: 'bug1', n: '메뚜기', t: 1, pr: 22, e: '🦗', c: '#9ccc65' },
-  { id: 'bug2', n: '나비', t: 2, pr: 45, e: '🦋', c: '#64b5f6' },
-  { id: 'bug3', n: '잠자리', t: 2, pr: 55, e: '🪰', c: '#26c6da' },
-  { id: 'bug4', n: '장수풍뎅이', t: 3, pr: 120, e: '🪲', c: '#5d4037' },
-  { id: 'bug5', n: '사슴벌레', t: 3, pr: 140, e: '🪳', c: '#6d4c41' },
-  { id: 'bug6', n: '반딧불이', t: 4, pr: 280, e: '✨', c: '#fff59d' },
-  { id: 'bug7', n: '왕귀뚜라미', t: 4, pr: 320, e: '🔊', c: '#8d6e63' },
-  { id: 'bug8', n: '황금풍뎅이', t: 5, pr: 900, e: '🥇', c: '#ffd54f' },
+  { id: 'bug0', n: '무당벌레', t: 1, pr: 18, e: '🐞', c: '#ef5350', shape: 'ladybug' },
+  { id: 'bug1', n: '메뚜기', t: 1, pr: 22, e: '🦗', c: '#9ccc65', shape: 'grasshopper' },
+  { id: 'bug2', n: '나비', t: 2, pr: 45, e: '🦋', c: '#64b5f6', shape: 'butterfly' },
+  { id: 'bug3', n: '잠자리', t: 2, pr: 55, e: '🪰', c: '#26c6da', shape: 'dragonfly' },
+  { id: 'bug4', n: '장수풍뎅이', t: 3, pr: 120, e: '🪲', c: '#5d4037', shape: 'beetle' },
+  { id: 'bug5', n: '사슴벌레', t: 3, pr: 140, e: '🪳', c: '#6d4c41', shape: 'stag' },
+  { id: 'bug6', n: '반딧불이', t: 4, pr: 280, e: '✨', c: '#fff59d', shape: 'firefly' },
+  { id: 'bug7', n: '왕귀뚜라미', t: 4, pr: 320, e: '🔊', c: '#8d6e63', shape: 'cricket' },
+  { id: 'bug8', n: '황금풍뎅이', t: 5, pr: 900, e: '🥇', c: '#ffd54f', shape: 'golden' },
 ];
 const BUG_BY = Object.fromEntries(BUGS.map(b => [b.id, b]));
 const rollBug = () => {
@@ -408,6 +448,8 @@ const isHubMap = mid => (mid || 'field') === 'field';
 const isForestMap = mid => mid === 'forest';
 const DV = [[0, 1], [0, -1], [-1, 0], [1, 0]];
 const SHOP = [20.5 * T, 13 * T], SEHI = [18 * T, 14.5 * T];
+/** 숲 채집 상점 (잠자리채) — 파브르 옆 */
+const FOREST_SHOP = [16.5 * T, 14 * T];
 const WITCH = [14.5 * T, 12.5 * T], MARKET = [25.5 * T, 14 * T];
 const FIRE = [23.5 * T, 16 * T];
 const ALLEY = [7.5 * T, 17.5 * T]; // 뒷골목 고양이
@@ -419,7 +461,10 @@ const ROULETTE_MIN = 10;
 const ROULETTE_MAX = 50000;
 /** 맵 고유 NPC (해당 mapId에서만 등장) */
 const MAP_NPCS = {
-  forest: [{ id: 'lumi', n: '루미', kind: 'fairy', x: 22 * T, y: 16 * T }],
+  forest: [
+    { id: 'fabre', n: '파브르', kind: 'fabre', x: 18 * T, y: 16 * T },
+    { id: 'lumi', n: '루미', kind: 'fairy', x: 24 * T, y: 16 * T },
+  ],
   volcano: [{ id: 'bulddong', n: '불똥', kind: 'forge', x: 22 * T, y: 16 * T }],
   ice: [{ id: 'tongtong', n: '통통', kind: 'penguin', x: 22 * T, y: 16 * T }],
 };
@@ -742,6 +787,19 @@ const MISSIONS = [
   { k: 'enhance', n: '낚시대 강화 성공 N회', min: 1, max: 2, reward: 150, diff: 3 },
   { k: 'enhance', n: '낚시대 강화 시도 N회', min: 3, max: 5, reward: 220, diff: 3, any: 1 },
 ];
+const BUG_MISSIONS = [
+  { k: 'bugcatch', n: '곤충 N마리 잡기', min: 3, max: 6, reward: 50, diff: 1 },
+  { k: 'bugcatch', n: '곤충 N마리 잡기', min: 8, max: 14, reward: 120, diff: 2 },
+  { k: 'bugtier', n: '보통↑ 곤충 N마리', min: 2, max: 4, reward: 90, tier: 2, diff: 2 },
+  { k: 'bugtier', n: '희귀↑ 곤충 N마리', min: 1, max: 3, reward: 160, tier: 3, diff: 3 },
+  { k: 'bugtier', n: '영웅↑ 곤충 N마리', min: 1, max: 2, reward: 280, tier: 4, diff: 4 },
+  { k: 'bugdex', n: '새 곤충 N종 발견', min: 1, max: 2, reward: 100, diff: 2 },
+  { k: 'bugdex', n: '새 곤충 N종 발견', min: 2, max: 3, reward: 180, diff: 3 },
+  { k: 'bugsell', n: '곤충 판매 N코인', min: 60, max: 150, reward: 70, diff: 2 },
+  { k: 'bugsell', n: '곤충 판매 N코인', min: 200, max: 400, reward: 160, diff: 3 },
+  { k: 'netenhance', n: '잠자리채 강화 성공 N회', min: 1, max: 2, reward: 150, diff: 3 },
+  { k: 'netenhance', n: '잠자리채 강화 시도 N회', min: 2, max: 4, reward: 200, diff: 3, any: 1 },
+];
 
 const LEGACY = { p1: '붕어', p2: '올챙이', p3: '잉어', p4: '금붕어', p5: '비단잉어', p6: '연못 요정어', r1: '피라미', r2: '송사리', r3: '메기', r4: '쏘가리', r5: '산천어', r6: '황금 연어', r7: '강의 용', s1: '멸치', s2: '고등어', s3: '오징어', s4: '복어', s5: '참치', s6: '고래상어' };
 const BYNAME = Object.fromEntries(FISH.filter(f => f.map === 'field').map(f => [f.n, f.id]));
@@ -845,6 +903,7 @@ const tagsOf = p => {
 const bobFx = p => { const e = p.eq.on[1] && EQ_BY_ID[p.eq.on[1]]; return (e && e.fx) || {}; };
 const normCoins = v => { const n = Number(v); return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0; };
 const normRod = v => { const n = Number(v); return Number.isFinite(n) ? Math.max(0, Math.min(RODS.length - 1, Math.floor(n))) : 0; };
+const normNet = v => { const n = Number(v); return Number.isFinite(n) ? Math.max(0, Math.min(NETS.length - 1, Math.floor(n))) : 0; };
 const normBugBag = o => {
   const out = {};
   if (!o || typeof o !== 'object') return out;
@@ -852,9 +911,9 @@ const normBugBag = o => {
   return out;
 };
 const packData = p => ({
-  coins: normCoins(p.coins), rod: normRod(p.rod), inv: p.inv, dex: p.dex,
+  coins: normCoins(p.coins), rod: normRod(p.rod), net: normNet(p.net), inv: p.inv, dex: p.dex,
   bugInv: normBugBag(p.bugInv), bugDex: normBugBag(p.bugDex),
-  eq: p.eq, look: p.look, maps: p.maps, mission: p.mission, shop: normShop(p.shop),
+  eq: p.eq, look: p.look, maps: p.maps, mission: p.mission, bugMission: p.bugMission || null, shop: normShop(p.shop),
 });
 
 const STATIC_MIME = {
@@ -932,7 +991,11 @@ function genMap(seed, mapId) {
   }
   // 맵 고유 NPC 발판
   if (mapNpcsOf(mid).length) {
-    for (let y = 14; y < 19; y++) for (let x = 20; x < 25; x++) set(x, y, '.');
+    for (let y = 14; y < 19; y++) for (let x = 16; x < 27; x++) set(x, y, '.');
+  }
+  if (mid === 'forest') {
+    for (let y = 12; y < 17; y++) for (let x = 14; x < 20; x++) set(x, y, '.');
+    for (let y = 12; y < 15; y++) for (let x = 15; x < 18; x++) set(x, y, 'B');
   }
   g._grass = grass;
   return g.map(a => a.join(''));
@@ -944,11 +1007,11 @@ const bcast = (room, o, except) => room.players.forEach(p => p.ws !== except && 
 const toast = (p, text, bad) => send(p.ws, { t: 'toast', text, bad });
 const sendMe = p => {
   p.dirty = 1;
-  p.coins = normCoins(p.coins); p.rod = normRod(p.rod);
+  p.coins = normCoins(p.coins); p.rod = normRod(p.rod); p.net = normNet(p.net);
   p.shop = normShop(p.shop);
   send(p.ws, {
-    t: 'me', coins: p.coins, rod: p.rod, inv: p.inv, dex: p.dex, bugInv: p.bugInv || {}, bugDex: p.bugDex || {},
-    eq: p.eq, look: p.look, maps: p.maps, mission: p.mission, shop: p.shop,
+    t: 'me', coins: p.coins, rod: p.rod, net: p.net, inv: p.inv, dex: p.dex, bugInv: p.bugInv || {}, bugDex: p.bugDex || {},
+    eq: p.eq, look: p.look, maps: p.maps, mission: p.mission, bugMission: p.bugMission || null, shop: p.shop,
     dancing: Date.now() < (p.danceUntil || 0), danceLeft: Math.max(0, (p.danceUntil || 0) - Date.now()),
     catAff: p.shop.catAff | 0, catFollow: !!p.shop.catFollow, catPattern: p.shop.catPattern || null,
   });
@@ -964,6 +1027,11 @@ const waterAt = (room, x, y) => {
 };
 const hubOf = p => isHubMap(p && p.ws && p.ws.room && p.ws.room.mapId);
 const nearShop = p => hubOf(p) && Math.hypot(p.x - SHOP[0], p.y - SHOP[1]) < 44;
+const nearForestShop = p => {
+  const room = p.ws && p.ws.room;
+  return !!(room && isForestMap(room.mapId) && Math.hypot(p.x - FOREST_SHOP[0], p.y - FOREST_SHOP[1]) < 48);
+};
+const nearNetVendor = p => nearForestShop(p);
 const nearSehi = p => hubOf(p) && Math.hypot(p.x - SEHI[0], p.y - SEHI[1]) < 40;
 const nearWitch = p => hubOf(p) && Math.hypot(p.x - WITCH[0], p.y - WITCH[1]) < 42;
 const nearMarket = p => hubOf(p) && Math.hypot(p.x - MARKET[0], p.y - MARKET[1]) < 72;
@@ -1511,6 +1579,31 @@ function newMission() {
     tier: t.tier || 0, water: t.water || null, any: t.any ? 1 : 0, done: 0, diff,
   };
 }
+function progressBugMission(p, kind, amount, meta) {
+  const m = p.bugMission; if (!m || m.done) return;
+  let add = 0;
+  if (m.k === 'bugcatch' && kind === 'bugcatch') add = amount;
+  else if (m.k === 'bugtier' && kind === 'bugcatch' && meta && meta.t >= (m.tier || 2)) add = amount;
+  else if (m.k === 'bugdex' && kind === 'bugdex') add = amount;
+  else if (m.k === 'bugsell' && kind === 'bugsell') add = amount;
+  else if (m.k === 'netenhance' && kind === 'netenhance') {
+    if (m.any || (meta && meta.ok)) add = amount;
+  }
+  if (!add) return;
+  m.cur = Math.min(m.need, (m.cur || 0) + add);
+  if (m.cur >= m.need) { m.done = 1; toast(p, '✨ 미션 완료! 파브르에게 보고하세요'); }
+  sendMe(p);
+}
+function newBugMission() {
+  const t = BUG_MISSIONS[Math.random() * BUG_MISSIONS.length | 0];
+  const need = t.min + Math.floor(Math.random() * (t.max - t.min + 1));
+  const diff = t.diff || 1;
+  const reward = Math.round(t.reward + need * (6 + diff * 5) + diff * diff * 28);
+  return {
+    k: t.k, n: t.n.replace(/N/g, String(need)), need, cur: 0, reward,
+    tier: t.tier || 0, any: t.any ? 1 : 0, done: 0, diff,
+  };
+}
 function bugBlocked(room, x, y) {
   const c = room.map[Math.floor(y / T)]?.[Math.floor(x / T)];
   return !c || 'T~rsBhIL'.includes(c);
@@ -1543,9 +1636,11 @@ function giveBug(p, bug) {
   const first = !(p.bugDex[bug.id] | 0);
   p.bugInv[bug.id] = (p.bugInv[bug.id] | 0) + 1;
   p.bugDex[bug.id] = (p.bugDex[bug.id] | 0) + 1;
-  toast(p, `${bug.e || '🐛'} ${bug.n} 채집!${first ? ' (도감 등록)' : ''}`);
-  if (first) send(p.ws, { t: 'discover', kind: 'bug', id: bug.id, name: bug.n, tier: bug.t });
+  toast(p, `${bug.n} 채집!${first ? ' (도감 등록)' : ''}`);
+  if (first) send(p.ws, { t: 'discover', kind: 'bug', id: bug.id, name: bug.n, tier: bug.t, c: bug.c, shape: bug.shape });
   progressMission(p, 'pick', 1);
+  progressBugMission(p, 'bugcatch', 1, { t: bug.t | 0 });
+  if (first) progressBugMission(p, 'bugdex', 1);
   return first;
 }
 function fleeBug(it, from, boost) {
@@ -1594,8 +1689,9 @@ function tickBugs(room, dt) {
   });
   return moved;
 }
-function bugZone(bug) {
-  return Math.max(16, Math.min(70, 58 - ((bug && bug.t) | 0) * 7));
+function bugZone(bug, net) {
+  const base = Math.max(16, Math.min(70, 58 - ((bug && bug.t) | 0) * 7));
+  return Math.min(78, base + Math.floor((net | 0) * 1.2));
 }
 function bugSpeed(bug) {
   return 0.75 + ((bug && bug.t) | 0) * 0.14;
@@ -1608,10 +1704,11 @@ function join(ws, room, color) {
   d.eq = migrated.eq; d.shop = migrated.shop;
   const p = {
     id, ws, nick, color, x: 20 * T + (id % 5) * 8, y: 15 * T, dir: 0, dx: 0, dy: 0, last: 0,
-    coins: normCoins(d.coins), rod: normRod(d.rod), inv: { ...d.inv }, dex: { ...d.dex },
+    coins: normCoins(d.coins), rod: normRod(d.rod), net: normNet(d.net), inv: { ...d.inv }, dex: { ...d.dex },
     bugInv: normBugBag(d.bugInv), bugDex: normBugBag(d.bugDex),
     eq: JSON.parse(JSON.stringify(d.eq)), look: JSON.parse(JSON.stringify(d.look)),
     maps: [...d.maps], mission: d.mission ? JSON.parse(JSON.stringify(d.mission)) : null,
+    bugMission: d.bugMission ? JSON.parse(JSON.stringify(d.bugMission)) : null,
     shop: normShop(d.shop), fs: 0, trade: null, tradeAskTo: null, tradeAskFrom: null, alleyGame: null, rouletteSpin: null,
     lumiGame: null, forgeGame: null, rpsGame: null, forgeBuffUntil: 0,
   };
@@ -1620,16 +1717,17 @@ function join(ws, room, color) {
   send(ws, {
     t: 'joined', id, name: room.name, max: room.max, owner: room.owner, map: room.map, mapId: room.mapId, maps: MAPS,
     theme: room.theme || 'default', themes: ROOM_THEMES, baitBox: BAIT_BOX, appraiseCost: APPRAISE_COST,
-    fish: FISH, rods: RODS, equip: EQUIP, baits: BAITS, bugs: BUGS, catPatterns: CAT_PATTERNS, tags: TAGS, look: LOOK, items: [...room.items.values()],
+    fish: FISH, rods: RODS, nets: NETS, equip: EQUIP, baits: BAITS, bugs: BUGS, catPatterns: CAT_PATTERNS, tags: TAGS, look: LOOK, items: [...room.items.values()],
     unlocked: p.maps, hub: isHubMap(room.mapId) ? 1 : 0,
     sehi: { x: SEHI[0], y: SEHI[1] },
     witch: { x: WITCH[0], y: WITCH[1] }, market: { x: MARKET[0], y: MARKET[1] },
     fire: { x: FIRE[0], y: FIRE[1] }, alley: { x: ALLEY[0], y: ALLEY[1] }, alleyCats: ALLEY_CATS,
     roulette: { x: ROULETTE[0], y: ROULETTE[1] },
     mapNpcs: mapNpcsOf(room.mapId),
+    forestShop: isForestMap(room.mapId) ? { x: FOREST_SHOP[0], y: FOREST_SHOP[1] } : null,
     me: {
-      coins: p.coins, rod: p.rod, inv: p.inv, dex: p.dex, bugInv: p.bugInv, bugDex: p.bugDex,
-      eq: p.eq, look: p.look, maps: p.maps, mission: p.mission, shop: p.shop,
+      coins: p.coins, rod: p.rod, net: p.net, inv: p.inv, dex: p.dex, bugInv: p.bugInv, bugDex: p.bugDex,
+      eq: p.eq, look: p.look, maps: p.maps, mission: p.mission, bugMission: p.bugMission, shop: p.shop,
       catAff: p.shop.catAff | 0, catFollow: !!p.shop.catFollow, catPattern: p.shop.catPattern || null,
     },
     players: [...room.players.values()].map(q => ({
@@ -1807,12 +1905,18 @@ function finishAuth(ws, u) {
   let look = u.look; if (typeof look === 'string') try { look = JSON.parse(look); } catch { look = null; }
   let maps = u.maps; if (typeof maps === 'string') try { maps = JSON.parse(maps); } catch { maps = null; }
   let mission = u.mission; if (typeof mission === 'string') try { mission = JSON.parse(mission); } catch { mission = null; }
+  let bugMission = u.bugMission != null ? u.bugMission : u.bug_mission;
+  if (typeof bugMission === 'string') try { bugMission = JSON.parse(bugMission); } catch { bugMission = null; }
   let shop = u.shop; if (typeof shop === 'string') try { shop = JSON.parse(shop); } catch { shop = null; }
+  let bugInv = u.bugInv != null ? u.bugInv : u.bug_inv;
+  let bugDex = u.bugDex != null ? u.bugDex : u.bug_dex;
+  if (typeof bugInv === 'string') try { bugInv = JSON.parse(bugInv); } catch { bugInv = {}; }
+  if (typeof bugDex === 'string') try { bugDex = JSON.parse(bugDex); } catch { bugDex = {}; }
   const migrated = migrateLegacyBaits(normEq(u.eq), shop);
   ws.data = {
-    coins: normCoins(u.coins), rod: normRod(u.rod), inv: migrate(u.inv), dex: migrate(u.dex),
-    bugInv: normBugBag(u.bugInv), bugDex: normBugBag(u.bugDex),
-    eq: migrated.eq, look: normLook(look), maps: normMaps(maps), mission: mission || null, shop: migrated.shop,
+    coins: normCoins(u.coins), rod: normRod(u.rod), net: normNet(u.net), inv: migrate(u.inv), dex: migrate(u.dex),
+    bugInv: normBugBag(bugInv), bugDex: normBugBag(bugDex),
+    eq: migrated.eq, look: normLook(look), maps: normMaps(maps), mission: mission || null, bugMission: bugMission || null, shop: migrated.shop,
   };
   send(ws, { t: 'authok', name: u.name, coins: ws.data.coins, token: u.token, maps: ws.data.maps });
 }
@@ -1834,7 +1938,7 @@ async function doAuth(ws, m) {
       if (u) return send(ws, { t: 'err', msg: '이미 있는 아이디예요' });
       const salt = crypto.randomBytes(8).toString('hex');
       const token = crypto.randomBytes(24).toString('hex');
-      u = { key, name, salt, hash: hash(pw, salt), coins: 0, rod: 0, inv: {}, dex: {}, bugInv: {}, bugDex: {}, eq: {}, shop: { ...emptyShop(), baitInv: { b0: 30 }, baitId: 'b0' }, token };
+      u = { key, name, salt, hash: hash(pw, salt), coins: 0, rod: 0, net: 0, inv: {}, dex: {}, bugInv: {}, bugDex: {}, eq: {}, mission: null, bugMission: null, shop: { ...emptyShop(), baitInv: { b0: 30 }, baitId: 'b0' }, token };
       await db.create(u);
       return finishAuth(ws, u);
     }
@@ -1940,12 +2044,13 @@ wss.on('connection', ws => {
         room.mapId = m.mapId; room.map = genMap(Date.now() & 0xffffff, m.mapId);
         room.items.clear(); for (let i = 0; i < 20; i++) spawnItem(room);
         room.players.forEach(q => { q.x = 20 * T; q.y = 15 * T; q.fs = 0; q.castBait = null; q.bugCatch = null; });
-        bcast(room, { t: 'map', map: room.map, mapId: room.mapId, items: [...room.items.values()], theme: room.theme || 'default', mapNpcs: mapNpcsOf(room.mapId), hub: isHubMap(room.mapId) ? 1 : 0 });
+        bcast(room, { t: 'map', map: room.map, mapId: room.mapId, items: [...room.items.values()], theme: room.theme || 'default', mapNpcs: mapNpcsOf(room.mapId), hub: isHubMap(room.mapId) ? 1 : 0, forestShop: isForestMap(room.mapId) ? { x: FOREST_SHOP[0], y: FOREST_SHOP[1] } : null });
         if (isForestMap(room.mapId)) for (let i = 0; i < 12; i++) spawnItem(room);
         toast(p, `${MAP_BY[m.mapId].emoji} ${MAP_BY[m.mapId].n}으로 이동!`);
       } else if (m.t === 'cast') {
         if (p.bugCatch) { p.bugCatch = null; send(ws, { t: 'bug', s: 'miss' }); }
         if (p.fs === 0) {
+          if (isForestMap(room.mapId)) return toast(p, '숲에서는 낚시 대신 잠자리채로 곤충을 잡아요!', 1);
           if (!p.rod) return toast(p, '낚시대가 없어요! 상점에서 먼저 사야 해요 🎣', 1);
           if (p.trade) return toast(p, '교환 중에는 낚시할 수 없어요', 1);
           const [dx, dy] = DV[p.dir], w = waterAt(room, p.x + dx * 14, p.y + dy * 14 + 1);
@@ -1971,6 +2076,7 @@ wss.on('connection', ws => {
         else { p.fs = 0; p.pendingFish = null; p.castBait = null; send(ws, { t: 'fish', s: 'miss' }); }
       } else if (m.t === 'bugcatch') {
         if (!isForestMap(room.mapId)) return toast(p, '숲에서만 곤충을 잡을 수 있어요', 1);
+        if (!p.net) return toast(p, '잠자리채가 없어요! 파브르에게 사세요 🦋', 1);
         if (p.fs || p.bugCatch) return toast(p, '지금은 바빠요!', 1);
         if (p.trade) return toast(p, '교환 중에는 곤충을 잡을 수 없어요', 1);
         const it = room.items.get(m.id | 0);
@@ -1980,7 +2086,7 @@ wss.on('connection', ws => {
         p.bugCatch = { id: it.id, until: now + 2600 };
         send(ws, {
           t: 'bug', s: 'swing', id: it.id, name: bug.n, tier: bug.t,
-          zone: bugZone(bug), speed: bugSpeed(bug),
+          zone: bugZone(bug, p.net), speed: bugSpeed(bug),
         });
       } else if (m.t === 'bughit') {
         if (!p.bugCatch || (p.bugCatch.id | 0) !== (m.id | 0)) return;
@@ -2005,7 +2111,7 @@ wss.on('connection', ws => {
         room.items.delete(it.id);
         bcast(room, { t: 'it-', id: it.id });
         giveBug(p, bug);
-        send(ws, { t: 'bug', s: 'catch', id: bug.id, name: bug.n, tier: bug.t, e: bug.e });
+        send(ws, { t: 'bug', s: 'catch', id: bug.id, name: bug.n, tier: bug.t, c: bug.c, shape: bug.shape });
         sendMe(p);
       } else if (m.t === 'setbait') {
         p.shop = normShop(p.shop);
@@ -2198,6 +2304,24 @@ wss.on('connection', ws => {
           }
         } else if (m.act === 'skip' && p.mission && !p.mission.done) {
           p.mission = null; toast(p, '세히: 알겠어, 다음에 하자!'); sendMe(p);
+        }
+      } else if (m.t === 'fabre') {
+        if (!nearMapNpc(p, 'fabre')) return toast(p, '파브르에게 더 가까이 가 보세요!', 1);
+        if (m.act === 'talk') {
+          if (p.bugMission && p.bugMission.done) {
+            p.coins = normCoins(p.coins + (p.bugMission.reward | 0));
+            toast(p, `파브르: 훌륭해! 보상 ${p.bugMission.reward}🪙`);
+            p.bugMission = null; p.dirty = 1; sendMe(p);
+          } else if (p.bugMission) {
+            send(ws, { t: 'fabre', text: `파브르: 미션 진행중 — ${p.bugMission.n} (${p.bugMission.cur}/${p.bugMission.need})`, mission: p.bugMission });
+          } else {
+            p.bugMission = newBugMission();
+            p.dirty = 1;
+            send(ws, { t: 'fabre', text: `파브르: 새 채집 미션이야! ${p.bugMission.n}`, mission: p.bugMission });
+            sendMe(p);
+          }
+        } else if (m.act === 'skip' && p.bugMission && !p.bugMission.done) {
+          p.bugMission = null; toast(p, '파브르: 알겠네, 다음에 하자!'); p.dirty = 1; sendMe(p);
         }
       } else if (m.t === 'alley') {
         if (!nearAlley(p)) return toast(p, '갱스터 냥에게 더 가까이 가 보세요!', 1);
@@ -2489,11 +2613,19 @@ wss.on('connection', ws => {
         p.atMarket = 1;
         send(ws, { t: 'market', shop: p.shop });
       } else if (m.t === 'sell' || m.t === 'buy') {
-        if (!nearShop(p)) return toast(p, '상점 앞에서 해주세요!', 1);
+        const kind = String(m.kind || (m.t === 'buy' ? 'rod' : 'fish'));
+        if (m.t === 'sell' && kind === 'bug') {
+          if (!nearShop(p) && !nearNetVendor(p)) return toast(p, '상점이나 숲 채집 상점 앞에서 해주세요!', 1);
+        } else if (m.t === 'sell' && kind === 'net') {
+          if (!nearNetVendor(p)) return toast(p, '숲 채집 상점 앞에서 해주세요!', 1);
+        } else if (m.t === 'buy' && kind === 'net') {
+          if (!nearNetVendor(p)) return toast(p, '숲 채집 상점 앞에서 해주세요!', 1);
+        } else if (!nearShop(p)) {
+          return toast(p, '상점 앞에서 해주세요!', 1);
+        }
         if (m.t === 'sell') {
           let g = 0;
           const fx = bobFx(p);
-          const kind = String(m.kind || 'fish');
           if (kind === 'bug') {
             p.bugInv = normBugBag(p.bugInv);
             const bid = String(m.id || '');
@@ -2509,6 +2641,7 @@ wss.on('connection', ws => {
               p.dirty = 1;
               toast(p, `곤충 전부 판매! +${g}🪙`);
               progressMission(p, 'sell', g);
+              progressBugMission(p, 'bugsell', g);
               sendMe(p);
               return;
             }
@@ -2525,6 +2658,24 @@ wss.on('connection', ws => {
             p.coins = normCoins(p.coins + g);
             p.dirty = 1;
             toast(p, `${bug.n} ×${n} 판매! +${g}🪙`);
+            progressMission(p, 'sell', g);
+            progressBugMission(p, 'bugsell', g);
+            sendMe(p);
+            return;
+          }
+          if (kind === 'net') {
+            if (!p.net) return toast(p, '팔 잠자리채가 없어요', 1);
+            if ((p.net | 0) <= 1) return toast(p, '1단계는 팔 수 없어요. 강화 후 판매하세요!', 1);
+            const net = NETS[p.net];
+            if (!net) return;
+            g = netSellValue(p.net);
+            if (!g) return toast(p, '지금은 팔 수 없어요', 1);
+            const nn = net.n;
+            const lv = p.net | 0;
+            p.net = 0;
+            p.coins = normCoins(p.coins + g);
+            p.dirty = 1;
+            toast(p, `${nn}(${lv}단계) 정리! +${g}🪙 · 0단계부터 다시`);
             progressMission(p, 'sell', g);
             sendMe(p);
             return;
@@ -2601,6 +2752,12 @@ wss.on('connection', ws => {
           }
           if (g) { p.coins = normCoins(p.coins + g); p.dirty = 1; toast(p, `+${g}🪙 판매 완료!`); progressMission(p, 'sell', g); }
           else toast(p, '팔 물고기가 없어요', 1);
+        } else if (kind === 'net') {
+          if (p.net > 0) return toast(p, '다음 단계는 강화로 도전하세요! ⚡', 1);
+          const nx = NETS[1];
+          if (!nx) return;
+          if (p.coins < nx.cost) return toast(p, `돈이 부족해요 (${nx.cost}🪙 필요)`, 1);
+          p.coins -= nx.cost; p.net = 1; p.dirty = 1; toast(p, `${nx.n} 구매!`);
         } else {
           // 첫 낚시대만 확정 구매, 이후는 강화(enhance)
           if (p.rod > 0) return toast(p, '다음 단계는 강화로 도전하세요! ⚡', 1);
@@ -2611,6 +2768,29 @@ wss.on('connection', ws => {
         }
         sendMe(p);
       } else if (m.t === 'enhance') {
+        const kind = String(m.kind || 'rod');
+        if (kind === 'net') {
+          if (!nearNetVendor(p)) return toast(p, '숲 채집 상점 앞에서 해주세요!', 1);
+          if (!p.net) return toast(p, '먼저 잠자리채를 사세요!', 1);
+          const info = netEnhanceInfo(p.net);
+          if (!info) return toast(p, '이미 최고 등급이에요 ✨');
+          if (p.coins < info.cost) return toast(p, `돈이 부족해요 (${info.cost}🪙 필요)`, 1);
+          p.coins -= info.cost;
+          const ok = Math.random() >= info.fail;
+          if (ok) {
+            p.net = info.next;
+            toast(p, `⚡ 강화 성공! ${info.name} (성공률 ${Math.round(info.ok * 100)}%)`);
+            progressBugMission(p, 'netenhance', 1, { ok: 1 });
+          } else {
+            p.net = 0;
+            toast(p, `💥 강화 실패… 잠자리채가 부서졌어요! (실패율 ${Math.round(info.fail * 100)}%)`, 1);
+            progressBugMission(p, 'netenhance', 1, { ok: 0 });
+          }
+          p.dirty = 1;
+          send(ws, { t: 'enhance', ok: ok ? 1 : 0, net: p.net, kind: 'net', fail: info.fail });
+          sendMe(p);
+          return;
+        }
         if (!nearShop(p)) return toast(p, '상점 앞에서 해주세요!', 1);
         if (!p.rod) return toast(p, '먼저 낚시대를 사세요!', 1);
         const info = rodEnhanceInfo(p.rod);

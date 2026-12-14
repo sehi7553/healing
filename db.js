@@ -4,12 +4,16 @@ const pending = new Set();
 const track = p => { const done = () => pending.delete(p); pending.add(p); p.then(done, done); return p; };
 const normCoins = v => { const n = Number(v); return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0; };
 const pack = d => ({
-  coins: normCoins(d.coins), rod: Number.isFinite(Number(d.rod)) ? Math.max(0, Math.floor(Number(d.rod))) : 0,
+  coins: normCoins(d.coins),
+  rod: Number.isFinite(Number(d.rod)) ? Math.max(0, Math.floor(Number(d.rod))) : 0,
+  net: Number.isFinite(Number(d.net)) ? Math.max(0, Math.floor(Number(d.net))) : 0,
   inv: { ...(d.inv || {}) }, dex: { ...(d.dex || {}) },
+  bugInv: { ...(d.bugInv || d.bug_inv || {}) }, bugDex: { ...(d.bugDex || d.bug_dex || {}) },
   eq: JSON.parse(JSON.stringify(d.eq || { own: [], on: [null, null, null] })),
   look: JSON.parse(JSON.stringify(d.look || { hair: 0, outfit: 0, hat: 0, own: [] })),
   maps: Array.isArray(d.maps) ? [...d.maps] : ['field'],
   mission: d.mission ? JSON.parse(JSON.stringify(d.mission)) : null,
+  bugMission: (d.bugMission || d.bug_mission) ? JSON.parse(JSON.stringify(d.bugMission || d.bug_mission)) : null,
   shop: d.shop ? JSON.parse(JSON.stringify({ ...d.shop, crowd: (d.shop.crowd || []).slice(0, 6) })) : { pot: [], stall: [], reviews: [], regulars: [], crowd: [], nid: 1 },
 });
 
@@ -27,7 +31,7 @@ function fileStore() {
     create: async u => {
       if (data[u.key]) throw new Error('exists');
       data[u.key] = {
-        ...u, coins: 0, rod: 0, inv: {}, dex: {}, eq: {}, look: { hair: 0, outfit: 0, hat: 0, own: [] }, maps: ['field'], mission: null,
+        ...u, coins: 0, rod: 0, net: 0, inv: {}, dex: {}, bugInv: {}, bugDex: {}, eq: {}, look: { hair: 0, outfit: 0, hat: 0, own: [] }, maps: ['field'], mission: null, bugMission: null,
         shop: u.shop || { pot: [], stall: [], reviews: [], regulars: [], nid: 1, baitInv: { b0: 30 }, baitId: 'b0', themes: ['default'], appraised: {} },
         token: u.token || null,
       };
@@ -62,6 +66,10 @@ function pgStore(url) {
     .then(() => pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS maps jsonb NOT NULL DEFAULT '[\"field\"]'"))
     .then(() => pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS mission jsonb'))
     .then(() => pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS shop jsonb NOT NULL DEFAULT '{\"pot\":[],\"stall\":[],\"reviews\":[],\"regulars\":[],\"nid\":1}'"))
+    .then(() => pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS net int NOT NULL DEFAULT 0'))
+    .then(() => pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS bug_inv jsonb NOT NULL DEFAULT '{}'"))
+    .then(() => pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS bug_dex jsonb NOT NULL DEFAULT '{}'"))
+    .then(() => pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS bug_mission jsonb'))
     .then(() => { use = 'pg'; console.log('DB: PostgreSQL 준비 완료'); })
     .catch(e => { use = 'file'; console.error('DB 초기화 실패, 파일 저장으로 전환:', e.message); try { pool.end(); } catch {} });
 
@@ -89,8 +97,8 @@ function pgStore(url) {
     save: async (k, d) => {
       if ((await backend()) === 'pg') {
         const p = pack(d);
-        await pool.query('UPDATE users SET coins=$2, rod=$3, inv=$4, dex=$5, eq=$6, look=$7, maps=$8, mission=$9, shop=$10, updated=now() WHERE key=$1',
-          [k, p.coins, p.rod, JSON.stringify(p.inv), JSON.stringify(p.dex), JSON.stringify(p.eq), JSON.stringify(p.look), JSON.stringify(p.maps), p.mission ? JSON.stringify(p.mission) : null, JSON.stringify(p.shop || { pot: [], stall: [], reviews: [], regulars: [], nid: 1 })]);
+        await pool.query('UPDATE users SET coins=$2, rod=$3, inv=$4, dex=$5, eq=$6, look=$7, maps=$8, mission=$9, shop=$10, net=$11, bug_inv=$12, bug_dex=$13, bug_mission=$14, updated=now() WHERE key=$1',
+          [k, p.coins, p.rod, JSON.stringify(p.inv), JSON.stringify(p.dex), JSON.stringify(p.eq), JSON.stringify(p.look), JSON.stringify(p.maps), p.mission ? JSON.stringify(p.mission) : null, JSON.stringify(p.shop || { pot: [], stall: [], reviews: [], regulars: [], nid: 1 }), p.net | 0, JSON.stringify(p.bugInv || {}), JSON.stringify(p.bugDex || {}), p.bugMission ? JSON.stringify(p.bugMission) : null]);
       } else await fallback.save(k, d);
     },
     setPassword: async (k, salt, hash) => {
